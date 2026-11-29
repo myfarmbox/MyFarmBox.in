@@ -1,7 +1,42 @@
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { createRemoteJWKSet, importX509, jwtVerify } from "jose";
 const googleKeys = createRemoteJWKSet(
   new URL("https://www.googleapis.com/oauth2/v3/certs"),
 );
+const firebaseCertificateUrl =
+  "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com";
+let certificates;
+let certificatesExpireAt = 0;
+
+async function firebaseKey(header) {
+  if (!header.kid || header.alg !== "RS256") throw new Error("Invalid Firebase signature header");
+  if (!certificates || Date.now() >= certificatesExpireAt) {
+    const response = await fetch(firebaseCertificateUrl);
+    if (!response.ok) throw new Error("Firebase signing keys unavailable");
+    certificates = await response.json();
+    const maxAge = /max-age=(\d+)/i.exec(response.headers.get("Cache-Control") || "");
+    certificatesExpireAt = Date.now() + Number(maxAge?.[1] || 0) * 1000;
+  }
+  if (!Object.hasOwn(certificates, header.kid)) throw new Error("Unknown Firebase signing key");
+  return importX509(certificates[header.kid], "RS256");
+}
+
+async function verifiedPhone(token, projectId) {
+  if (!projectId) throw new Error("Phone sign-in is unavailable");
+  const { payload } = await jwtVerify(token, firebaseKey, {
+    algorithms: ["RS256"],
+    issuer: "https://securetoken.google.com/" + projectId,
+    audience: projectId,
+    requiredClaims: ["sub", "iat", "exp", "auth_time"],
+    maxTokenAge: "1h",
+    clockTolerance: 5,
+  });
+  if (typeof payload.sub !== "string" || !payload.sub ||
+      typeof payload.auth_time !== "number" || payload.auth_time > Date.now() / 1000 + 5 ||
+      payload.firebase?.sign_in_provider !== "phone" ||
+      !/^\+[1-9]\d{9,14}$/.test(payload.phone_number || ""))
+    throw new Error("Verified mobile number required");
+  return payload.phone_number;
+}
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
@@ -31,22 +66,26 @@ export default {
       const raw = await request.text();
       if (raw.length > 24000) throw new Error("Request too large");
       const body = JSON.parse(raw);
-      let email = "";
+      let identity = "";
       if (body.action !== "catalog") {
         const token = request.headers
           .get("Authorization")
           ?.replace(/^Bearer /, "");
-        const { payload } = await jwtVerify(token || "", googleKeys, {
-          issuer: ["https://accounts.google.com", "accounts.google.com"],
-          audience: env.GOOGLE_CLIENT_ID,
-        });
-        if (
-          payload.email_verified !== true ||
-          !payload.email ||
-          !(String(payload.email).endsWith("@gmail.com") || payload.hd)
-        )
-          throw new Error("Use a verified Gmail or Google Workspace account");
-        email = String(payload.email).toLowerCase();
+        if (body.signInMethod === "phone") {
+          identity = "phone:" + await verifiedPhone(token || "", env.FIREBASE_PROJECT_ID);
+        } else {
+          const { payload } = await jwtVerify(token || "", googleKeys, {
+            issuer: ["https://accounts.google.com", "accounts.google.com"],
+            audience: env.GOOGLE_CLIENT_ID,
+          });
+          if (
+            payload.email_verified !== true ||
+            !payload.email ||
+            !(String(payload.email).endsWith("@gmail.com") || payload.hd)
+          )
+            throw new Error("Use a verified Gmail or Google Workspace account");
+          identity = String(payload.email).toLowerCase();
+        }
       }
       const response = await fetch(env.APPS_SCRIPT_URL, {
         method: "POST",
@@ -55,7 +94,7 @@ export default {
         body: JSON.stringify({
           action: body.action,
           data: body.data || {},
-          email,
+          email: identity,
           secret: env.PROXY_SECRET,
         }),
       });

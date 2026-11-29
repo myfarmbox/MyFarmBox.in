@@ -103,6 +103,7 @@ async function loadMember() {
   } catch (error) {
     member = null;
     $("signup").hidden = true;
+    $("logout").hidden = false;
     status.textContent = error.message;
   }
   render();
@@ -187,4 +188,5 @@ if (config.mode !== "demo" && (!config.apiUrl || !config.googleClientId)) {
   $("stage").textContent = "Member checkout is awaiting setup.";
 } else {
   auth(loadMember);
+  window.enableMemberMobileLogin?.(loadMember);
 }

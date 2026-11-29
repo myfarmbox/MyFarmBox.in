@@ -2,6 +2,7 @@
 const config = window.MFB_CONFIG;
 window.MFB = (() => {
   let token = "";
+  let phoneToken = null;
   const money = (value) =>
     new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(
       value / 100,
@@ -188,13 +189,14 @@ window.MFB = (() => {
     if (config.mode === "demo") return demo(action, data);
     if (!config.apiUrl || !config.googleClientId)
       throw Error("Live connection is awaiting configuration");
+    const credential = phoneToken ? await phoneToken() : token;
     const response = await fetch(config.apiUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        ...(token ? { Authorization: "Bearer " + token } : {}),
+        ...(credential ? { Authorization: "Bearer " + credential } : {}),
       },
-      body: JSON.stringify({ action, data }),
+      body: JSON.stringify({ action, data, ...(phoneToken ? { signInMethod: "phone" } : {}) }),
     });
     const result = await response.json();
     if (!result.ok) throw Error(result.error || "Request failed");
@@ -222,6 +224,7 @@ window.MFB = (() => {
       google.accounts.id.initialize({
         client_id: config.googleClientId,
         callback: async (response) => {
+          phoneToken = null;
           token = response.credential;
           await callback();
         },
@@ -239,7 +242,9 @@ window.MFB = (() => {
     auth,
     money,
     el,
+    usePhoneCredential: (getToken) => { token = ""; phoneToken = getToken; },
     signout: () => {
+      phoneToken = null;
       token = "";
     },
   };

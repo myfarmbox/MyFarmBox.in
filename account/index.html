@@ -12,6 +12,7 @@
   <script src="../assets/member-config.js" defer></script>
   <script src="../staging/order-to-bill/api.js" defer></script>
   <script src="../assets/basket.js" defer></script>
+  <script src="../assets/mobile-login.js" defer></script>
   <script src="../assets/member.js" defer></script>
 </head>
 <body data-page="account">
@@ -24,6 +25,21 @@
     <p id="stage" class="stage">Demo · Sample data only</p>
     <section class="panel" aria-label="Sign in">
       <div id="googleLogin"></div>
+      <details id="mobileLogin" hidden>
+        <summary>Sign in with mobile OTP</summary>
+        <form id="sendOtp">
+          <label for="mobileNumber">Mobile number</label>
+          <input id="mobileNumber" type="tel" autocomplete="tel" placeholder="+91" required>
+          <div id="phoneCaptcha"></div>
+          <button class="button">Send OTP</button>
+        </form>
+        <form id="verifyOtp" hidden>
+          <label for="otpCode">SMS verification code</label>
+          <input id="otpCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required>
+          <button class="button">Verify and sign in</button>
+        </form>
+        <p id="phoneStatus" role="status"></p>
+      </details>
       <button id="demoLogin" class="button" type="button">Try a sample account</button>
       <button id="logout" type="button" hidden>Sign out</button>
       <p id="memberStatus" role="status">Sign in to see your MFB Coins.</p>

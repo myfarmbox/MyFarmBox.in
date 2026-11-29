@@ -168,3 +168,11 @@ The history starts with the store's recorded opening balance and lists checkout 
 3. To approve, add the member to `Members_3.0` with a unique Member_ID, the verified email, active status and a numeric zero MFB_Coins_Balance. Leave Legacy_Membership_ID blank for a genuinely new member. Reconcile any existing customer through the migration flow instead.
 4. Set `CUSTOMER_TABS_ENABLED` to `YES` and `NEW_MEMBER_ID_TO_ACTIVATE` to the approved ID. Run `activateNewMemberWallet` from Apps Script and clear the ID property afterward. It records the zero opening balance once and refreshes that member's transaction tab. The same steps apply to a genuinely new member added directly by staff.
 5. Sign in as that test member, place an order, verify it in the monthly Orders tab and the customer tab, then test a top-up and cancellation. Confirm warehouse access, packing, measured billing and 58 mm printing on the target tablet before cutover.
+
+## Mobile SMS sign-in
+
+1. In Firebase Authentication, enable Phone sign-in in your Firebase project and add `myfarmbox.github.io` to authorised domains. Register the web app for its public Firebase configuration. Set the SMS region policy for the countries you serve and use Firebase fictional numbers for the first test.
+2. Set `FIREBASE_PROJECT_ID` in the Worker to that same project ID and redeploy. Keep the existing Google OAuth configuration in place. Add the exact staging origin to the Worker allowlist.
+3. In Apps Script set `PHONE_LOGIN_ENABLED` to `YES` and deploy the updated code. Verify every test member has a unique `Mobile_Country_Code` and `Mobile_Number` combination in `Members_3.0`. A full international number in `Mobile_Number` also works. Start with a restricted test member workbook.
+4. In `staging/order-to-bill/config.js`, supply `firebasePhone` with the public Firebase web app configuration along with the existing live Worker URL and Google client ID. Test Cart and My Account using the same member's Google account and verified mobile. Both should display the same wallet and orders.
+5. Enable billing for real SMS and verify delivery to a real test number on the staging site before announcing the feature. Phone login applies to existing member profiles. A new member can submit a membership request through Google sign-in.

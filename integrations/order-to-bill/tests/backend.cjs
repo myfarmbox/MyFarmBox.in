@@ -350,3 +350,17 @@ assert.equal(act("me", {}, applicant).coins, 0);
 assert.equal(context.events_().filter((event) =>
   event.type === "OPENING_COINS" && event.data.member === "M-NEW").length, 1);
 console.log("PASS duplicate signup request and approved new member wallet activation");
+
+props.PHONE_LOGIN_ENABLED = "YES";
+memberTable[0].push("Mobile_Country_Code", "Mobile_Number");
+memberTable[1].push(91, "90000 00001");
+const phoneActor = "phone:+919000000001";
+assert.equal(act("me", {}, phoneActor).id, act("me", {}, "member@gmail.com").id);
+assert.equal(act("me", {}, phoneActor).coins, act("me", {}, "member@gmail.com").coins);
+assert.throws(() => act("warehouse", {}, phoneActor), /Warehouse access/);
+assert.throws(() => act("me", {}, "phone:+919000000002"), /unique member profile/);
+memberTable.at(-1).push("+91", "9000000001");
+assert.throws(() => act("me", {}, phoneActor), /unique member profile/);
+props.PHONE_LOGIN_ENABLED = "NO";
+assert.throws(() => act("me", {}, phoneActor), /unavailable/);
+console.log("PASS mobile account matching, duplicate rejection, and staff access separation");

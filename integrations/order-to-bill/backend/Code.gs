@@ -194,8 +194,24 @@ function memberRowsByEmail_(email) {
     (row) => String(row.Email).trim().toLowerCase() === email.toLowerCase(),
   );
 }
+function mobileForMember_(member) {
+  const mobile = String(member.Mobile_Number ?? "").replace(/[\s()-]/g, "");
+  if (/^\+[1-9]\d{9,14}$/.test(mobile)) return mobile;
+  const country = String(member.Mobile_Country_Code ?? "").trim().replace(/^\+/, "");
+  if (!/^\d+$/.test(country) || !/^\d+$/.test(mobile)) return "";
+  const combined = "+" + country + mobile;
+  return /^\+[1-9]\d{9,14}$/.test(combined) ? combined : "";
+}
+
 function member_(email) {
-  const members = memberRowsByEmail_(email);
+  const phone = email.startsWith("phone:");
+  if (phone && !yes_(properties_().getProperty("PHONE_LOGIN_ENABLED")))
+    throw new Error("Mobile sign-in is unavailable");
+  const members = phone
+    ? rows_(masterId_(), "Members_3.0").filter((row) => mobileForMember_(row) === email.slice(6))
+    : memberRowsByEmail_(email);
+  if (phone && members.length !== 1)
+    throw new Error("This mobile number does not match a unique member profile. Please use Google sign-in or contact MyFarmBox.");
   if (members.length !== 1 || !yes_(members[0].Active))
     throw new Error("An active, uniquely matched membership is required");
   const member = members[0];
@@ -209,6 +225,7 @@ function member_(email) {
   };
 }
 function staff_(email) {
+  if (email.startsWith("phone:")) return false;
   return (properties_().getProperty("STAFF_EMAILS") || "")
     .split(",")
     .map((value) => value.trim().toLowerCase())
@@ -339,7 +356,7 @@ function action_(action, data, email) {
   if (!email) throw new Error("Sign in first");
   if (action === "me") {
     if (staff_(email)) return { staff: true, email };
-    if (!memberRowsByEmail_(email).length) {
+    if (!email.startsWith("phone:") && !memberRowsByEmail_(email).length) {
       const request = events_().find((event) =>
         event.type === "MEMBERSHIP_REQUEST" && event.actor === email);
       return { signupRequired: true, requested: Boolean(request) };
@@ -395,6 +412,8 @@ function action_(action, data, email) {
 }
 function mutate_(action, data, email, key, events) {
   if (action === "requestMembership") {
+    if (email.startsWith("phone:"))
+      throw new Error("Use Google sign-in to request membership");
     if (!yes_(properties_().getProperty("MEMBERSHIP_REQUESTS_ENABLED")))
       throw new Error("Membership requests are not open yet");
     if (staff_(email) || memberRowsByEmail_(email).length)
