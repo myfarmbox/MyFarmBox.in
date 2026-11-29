@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="MyFarmBox India. Choose 100% Natural Produce for your family and order with MFB Coins."
+    />
+    <title>MyFarmBox · Your family’s harvest</title>
+    <link rel="stylesheet" href="store.css" />
+    <script src="config.js" defer></script>
+    <script src="api.js" defer></script>
+    <script src="app.js" defer></script>
+    <script src="https://accounts.google.com/gsi/client" defer></script>
+  </head>
+  <body>
+    <div class="stage" id="stage">STAGING · Sample Coins and orders</div>
+    <header>
+      <a class="brand" href="index.html"
+        >MyFarmBox<span>WE FARM FOR FAMILIES</span></a
+      >
+      <nav>
+        <a href="#harvest">The harvest</a><a href="#member">My membership</a
+        ><a href="warehouse.html">Warehouse</a>
+      </nav>
+      <a class="basket-link" href="#basket">Basket <span id="count">0</span></a>
+    </header>
+    <main>
+      <section class="hero">
+        <div>
+          <p class="eyebrow">FROM OUR FARMS. FOR YOUR FAMILY.</p>
+          <h1>A little closer<br />to the <em>farm.</em></h1>
+          <p>Choose what your family needs.<br />We harvest after you order.</p>
+          <span class="pill">100% Natural Produce</span
+          ><a class="button" href="#harvest">Explore the harvest ↗</a>
+        </div>
+        <div class="hero-art">
+          <img
+            src="hero-home.webp"
+            alt="MyFarmBox produce"
+          />
+          <p>Grown with care.<br />Chosen by you.</p>
+        </div>
+      </section>
+      <div class="rhythm">
+        Order by Wednesday for Sunday delivery · Order by Sunday for Wednesday
+        delivery <small>Cutoff 11:59 pm IST · MFB Coins payments</small>
+      </div>
+      <section id="harvest">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">PLAN YOUR FAMILY’S HARVEST</p>
+            <h2>Fresh choices for your week</h2>
+          </div>
+          <label
+            >Find produce<input
+              id="search"
+              type="search"
+              placeholder="Tomato, greens…"
+          /></label>
+        </div>
+        <p id="catalogStatus" role="status"></p>
+        <div class="products" id="products"></div>
+      </section>
+      <div class="lower">
+        <section class="card" id="basket">
+          <p class="eyebrow">YOUR SELECTION</p>
+          <h2>My basket</h2>
+          <div id="cart"></div>
+          <p class="total">Total <strong id="total">0 MFB Coins</strong></p>
+          <p id="walletSummary" aria-live="polite"></p>
+          <label for="address">Delivery address</label
+          ><textarea
+            id="address"
+            rows="3"
+            maxlength="1500"
+            placeholder="House number, street, area and PIN code"
+          ></textarea
+          ><button id="checkout" class="button" disabled>
+            Confirm with MFB Coins
+          </button>
+          <p id="checkoutStatus" role="status"></p>
+        </section>
+        <section class="card" id="member">
+          <p class="eyebrow">YOUR FARMING PARTNER</p>
+          <h2>My membership</h2>
+          <div id="googleLogin"></div>
+          <p id="memberStatus">Sign in to see your MFB Coins.</p>
+          <button id="demoLogin" class="secondary">
+            Try a sample membership</button
+          ><button id="logout" class="secondary" hidden>Sign out</button>
+          <form id="signup" hidden>
+            <label for="signupName">Full name</label>
+            <input id="signupName" required maxlength="120" autocomplete="name">
+            <button class="button" type="submit">Request membership</button>
+          </form>
+          <div id="orders"></div>
+        </section>
+      </div>
+    </main>
+    <dialog id="negativeWallet" aria-labelledby="negativeWalletTitle">
+      <h2 id="negativeWalletTitle">Order confirmed</h2>
+      <p id="negativeWalletMessage"></p>
+      <form method="dialog"><button class="button">Done</button></form>
+    </dialog>
+    <footer>
+      MyFarmBox India · 100% Natural Produce
+      <span>Prepared for staging review</span>
+    </footer>
+  </body>
+</html>

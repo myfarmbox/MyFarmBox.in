@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#438d35">
+  <title>My Account | MyFarmBox India</title>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../assets/member.css">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="../staging/order-to-bill/config.js" defer></script>
+  <script src="../assets/member-config.js" defer></script>
+  <script src="../staging/order-to-bill/api.js" defer></script>
+  <script src="../assets/basket.js" defer></script>
+  <script src="../assets/member.js" defer></script>
+</head>
+<body data-page="account">
+  <header class="header">
+    <a class="brand" href="../"><img src="../assets/myfarmbox-logo.webp" alt="MyFarmBox"><span>India</span></a>
+    <nav aria-label="Shop"><a href="../products/">Products</a><a href="../cart/">Cart (<span data-cart-count>0</span>)</a><a href="../account/">My Account</a></nav>
+  </header>
+  <main class="member-page">
+    <h1>My Account</h1>
+    <p id="stage" class="stage">Demo · Sample data only</p>
+    <section class="panel" aria-label="Sign in">
+      <div id="googleLogin"></div>
+      <button id="demoLogin" class="button" type="button">Try a sample account</button>
+      <button id="logout" type="button" hidden>Sign out</button>
+      <p id="memberStatus" role="status">Sign in to see your MFB Coins.</p>
+      <form id="signup" hidden>
+        <label for="signupName">Full name</label>
+        <input id="signupName" required maxlength="120" autocomplete="name">
+        <button class="button">Request membership</button>
+      </form>
+    </section>
+    <section class="panel" aria-label="My Account">
+        <p id="wallet"></p>
+        <p id="savedAddress"></p>
+        <h2>Orders</h2>
+        <div id="orders"></div>
+    </section>
+  </main>
+
+</body>
+</html>

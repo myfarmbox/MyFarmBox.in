@@ -1,0 +1,246 @@
+"use strict";
+const config = window.MFB_CONFIG;
+window.MFB = (() => {
+  let token = "";
+  const money = (value) =>
+    new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(
+      value / 100,
+    );
+  const el = (tag, text, className) => {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  };
+  const demoOverdraftLimit = 1000 * 100;
+  const storage = "mfb-shared-staging-demo-v1";
+  const initial = () => ({
+    coins: 100000,
+    farms: [{ id: "demo-farm", name: "Sample Farm" }],
+    stock: [],
+    orders: [],
+    keys: {},
+    references: [],
+  });
+  function demoDeliveryDate() {
+    const now = new Date(Date.now() + 330 * 60000);
+    const cutoff = new Date(now);
+    cutoff.setUTCHours(23, 59, 0, 0);
+    if (cutoff <= now) cutoff.setUTCDate(cutoff.getUTCDate() + 1);
+    while (![0, 3].includes(cutoff.getUTCDay()))
+      cutoff.setUTCDate(cutoff.getUTCDate() + 1);
+    cutoff.setUTCDate(cutoff.getUTCDate() + (cutoff.getUTCDay() === 0 ? 3 : 4));
+    return cutoff.toISOString().slice(0, 10);
+  }
+  async function demo(action, data) {
+    const catalog = await fetch(config.demoCatalogUrl || "catalog-demo.json").then((response) =>
+      response.json(),
+    );
+    const run = () => {
+      const state =
+        JSON.parse(localStorage.getItem(storage) || "null") || initial();
+      if (data.requestId && state.keys[data.requestId])
+        return state.keys[data.requestId];
+      let result;
+      if (action === "catalog") return catalog;
+      if (action === "me")
+        return {
+          id: "SAMPLE-MEMBER",
+          name: "Sample Member",
+          address: "",
+          coins: state.coins,
+          openingReady: true,
+          coinsOverdraftLimit: demoOverdraftLimit,
+          orders: state.orders,
+        };
+      if (action === "warehouse") return { ...state, catalog };
+      if (action === "addFarm") {
+        const name = data.name.trim();
+        const farm = state.farms.find(
+          (f) => f.name.toLowerCase() === name.toLowerCase(),
+        ) || { id: crypto.randomUUID(), name };
+        if (!state.farms.some((f) => f.id === farm.id)) state.farms.push(farm);
+        result = { data: farm };
+      } else if (action === "receive") {
+        let quantity = Number(data.quantity),
+          unit = data.unit;
+        if (unit === "g") {
+          quantity /= 1000;
+          unit = "kg";
+        }
+        if (unit === "mL") {
+          quantity /= 1000;
+          unit = "L";
+        }
+        const stock = state.stock.find(
+          (s) => s.product === data.product && s.unit === unit,
+        );
+        if (stock)
+          stock.quantity =
+            Math.round((stock.quantity + quantity) * 1000) / 1000;
+        else state.stock.push({ product: data.product, unit, quantity });
+        result = { data };
+      } else if (action === "checkout") {
+        const lines = data.lines.map((item) => {
+          const product = catalog.find((p) =>
+            p.variants.some((v) => v.id === item.variant),
+          );
+          const variant = product.variants.find((v) => v.id === item.variant);
+          return {
+            product: product.id,
+            name: product.name,
+            variant: variant.id,
+            label: variant.label,
+            net: variant.net,
+            unit: variant.unit,
+            price: variant.price,
+            quantity: item.quantity,
+          };
+        });
+        const total = lines.reduce(
+          (sum, line) => sum + line.price * line.quantity,
+          0,
+        );
+        if (state.coins < 0)
+          throw Error("Your MFB Coins wallet is negative. Please load Coins before placing another order.");
+        if (state.coins - total < -demoOverdraftLimit)
+          throw Error("This order would exceed the 1,000 MFB Coins overdraft limit. Load Coins or reduce your basket.");
+        state.coins -= total;
+        const order = {
+          id: crypto.randomUUID(),
+          at: new Date().toISOString(),
+          member: "SAMPLE-MEMBER",
+          name: "Sample Member",
+          address: data.address,
+          lines,
+          total,
+          coinsAfter: state.coins,
+          deliveryDate: demoDeliveryDate(),
+          state: "confirmed",
+        };
+        state.orders.push(order);
+        result = order;
+      } else if (action === "credit") {
+        if (data.member !== "SAMPLE-MEMBER")
+          throw Error("Use SAMPLE-MEMBER for this demo");
+        if (state.references.includes(data.reference))
+          throw Error("Payment reference already credited");
+        state.references.push(data.reference);
+        state.coins += Math.round(Number(data.amount) * 100);
+        result = { data };
+      } else {
+        const order = state.orders.find((o) => o.id === data.order);
+        if (!order) throw Error("Order not found");
+        if (action === "bill") {
+          if (!["pack", "dispatch"].includes(order.state))
+            throw Error("Confirm packing before saving the bill");
+          order.bill ||= { id: crypto.randomUUID(), at: new Date().toISOString(), weights: data.weights };
+        } else if (action === "pack") {
+          if (order.state !== "confirmed")
+            throw Error("Order is already processed");
+          const requested = {};
+          for (const line of order.lines) {
+            const divisor = ["g", "mL"].includes(line.unit) ? 1000 : 1;
+            const unit =
+              line.unit === "g" ? "kg" : line.unit === "mL" ? "L" : line.unit;
+            const key = line.product + "|" + unit;
+            requested[key] = {
+              product: line.product,
+              unit,
+              quantity:
+                (requested[key]?.quantity || 0) +
+                (line.net * line.quantity) / divisor,
+            };
+          }
+          for (const line of Object.values(requested))
+            if (
+              (state.stock.find(
+                (s) => s.product === line.product && s.unit === line.unit,
+              )?.quantity || 0) < line.quantity
+            )
+              throw Error("Insufficient stock for " + line.product);
+          for (const line of Object.values(requested)) {
+            const stock = state.stock.find(
+              (s) => s.product === line.product && s.unit === line.unit,
+            );
+            stock.quantity =
+              Math.round((stock.quantity - line.quantity) * 1000) / 1000;
+          }
+          order.state = "pack";
+        } else if (action === "dispatch") {
+          if (order.state !== "pack") throw Error("Pack the order first");
+          order.state = "dispatch";
+        } else if (action === "cancel") {
+          if (order.state !== "confirmed")
+            throw Error("Only unpacked orders can be cancelled");
+          order.state = "cancel";
+          state.coins += order.total;
+        } else throw Error("Unknown operation");
+        result = { data };
+      }
+      if (data.requestId) state.keys[data.requestId] = result;
+      localStorage.setItem(storage, JSON.stringify(state));
+      return result;
+    };
+    return navigator.locks ? navigator.locks.request(storage, run) : run();
+  }
+  async function api(action, data = {}) {
+    if (config.mode === "demo") return demo(action, data);
+    if (!config.apiUrl || !config.googleClientId)
+      throw Error("Live connection is awaiting configuration");
+    const response = await fetch(config.apiUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: "Bearer " + token } : {}),
+      },
+      body: JSON.stringify({ action, data }),
+    });
+    const result = await response.json();
+    if (!result.ok) throw Error(result.error || "Request failed");
+    return result.result;
+  }
+  async function mutate(action, data) {
+    const key = "mfb-pending:" + action + ":" + JSON.stringify(data);
+    let id = sessionStorage.getItem(key);
+    if (!id) {
+      id = crypto.randomUUID();
+      sessionStorage.setItem(key, id);
+    }
+    const result = await api(action, { ...data, requestId: id });
+    sessionStorage.removeItem(key);
+    return result;
+  }
+  function auth(callback) {
+    if (config.mode === "demo") return;
+    document.getElementById("stage").textContent =
+      "STAGING · Connected service";
+    document.getElementById("demoLogin").hidden = true;
+    const poll = setInterval(() => {
+      if (!window.google?.accounts?.id) return;
+      clearInterval(poll);
+      google.accounts.id.initialize({
+        client_id: config.googleClientId,
+        callback: async (response) => {
+          token = response.credential;
+          await callback();
+        },
+      });
+      google.accounts.id.renderButton(document.getElementById("googleLogin"), {
+        theme: "outline",
+        size: "large",
+      });
+    }, 150);
+    setTimeout(() => clearInterval(poll), 12000);
+  }
+  return {
+    api,
+    mutate,
+    auth,
+    money,
+    el,
+    signout: () => {
+      token = "";
+    },
+  };
+})();

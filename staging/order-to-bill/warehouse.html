@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>MyFarmBox · Warehouse</title>
+    <link rel="stylesheet" href="store.css" />
+    <script src="config.js" defer></script>
+    <script src="api.js" defer></script>
+    <script src="warehouse.js" defer></script>
+    <script src="https://accounts.google.com/gsi/client" defer></script>
+  </head>
+  <body>
+    <div class="stage" id="stage">STAGING · Warehouse</div>
+    <header>
+      <a class="brand" href="index.html"
+        >MyFarmBox<span>WAREHOUSE OPERATIONS</span></a
+      >
+      <nav>
+        <a href="index.html">Store</a
+        ><a href="warehouse/index.html">Scale & camera pilot</a>
+      </nav>
+    </header>
+    <main>
+      <p class="eyebrow">RECEIVE / PACK / DISPATCH</p>
+      <h1>Warehouse desk</h1>
+      <div id="googleLogin"></div>
+      <button id="demoLogin" class="secondary">Open sample warehouse</button>
+      <p id="status" role="status">Sign in with an approved staff account.</p>
+      <div id="work" hidden>
+        <div class="lower">
+          <section class="card">
+            <h2>Stock inward</h2>
+            <form id="receive">
+              <label for="farm">Farm</label
+              ><select id="farm" required></select>
+              <details>
+                <summary>Add a farm</summary>
+                <label for="farmName">Farm name</label
+                ><input id="farmName" maxlength="80" /><button
+                  id="addFarm"
+                  type="button"
+                  class="secondary"
+                >
+                  Save farm
+                </button>
+              </details>
+              <label for="product">Product</label
+              ><select id="product" required></select>
+              <div class="fields">
+                <div>
+                  <label for="quantity">Net quantity</label
+                  ><input
+                    id="quantity"
+                    type="number"
+                    step="0.001"
+                    min="0.001"
+                    max="1000000"
+                    required
+                  />
+                </div>
+                <div>
+                  <label for="unit">Unit</label
+                  ><select id="unit" required></select>
+                </div>
+              </div>
+              <button type="button" id="connect" class="secondary">
+                Connect Bluetooth scale
+              </button>
+              <p id="scaleStatus">
+                Tare the crate on the scale before weighing.
+              </p>
+              <button class="button" type="submit">
+                Confirm + Add to Stock
+              </button>
+            </form>
+          </section>
+          <section class="card">
+            <h2>Stock on hand</h2>
+            <div id="stocks"></div>
+            <details>
+              <summary>Record verified Coins payment</summary>
+              <form id="credit">
+                <label for="memberId">Member ID</label
+                ><input id="memberId" required /><label for="amount"
+                  >MFB Coins</label
+                ><input
+                  id="amount"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  required
+                /><label for="reference">Unique payment reference</label
+                ><input id="reference" required /><button
+                  type="submit"
+                  class="button"
+                >
+                  Credit member
+                </button>
+              </form>
+            </details>
+          </section>
+        </div>
+        <section class="card">
+          <h2>Delivery and packing</h2>
+          <label for="delivery">Delivery date</label>
+          <select id="delivery"></select>
+          <button id="farmReport" class="secondary">Print farm consolidation</button>
+          <div id="demand"></div>
+          <div id="orders"></div>
+        </section>
+        <section class="card" id="billDesk" hidden>
+          <h2>Packing and bill</h2>
+          <p id="billOrder"></p>
+          <label for="billLine">Order item</label>
+          <select id="billLine"></select>
+          <p id="billTarget"></p>
+          <button id="camera" class="secondary" type="button">Open camera</button>
+          <video id="preview" playsinline autoplay muted hidden style="width:100%;max-width:420px"></video>
+          <div id="weighed">
+            <label for="billWeight">Total net weight for this line (kg)</label>
+            <input id="billWeight" type="number" min="0.001" step="0.001" />
+            <button id="useScale" class="secondary" type="button">Use current scale reading</button>
+            <p id="billScale" role="status"></p>
+          </div>
+          <button id="saveBill" type="button">Save bill</button>
+          <button id="closeBill" class="secondary" type="button">Close</button>
+          <p>Confirm the product and weight before saving. Purchased pack prices determine the bill total.</p>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,107 @@
+[
+  {
+    "id": "tomato",
+    "name": "Tomato",
+    "tamil": "Thakkali",
+    "category": "Vegetables",
+    "variants": [
+      {
+        "id": "tomato-250g",
+        "label": "250 g",
+        "price": 2500,
+        "net": 250,
+        "unit": "g",
+        "min": 1,
+        "max": 10
+      },
+      {
+        "id": "tomato-500g",
+        "label": "500 g",
+        "price": 5000,
+        "net": 500,
+        "unit": "g",
+        "min": 1,
+        "max": 10
+      },
+      {
+        "id": "tomato-1kg",
+        "label": "1 kg",
+        "price": 10000,
+        "net": 1000,
+        "unit": "g",
+        "min": 1,
+        "max": 10
+      }
+    ]
+  },
+  {
+    "id": "murungai_keerai",
+    "name": "Drumstick Leaves",
+    "tamil": "Murungai Keerai",
+    "category": "Greens",
+    "variants": [
+      {
+        "id": "murungai-regular",
+        "label": "Regular",
+        "price": 4000,
+        "net": 1,
+        "unit": "bunch",
+        "min": 1,
+        "max": 10
+      },
+      {
+        "id": "murungai-with-stem",
+        "label": "With Stem",
+        "price": 4500,
+        "net": 1,
+        "unit": "bunch",
+        "min": 1,
+        "max": 10
+      },
+      {
+        "id": "murungai-without-stem",
+        "label": "Without Stem",
+        "price": 5000,
+        "net": 1,
+        "unit": "bunch",
+        "min": 1,
+        "max": 10
+      }
+    ]
+  },
+  {
+    "id": "gingelly_oil",
+    "name": "Gingelly Oil",
+    "tamil": "Nallennai",
+    "category": "Oils",
+    "variants": [
+      {
+        "id": "oil-500-glass",
+        "label": "500 ml / Glass Bottle",
+        "price": 50000,
+        "net": 500,
+        "unit": "mL",
+        "min": 1,
+        "max": 10
+      },
+      {
+        "id": "oil-500-pouch",
+        "label": "500 ml / Refill Pouch",
+        "price": 45000,
+        "net": 500,
+        "unit": "mL",
+        "min": 1,
+        "max": 10
+      },
+      {
+        "id": "oil-1l-glass",
+        "label": "1 L / Glass Bottle",
+        "price": 100000,
+        "net": 1000,
+        "unit": "mL",
+        "min": 1,
+        "max": 10
+      }
+    ]
+  }
+]

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5f6ef">
+<title>Stock Inward · MyFarmBox</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header><div class="brand"><div class="mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M7 21c0-8 5-13 19-14-1 13-6 18-14 18H7v-4Zm0 4L21 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><b>MyFarmBox</b><small>WAREHOUSE OPERATIONS</small></div></div><span class="badge">TEST MODE</span></header>
+<main>
+<div class="intro"><p class="eyebrow">WAREHOUSE DESK / 01</p><h1>Stock Inward</h1><p>Scan, weigh and receive your delivery.</p></div>
+<div class="layout">
+<section class="panel receive" aria-label="Receive stock">
+<div class="section-title"><span class="index">01</span><h2>Receive a delivery</h2></div>
+<form id="entry">
+<label for="supplier">Farm or supplier</label>
+<select id="supplier" required></select>
+<details id="farmEditor" class="farm-editor">
+<summary>Add or import farms</summary>
+<label for="farmNames">Farm names</label>
+<textarea id="farmNames" rows="2" placeholder="Enter a new farm name"></textarea>
+<p class="hint">To import your existing list, paste one farm name per line. Saved on this browser.</p>
+<button type="button" id="saveFarms">Save farms</button>
+</details>
+<p id="farmFeedback" class="feedback" role="status"></p>
+<div class="camera">
+<video id="video" playsinline muted hidden></video>
+<div class="camera-content"><div class="focus" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M15 5H5v10m28-10h10v10M5 33v10h10m28-10v10H33" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M18 22h12m-6-6v12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div><b>One product or label at a time</b><button type="button" id="camera">Open camera</button></div>
+</div>
+<div class="camera-actions"><button type="button" id="sampleScan" class="text-button">Try a sample scan</button><span id="cameraHint">Camera reads labelled QR codes and barcodes.</span></div>
+<label for="product">Product match</label>
+<select id="product" required><option value="">Search or select a product</option></select>
+<p class="hint" id="productHint">Choose from the sample product list.</p>
+<div class="fields"><div><label for="quantity">Quantity</label><input id="quantity" type="number" inputmode="decimal" min="0.001" max="1000000" step="any" placeholder="0.000" required></div><div><label for="unit">Unit</label><select id="unit" required></select></div></div>
+<div class="scale"><div><b id="scaleStatus">Scale disconnected</b><small id="weightSource">Enter the net weight after taring the crate.</small></div><button type="button" id="connect">Connect scale</button></div>
+<div class="scale-actions"><button type="button" id="sampleWeight" class="text-button">Simulate 6.500 kg</button></div>
+<button class="primary" type="submit" id="confirm">Confirm + Add to Stock</button>
+<p id="feedback" class="feedback" role="status"></p>
+</form>
+</section>
+<aside class="panel">
+<div class="section-title"><span class="index">02</span><h2>Stock overview</h2></div>
+<p class="hint">Pilot entries are saved in this browser.</p>
+<div class="tabs" aria-label="Stock view"><button id="balance" type="button" aria-pressed="true">In stock</button><button id="today" type="button" aria-pressed="false">Received today</button></div>
+<ul class="stock" id="stock"></ul>
+<details><summary>Test an order deduction</summary>
+<form id="packing"><label for="order">Order reference</label><input id="order" placeholder="e.g. TEST-001" maxlength="40" required>
+<label for="packProduct">Packed product</label><select id="packProduct" required><option value="">Select product</option></select>
+<div class="fields"><div><label for="packQuantity">Packed quantity</label><input id="packQuantity" type="number" min="0.001" max="1000000" step="any" required inputmode="decimal"></div><div><label for="packUnit">Unit</label><select id="packUnit" required></select></div></div>
+<button class="primary" type="submit">Confirm packing</button><p id="packFeedback" class="feedback" role="status"></p></form>
+</details>
+</aside>
+</div>
+<footer>MyFarmBox warehouse pilot <span>•</span> Sample catalogue <span>•</span> Browser-only stock ledger</footer>
+</main>
+</body>
+</html>

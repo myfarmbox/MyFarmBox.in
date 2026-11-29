@@ -1,0 +1,8 @@
+name = "myfarmbox-sheets-proxy"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+[vars]
+ALLOWED_ORIGINS = "http://localhost:4173"
+GOOGLE_CLIENT_ID = ""
+APPS_SCRIPT_URL = ""
+# Set PROXY_SECRET using wrangler secret put PROXY_SECRET.

@@ -1,0 +1,1 @@
+{"name":"myfarmbox-sheets-proxy","private":true,"type":"module","dependencies":{"jose":"6.1.3"},"devDependencies":{"wrangler":"4.50.0"},"scripts":{"deploy":"wrangler deploy"}}
