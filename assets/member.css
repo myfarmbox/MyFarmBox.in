@@ -24,3 +24,18 @@ dialog::backdrop { background: #17311780; }
 #deliveryMap { min-height: 300px; height: min(50vh, 430px); border-radius: 12px; margin-block: 12px; }
 #deliveryForm { margin-top: 12px; }
 #savedAddress { white-space: pre-wrap; }
+
+body[data-page="account"] { background: #f6f3e4; }
+.profile-greeting { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.profile-greeting p, .profile-greeting h2, .profile-wallet p { margin: 0; }
+#profileGreeting { color: #367039; font-weight: 700; }
+#profileName { font-size: clamp(2rem, 7vw, 3rem); }
+#profileCode { border-radius: 99px; padding: 6px 12px; background: #205c35; color: white; font-weight: 700; overflow-wrap: anywhere; }
+.profile-wallet { background: linear-gradient(120deg, #327534, #185331); color: #fff; }
+#profileDashboard .profile-wallet strong { display: block; font-size: clamp(2rem, 8vw, 3.75rem); line-height: 1.15; margin-block: 6px; }
+.wallet-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.wallet-stats .panel { margin-top: 0; }
+.wallet-stats h2 { font-size: 1rem; margin-top: 0; }
+.wallet-stats p { margin-bottom: 0; }
+.wallet-entry { display: flex; justify-content: space-between; gap: 10px; padding-block: 10px; border-bottom: 1px solid var(--line); }
+.wallet-entry small { display: block; color: #52644e; }

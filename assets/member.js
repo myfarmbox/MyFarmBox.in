@@ -9,10 +9,56 @@ let catalogueReady = false;
 let busy = false;
 const deliveryEditor = isCart ? null : window.createDeliveryEditor?.(loadMember);
 
+const walletDate = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+
+function renderProfile() {
+  const dashboard = $("profileDashboard");
+  if (!dashboard) return;
+  dashboard.hidden = !member;
+  if (!member) return;
+
+  const hour = Number(new Intl.DateTimeFormat("en-GB", {
+    hour: "numeric", hourCycle: "h23", timeZone: "Asia/Kolkata",
+  }).format(new Date()));
+  $("profileGreeting").textContent = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  $("profileName").textContent = member.name?.trim().split(/\s+/)[0] || "Member";
+  $("profileCode").textContent = member.memberCode || member.id;
+  $("wallet").textContent = member.openingReady ? money(member.coins) : "Balance pending";
+  $("walletHint").textContent = !member.openingReady ? "Opening balance awaits reconciliation."
+    : member.coins < 0 ? `Load at least ${coins(-member.coins)} before your next order.`
+    : "Available balance";
+
+  const activity = member.walletActivity;
+  $("walletStats").hidden = !activity;
+  $("walletActivity").hidden = !activity;
+  if (activity) {
+    $("lastLoaded").textContent = activity.lastLoaded ? coins(activity.lastLoaded.change) : "No top-ups yet";
+    $("lastLoadedDate").textContent = activity.lastLoaded ? walletDate.format(new Date(activity.lastLoaded.at)) : "";
+    $("loadedThisMonth").textContent = money(activity.loadedThisMonth);
+    const entries = $("walletEntries");
+    entries.replaceChildren();
+    const labels = { CREDIT: "Verified top-up", ORDER: "Order debit", CANCEL: "Order refund" };
+    for (const { type, at, change } of activity.recent) {
+      const line = el("div", undefined, "wallet-entry");
+      const detail = el("div", labels[type]);
+      detail.append(el("small", walletDate.format(new Date(at))));
+      line.append(detail, el("strong", (change > 0 ? "+" : "") + money(change)));
+      entries.append(line);
+    }
+    if (!entries.children.length) entries.append(el("p", "No wallet activity yet."));
+  }
+  let topUpUrl;
+  try { topUpUrl = new URL(config.coinsLoadUrl, location.href); } catch {}
+  const showTopUp = config.mode === "live" && Boolean(config.coinsLoadUrl) && topUpUrl?.protocol === "https:";
+  $("walletTopUp").hidden = !showTopUp;
+  if (showTopUp) $("walletTopUpLink").href = topUpUrl.href;
+}
+
 function render() {
   const wallet = $("wallet");
   wallet.textContent = member?.openingReady ? "Wallet balance " + coins(member.coins) : "";
   if (!isCart) {
+    renderProfile();
     deliveryEditor?.show(member);
     $("orders").replaceChildren();
     for (const order of [...(member?.orders || [])].reverse()) {
