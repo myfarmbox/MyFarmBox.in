@@ -224,6 +224,8 @@ function member_(email, emailMatches) {
     memberCode: String(member.Legacy_Membership_ID || "").trim(),
     address: member.Address || "",
     coordinates: parseMemberPin_(member.Lat_Long),
+    landmark: String(member.Delivery_Note || ""),
+    alternateNumber: String(member.Alternate_Number || ""),
   };
 }
 function parseMemberPin_(value) {
@@ -234,29 +236,39 @@ function parseMemberPin_(value) {
   return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
 }
 
-function addressCells_(id) {
+const DELIVERY_COLUMNS = {
+  pin: "Lat_Long", address: "Address", landmark: "Delivery_Note",
+  alternateNumber: "Alternate_Number",
+};
+function addressCells_(id, fields) {
   const sheet = SpreadsheetApp.openById(masterId_()).getSheetByName("Members_3.0");
   const values = sheet.getDataRange().getValues();
   const headers = values[0];
   const idColumn = headers.indexOf("Member_ID");
-  const pinColumn = headers.indexOf("Lat_Long");
-  if (idColumn < 0 || pinColumn < 0 || headers[pinColumn + 1] !== "Address")
-    throw new Error("Members_3.0 must have adjacent Lat_Long and Address columns");
+  if (idColumn < 0) throw new Error("Missing Member_ID column");
   const matches = values.slice(1).flatMap((row, index) =>
     String(row[idColumn]).trim() === id ? [index + 2] : []);
   if (matches.length !== 1) throw new Error("Membership ID must match exactly one row");
-  return sheet.getRange(matches[0], pinColumn + 1, 1, 2);
+  return Object.fromEntries(fields.map(field => {
+    const column = headers.indexOf(DELIVERY_COLUMNS[field]);
+    if (column < 0) throw new Error("Missing delivery column: " + DELIVERY_COLUMNS[field]);
+    return [field, sheet.getRange(matches[0], column + 1, 1, 1)];
+  }));
 }
 
 function applyAddressChange_(cells, event) {
-  const [rawPin, rawAddress] = cells.getValues()[0];
-  const current = [String(rawPin ?? ""), String(rawAddress ?? "")];
   const { before, after } = event.data;
-  if (current[0] === after.pin && current[1] === after.address) return;
-  if (current[0] !== before.pin || current[1] !== before.address)
-    throw new Error("The saved address changed. Refresh My Account before editing again.");
-  const literalAddress = /^[=+@-]/.test(after.address) ? "'" + after.address : after.address;
-  cells.setValues([[after.pin, literalAddress]]);
+  const pending = Object.entries(cells).filter(([field, cell]) => {
+    const value = String(cell.getValues()[0][0] ?? "");
+    if (value === after[field]) return false;
+    if (value !== before[field])
+      throw new Error("The saved delivery details changed. Refresh My Account and try again.");
+    return true;
+  });
+  for (const [field, cell] of pending) {
+    const value = after[field];
+    cell.setValues([[/^[=+@-]/.test(value) ? "'" + value : value]]);
+  }
   SpreadsheetApp.flush();
 }
 
@@ -269,7 +281,7 @@ function saveDeliveryAddress_(data, email, key, events, previous) {
     // A retried write must not overwrite a later change.
     const later = events.slice(events.indexOf(previous) + 1).some((event) =>
       event.type === previous.type && event.data.member === member.id);
-    if (!later) applyAddressChange_(addressCells_(member.id), previous);
+    if (!later) applyAddressChange_(addressCells_(member.id, Object.keys(previous.data.after).filter(field => Object.hasOwn(DELIVERY_COLUMNS, field))), previous);
     return { saved: true };
   }
   const pin = data.coordinates;
@@ -278,11 +290,20 @@ function saveDeliveryAddress_(data, email, key, events, previous) {
       Math.abs(pin.lat) > 90 || Math.abs(pin.lng) > 180)
     throw new Error("Choose a valid delivery pin");
   const address = text_(data.address, 1500);
-  const cells = addressCells_(member.id);
-  const [rawPin, rawAddress] = cells.getValues()[0];
-  const before = { pin: String(rawPin ?? ""), address: String(rawAddress ?? "") };
   const after = { pin: pin.lat.toFixed(6) + "," + pin.lng.toFixed(6), address };
-  if (before.pin === after.pin && before.address === after.address) return { saved: true };
+  for (const [field, limit] of [["landmark", 500], ["alternateNumber", 30]]) {
+    if (data[field] === undefined) continue;
+    const value = String(data[field] ?? "").trim();
+    if (value.length > limit) throw new Error("Delivery detail is too long: " + field);
+    after[field] = value;
+  }
+  if (after.alternateNumber && (!/^\+?[0-9 ()-]+$/.test(after.alternateNumber) ||
+      !/^\d{10,15}$/.test(after.alternateNumber.replace(/\D/g, ""))))
+    throw new Error("Enter a valid alternate phone number");
+  const cells = addressCells_(member.id, Object.keys(after));
+  const before = Object.fromEntries(Object.entries(cells).map(([field, cell]) =>
+    [field, String(cell.getValues()[0][0] ?? "")]));
+  if (Object.keys(after).every(field => before[field] === after[field])) return { saved: true };
   // Journal the intent first so a failed Sheet write can be retried without duplicate history.
   const event = append_(email, "DELIVERY_ADDRESS_CHANGED", key, { member: member.id, before, after });
   applyAddressChange_(cells, event);
@@ -567,6 +588,11 @@ function mutate_(action, data, email, key, events) {
       member: member.id,
       name: member.name,
       address,
+      ...(address === String(member.address).trim() ? { deliveryProfile: {
+        coordinates: member.coordinates,
+        landmark: member.landmark,
+        alternateNumber: member.alternateNumber,
+      }} : {}),
       lines,
       total,
       coinsAfter,

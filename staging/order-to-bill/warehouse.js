@@ -66,6 +66,22 @@ function renderOrders() {
       el("p", order.state + " · " + money(order.total) + " MFB Coins"),
       el("p", order.address),
     );
+    const delivery = order.deliveryProfile;
+    if (delivery) {
+      const link = (label, href) => {
+        const node = el("a", label);
+        node.href = href;
+        node.target = "_blank";
+        node.rel = "noopener noreferrer";
+        const row = el("p");
+        row.append(node);
+        card.append(row);
+      };
+      if (delivery.coordinates) link("Open delivery pin", "https://www.google.com/maps/search/?api=1&query=" +
+        encodeURIComponent(delivery.coordinates.lat + "," + delivery.coordinates.lng));
+      if (delivery.landmark) card.append(el("p", delivery.landmark));
+      if (delivery.alternateNumber) card.append(el("p", "Alternate phone " + delivery.alternateNumber));
+    }
     for (const line of order.lines)
       card.append(
         el("p", line.name + " · " + line.label + " × " + line.quantity),

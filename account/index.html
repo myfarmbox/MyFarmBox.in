@@ -14,7 +14,7 @@
   <script src="../assets/basket.js" defer></script>
   <script src="../assets/mobile-login.js" defer></script>
   <script src="../assets/maps-config.js" defer></script>
-  <script src="../assets/address-editor.js" defer></script>
+  <script src="../assets/address-editor.js?v=delivery3" defer></script>
   <script src="../assets/member.js?v=session1" defer></script>
 </head>
 <body data-page="account">
@@ -76,16 +76,27 @@
         <section id="deliveryProfile" hidden>
           <h2>Delivery address</h2>
           <p id="savedAddress"></p>
+          <p id="savedPin"></p>
+          <a id="openDeliveryPin" target="_blank" rel="noopener noreferrer" hidden>Open delivery pin in Google Maps</a>
+          <p id="savedLandmark"></p>
+          <p id="savedAlternateNumber"></p>
           <div id="deliveryMap" aria-label="Delivery location map" hidden></div>
           <button id="editDelivery" class="button" type="button" hidden>Edit address and pin</button>
           <form id="deliveryForm" hidden>
             <p>Move the pin or use the centre of the map to select your delivery point.</p>
+            <label for="deliverySearch">Search address or landmark</label>
+            <input id="deliverySearch" type="search">
+            <button id="findDelivery" type="button">Search map</button>
             <button id="centrePin" type="button">Set pin at map centre</button>
             <button id="lookupAddress" type="button">Get address from pin</button>
             <p id="deliveryPin"></p>
             <p id="addressSuggestion" aria-live="polite"></p>
             <label for="deliveryAddress">Delivery address</label>
             <textarea id="deliveryAddress" rows="4" maxlength="1500" required autocomplete="street-address"></textarea>
+            <label for="deliveryLandmark">Landmark or delivery instructions (optional)</label>
+            <textarea id="deliveryLandmark" rows="2" maxlength="500"></textarea>
+            <label for="deliveryAlternate">Alternate phone number (optional)</label>
+            <input id="deliveryAlternate" type="tel" maxlength="30">
             <button id="saveDelivery" class="button">Save address and pin</button>
             <button id="cancelDelivery" type="button">Cancel</button>
           </form>

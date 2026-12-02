@@ -79,7 +79,7 @@ window.createDeliveryEditor = (refreshAccount) => {
   }
 
   function show(next) {
-    if (next === profile) return;
+    if (next && next === profile) return;
     profile = next;
     editVersion++;
     form.hidden = true;
@@ -88,6 +88,13 @@ window.createDeliveryEditor = (refreshAccount) => {
     $("editDelivery").hidden = true;
     $("deliveryProfile").hidden = !next;
     $("savedAddress").textContent = next?.address || "No delivery address saved.";
+    $("savedPin").textContent = next?.coordinates ? "Delivery pin saved" : "No delivery pin saved.";
+    const mapLink = $("openDeliveryPin");
+    mapLink.hidden = !next?.coordinates;
+    if (next?.coordinates) mapLink.href = "https://www.google.com/maps/search/?api=1&query=" +
+      encodeURIComponent(next.coordinates.lat + "," + next.coordinates.lng);
+    $("savedLandmark").textContent = next?.landmark || "";
+    $("savedAlternateNumber").textContent = next?.alternateNumber ? "Alternate phone " + next.alternateNumber : "";
     status.textContent = "";
     if (!next) return;
     if (!settings?.apiKey) {
@@ -100,6 +107,9 @@ window.createDeliveryEditor = (refreshAccount) => {
   $("editDelivery").onclick = () => {
     editVersion++;
     $("deliveryAddress").value = profile.address || "";
+    $("deliverySearch").value = profile.address || "";
+    $("deliveryLandmark").value = profile.landmark || "";
+    $("deliveryAlternate").value = profile.alternateNumber || "";
     form.hidden = false;
     $("editDelivery").hidden = true;
     marker.gmpDraggable = true;
@@ -115,6 +125,31 @@ window.createDeliveryEditor = (refreshAccount) => {
     status.textContent = "";
   };
   $("centrePin").onclick = () => { if (!saving) place(map.getCenter()); };
+  $("findDelivery").onclick = async () => {
+    const address = $("deliverySearch").value.trim();
+    if (!address || saving) return;
+    const version = ++editVersion;
+    const previousPin = pin;
+    status.textContent = "Searching for the address…";
+    try {
+      const { results } = await geocoder.geocode({ address, region: "IN", bounds: map.getBounds() });
+      if (version !== editVersion || previousPin !== pin || saving) return;
+      const point = results[0]?.geometry?.location;
+      if (!point) throw new Error("Address not found");
+      // Centre the map on the search result. The member chooses the precise pin.
+      map.setCenter(point);
+      map.setZoom(18);
+      status.textContent = "Check the location, then click the map or set the pin at the map centre.";
+    } catch {
+      if (version === editVersion && previousPin === pin && !saving)
+        status.textContent = "Address search failed. Try a street and locality, or place the pin manually.";
+    }
+  };
+  $("deliverySearch").onkeydown = event => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    $("findDelivery").click();
+  };
   $("lookupAddress").onclick = async () => {
     if (!pin || saving) return;
     const selectedPin = pin;
@@ -142,7 +177,11 @@ window.createDeliveryEditor = (refreshAccount) => {
     marker.gmpDraggable = false;
     status.textContent = "Saving…";
     try {
-      await MFB.mutate("saveDeliveryAddress", { address: $("deliveryAddress").value, coordinates: pin });
+      await MFB.mutate("saveDeliveryAddress", {
+        address: $("deliveryAddress").value, coordinates: pin,
+        landmark: $("deliveryLandmark").value,
+        alternateNumber: $("deliveryAlternate").value,
+      });
       if (version !== editVersion) return;
       await refreshAccount();
       if (profile) status.textContent = "Delivery address and pin saved.";
