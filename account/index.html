@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#438d35">
   <title>My Account | MyFarmBox India</title>
   <link rel="stylesheet" href="../styles.css">
-  <link rel="stylesheet" href="../assets/member.css">
+  <link rel="stylesheet" href="../assets/member.css?v=wallet1">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="../staging/order-to-bill/config.js" defer></script>
   <script src="../assets/member-config.js" defer></script>
@@ -15,7 +15,7 @@
   <script src="../assets/mobile-login.js" defer></script>
   <script src="../assets/maps-config.js" defer></script>
   <script src="../assets/address-editor.js" defer></script>
-  <script src="../assets/member.js" defer></script>
+  <script src="../assets/member.js?v=wallet1" defer></script>
 </head>
 <body data-page="account">
   <header class="header">
@@ -51,8 +51,28 @@
         <button class="button">Request membership</button>
       </form>
     </section>
-    <section class="panel" aria-label="My Account">
-        <p id="wallet"></p>
+    <div id="profileDashboard" hidden>
+      <section class="panel profile-greeting">
+        <div><p id="profileGreeting"></p><h2 id="profileName"></h2></div>
+        <span id="profileCode"></span>
+      </section>
+      <section class="panel profile-wallet" aria-label="MFB Coins balance">
+        <p>MFB Coins</p>
+        <strong id="wallet" aria-live="polite"></strong>
+        <p id="walletHint"></p>
+      </section>
+      <div id="walletStats" class="wallet-stats" hidden>
+        <section class="panel"><h2>Last loaded</h2><strong id="lastLoaded"></strong><p id="lastLoadedDate"></p></section>
+        <section class="panel"><h2>This month</h2><strong id="loadedThisMonth"></strong><p>MFB Coins loaded</p></section>
+      </div>
+      <section id="walletTopUp" class="panel" hidden>
+        <h2>Load MFB Coins</h2>
+        <a id="walletTopUpLink" class="button">Open Coins Load</a>
+      </section>
+      <section id="walletActivity" class="panel" hidden>
+        <h2>Recent activity</h2><div id="walletEntries"></div>
+      </section>
+      <section class="panel" aria-label="Delivery and orders">
         <section id="deliveryProfile" hidden>
           <h2>Delivery address</h2>
           <p id="savedAddress"></p>
@@ -73,7 +93,8 @@
         </section>
         <h2>Orders</h2>
         <div id="orders"></div>
-    </section>
+      </section>
+    </div>
   </main>
 
 </body>
