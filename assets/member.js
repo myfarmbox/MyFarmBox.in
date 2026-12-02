@@ -131,10 +131,14 @@ function render() {
   $("logout").disabled = busy;
 }
 
+let memberLoad = 0;
 async function loadMember() {
+  const request = ++memberLoad;
   const status = $("memberStatus");
+  status.textContent = "Loading your account…";
   try {
     const profile = await api("me");
+    if (request !== memberLoad) return;
     member = profile.staff || profile.signupRequired ? null : profile;
     $("logout").hidden = false;
     $("demoLogin").hidden = true;
@@ -148,6 +152,7 @@ async function loadMember() {
       if (isCart && !$("address").value) $("address").value = profile.address || "";
     }
   } catch (error) {
+    if (request !== memberLoad) return;
     member = null;
     $("signup").hidden = true;
     $("logout").hidden = false;
@@ -158,6 +163,7 @@ async function loadMember() {
 
 $("demoLogin").onclick = loadMember;
 $("logout").onclick = () => {
+  memberLoad++;
   MFB.signout();
   member = null;
   $("signup").hidden = true;

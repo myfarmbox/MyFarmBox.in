@@ -3,6 +3,22 @@ const config = window.MFB_CONFIG;
 window.MFB = (() => {
   let token = "";
   let phoneToken = null;
+  const memberPage = ["account", "cart"].includes(document.body?.dataset.page);
+  const sessionKey = "mfb-google-session:" + config.googleClientId;
+  function savedGoogleToken(value) {
+    if (!memberPage) return "";
+    try {
+      if (value === null) sessionStorage.removeItem(sessionKey);
+      else if (value) sessionStorage.setItem(sessionKey, value);
+      return sessionStorage.getItem(sessionKey) || "";
+    } catch { return ""; }
+  }
+  function validGoogleToken(value) {
+    try {
+      const payload = JSON.parse(atob(value.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+      return payload.aud === config.googleClientId && Number(payload.exp) > Date.now() / 1000;
+    } catch { return false; }
+  }
   const money = (value) =>
     new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(
       value / 100,
@@ -195,6 +211,11 @@ window.MFB = (() => {
     if (config.mode === "demo") return demo(action, data);
     if (!config.apiUrl || !config.googleClientId)
       throw Error("Live connection is awaiting configuration");
+    if (memberPage && token && !validGoogleToken(token)) {
+      token = "";
+      savedGoogleToken(null);
+      if (action !== "catalog") throw Error("Your Google session expired. Sign in again.");
+    }
     const credential = phoneToken ? await phoneToken() : token;
     const response = await fetch(config.apiUrl, {
       method: "POST",
@@ -224,6 +245,11 @@ window.MFB = (() => {
     document.getElementById("stage").textContent =
       "STAGING · Connected service";
     document.getElementById("demoLogin").hidden = true;
+    const saved = savedGoogleToken();
+    if (validGoogleToken(saved)) {
+      token = saved;
+      callback();
+    } else if (saved) savedGoogleToken(null);
     const poll = setInterval(() => {
       if (!window.google?.accounts?.id) return;
       clearInterval(poll);
@@ -232,6 +258,7 @@ window.MFB = (() => {
         callback: async (response) => {
           phoneToken = null;
           token = response.credential;
+          savedGoogleToken(token);
           await callback();
         },
       });
@@ -248,8 +275,9 @@ window.MFB = (() => {
     auth,
     money,
     el,
-    usePhoneCredential: (getToken) => { token = ""; phoneToken = getToken; },
+    usePhoneCredential: (getToken) => { savedGoogleToken(null); token = ""; phoneToken = getToken; },
     signout: () => {
+      savedGoogleToken(null);
       phoneToken = null;
       token = "";
     },

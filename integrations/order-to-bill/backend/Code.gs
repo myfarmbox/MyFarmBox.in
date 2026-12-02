@@ -203,13 +203,13 @@ function mobileForMember_(member) {
   return /^\+[1-9]\d{9,14}$/.test(combined) ? combined : "";
 }
 
-function member_(email) {
+function member_(email, emailMatches) {
   const phone = email.startsWith("phone:");
   if (phone && !yes_(properties_().getProperty("PHONE_LOGIN_ENABLED")))
     throw new Error("Mobile sign-in is unavailable");
   const members = phone
     ? rows_(masterId_(), "Members_3.0").filter((row) => mobileForMember_(row) === email.slice(6))
-    : memberRowsByEmail_(email);
+    : (emailMatches ?? memberRowsByEmail_(email));
   if (phone && members.length !== 1)
     throw new Error("This mobile number does not match a unique member profile. Please use Google sign-in or contact MyFarmBox.");
   if (members.length !== 1 || !yes_(members[0].Active))
@@ -299,24 +299,22 @@ function staff_(email) {
 function requireStaff_(email) {
   if (!staff_(email)) throw new Error("Warehouse access required");
 }
-function orders_(events) {
-  const bills = new Map(events.filter((event) => event.type === "BILL")
-    .map((event) => [event.data.order, { id: event.id, at: event.at, weights: event.data.weights }]));
+function orders_(events, memberId) {
+  const bills = new Map();
+  const states = new Map();
+  for (const { type, id, at, data } of events) {
+    if (type === "BILL") bills.set(data.order, { id, at, weights: data.weights });
+    if (["PACK", "DISPATCH", "CANCEL"].includes(type)) states.set(data.order, type.toLowerCase());
+  }
   return events
-    .filter((event) => event.type === "ORDER")
+    .filter((event) => event.type === "ORDER" &&
+      (memberId === undefined || event.data.member === memberId))
     .map((event) => {
-      const state = events
-        .filter(
-          (update) =>
-            ["PACK", "DISPATCH", "CANCEL"].includes(update.type) &&
-            update.data.order === event.id,
-        )
-        .at(-1);
       return {
         id: event.id,
         at: event.at,
         ...event.data,
-        state: state ? state.type.toLowerCase() : "confirmed",
+        state: states.get(event.id) || "confirmed",
         bill: bills.get(event.id) || null,
       };
     });
@@ -439,12 +437,13 @@ function action_(action, data, email) {
   if (!email) throw new Error("Sign in first");
   if (action === "me") {
     if (staff_(email)) return { staff: true, email };
-    if (!email.startsWith("phone:") && !memberRowsByEmail_(email).length) {
+    const emailMatches = email.startsWith("phone:") ? undefined : memberRowsByEmail_(email);
+    if (emailMatches?.length === 0) {
       const request = events_().find((event) =>
         event.type === "MEMBERSHIP_REQUEST" && event.actor === email);
       return { signupRequired: true, requested: Boolean(request) };
     }
-    const member = member_(email);
+    const member = member_(email, emailMatches);
     const events = events_();
     return {
       ...member,
@@ -457,7 +456,7 @@ function action_(action, data, email) {
         (event) =>
           event.type === "OPENING_COINS" && event.data.member === member.id,
       ),
-      orders: orders_(events).filter((order) => order.member === member.id),
+      orders: orders_(events, member.id),
     };
   }
   if (action === "warehouse") {
