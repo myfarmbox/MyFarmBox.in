@@ -176,3 +176,9 @@ The history starts with the store's recorded opening balance and lists checkout 
 3. In Apps Script set `PHONE_LOGIN_ENABLED` to `YES` and deploy the updated code. Verify every test member has a unique `Mobile_Country_Code` and `Mobile_Number` combination in `Members_3.0`. A full international number in `Mobile_Number` also works. Start with a restricted test member workbook.
 4. In `staging/order-to-bill/config.js`, supply `firebasePhone` with the public Firebase web app configuration along with the existing live Worker URL and Google client ID. Test Cart and My Account using the same member's Google account and verified mobile. Both should display the same wallet and orders.
 5. Enable billing for real SMS and verify delivery to a real test number on the staging site before announcing the feature. Phone login applies to existing member profiles. A new member can submit a membership request through Google sign-in.
+
+## Delivery address and map pin
+
+1. Configure the browser-restricted Google Maps key in `assets/maps-config.js`. Enable Maps JavaScript API and Geocoding API. Set a JavaScript map ID for production. The Google Maps lookup provides a temporary reference; the app saves the address the member enters and the pin they choose.
+2. Update the existing Apps Script deployment to a new version with the included `backend/Code.gs`. The member workbook configured by `MEMBER_SHEET_ID` needs adjacent `Lat_Long` and `Address` columns in `Members_3.0`. Restrict access to both that workbook and the Orders workbook.
+3. Upload the changed website files. Keep the existing `staging/order-to-bill/config.js`. Sign in to My Account, choose a pin, enter a sample address and save. Check both member cells and the `DELIVERY_ADDRESS_CHANGED` event in the private `Events` tab. The record contains the time, authenticated actor, Member_ID, and before and after values.

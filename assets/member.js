@@ -7,12 +7,13 @@ let member = null;
 let variants = new Map();
 let catalogueReady = false;
 let busy = false;
+const deliveryEditor = isCart ? null : window.createDeliveryEditor?.(loadMember);
 
 function render() {
   const wallet = $("wallet");
   wallet.textContent = member?.openingReady ? "Wallet balance " + coins(member.coins) : "";
   if (!isCart) {
-    $("savedAddress").textContent = member?.address ? "Delivery address " + member.address : "";
+    deliveryEditor?.show(member);
     $("orders").replaceChildren();
     for (const order of [...(member?.orders || [])].reverse()) {
       const card = el("article", undefined, "order");

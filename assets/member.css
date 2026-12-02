@@ -19,3 +19,8 @@ dialog::backdrop { background: #17311780; }
   .header nav { gap: 14px; flex-wrap: wrap; }
   .cart-line { flex-wrap: wrap; }
 }
+
+[hidden] { display: none !important; }
+#deliveryMap { min-height: 300px; height: min(50vh, 430px); border-radius: 12px; margin-block: 12px; }
+#deliveryForm { margin-top: 12px; }
+#savedAddress { white-space: pre-wrap; }

@@ -48,12 +48,18 @@ window.MFB = (() => {
         return {
           id: "SAMPLE-MEMBER",
           name: "Sample Member",
-          address: "",
+          address: state.delivery?.address || "",
+          coordinates: state.delivery?.coordinates || null,
           coins: state.coins,
           openingReady: true,
           coinsOverdraftLimit: demoOverdraftLimit,
           orders: state.orders,
         };
+      if (action === "saveDeliveryAddress") {
+        state.delivery = { address: data.address, coordinates: data.coordinates };
+        localStorage.setItem(storage, JSON.stringify(state));
+        return { saved: true };
+      }
       if (action === "warehouse") return { ...state, catalog };
       if (action === "addFarm") {
         const name = data.name.trim();

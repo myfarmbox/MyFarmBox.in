@@ -1,0 +1,159 @@
+"use strict";
+window.createDeliveryEditor = (refreshAccount) => {
+  const $ = id => document.getElementById(id);
+  const settings = window.MFB_MAPS;
+  const mapNode = $("deliveryMap");
+  const form = $("deliveryForm");
+  const status = $("deliveryStatus");
+  let profile;
+  let pin;
+  let map;
+  let marker;
+  let geocoder;
+  let loading;
+  let saving = false;
+  let editVersion = 0;
+
+  function location(point) {
+    return { lat: typeof point.lat === "function" ? point.lat() : point.lat,
+      lng: typeof point.lng === "function" ? point.lng() : point.lng };
+  }
+
+  function place(point) {
+    pin = point ? location(point) : null;
+    $("addressSuggestion").textContent = "";
+    marker.map = pin ? map : null;
+    if (pin) marker.position = pin;
+    $("deliveryPin").textContent = pin
+      ? `${pin.lat.toFixed(6)}, ${pin.lng.toFixed(6)}`
+      : "Choose a delivery point on the map.";
+    $("lookupAddress").disabled = !pin;
+  }
+
+  async function initialize() {
+    if (!window.google?.maps?.importLibrary) {
+      await new Promise((resolve, reject) => {
+        window.mfbDeliveryMapsReady = resolve;
+        const script = document.createElement("script");
+        const query = new URLSearchParams({
+          key: settings.apiKey, loading: "async", callback: "mfbDeliveryMapsReady",
+        });
+        script.src = "https://maps.googleapis.com/maps/api/js?" + query;
+        script.onerror = () => { script.remove(); reject(new Error("Map could not load")); };
+        document.head.append(script);
+      });
+    }
+    const [{ Map }, { AdvancedMarkerElement }, { Geocoder }] = await Promise.all([
+      google.maps.importLibrary("maps"),
+      google.maps.importLibrary("marker"),
+      google.maps.importLibrary("geocoding"),
+    ]);
+    geocoder = new Geocoder();
+    map = new Map(mapNode, {
+      center: profile?.coordinates || { lat: 11.0168, lng: 76.9558 },
+      zoom: profile?.coordinates ? 17 : 12,
+      mapId: settings.mapId || "DEMO_MAP_ID",
+      streetViewControl: false,
+    });
+    marker = new AdvancedMarkerElement({ title: "Delivery pin" });
+    marker.addListener("dragend", () => {
+      if (!form.hidden && !saving) place(marker.position);
+    });
+    map.addListener("click", event => {
+      if (!form.hidden && !saving && event.latLng) place(event.latLng);
+    });
+  }
+
+  async function displayMap(expected) {
+    mapNode.hidden = false;
+    try {
+      loading ||= initialize().catch(error => { loading = null; throw error; });
+      await loading;
+      if (profile !== expected) return;
+      place(expected.coordinates);
+      if (pin) map.panTo(pin);
+      $("editDelivery").hidden = false;
+    } catch {
+      if (profile === expected) status.textContent = "Map unavailable. Check the Google Maps setup.";
+    }
+  }
+
+  function show(next) {
+    if (next === profile) return;
+    profile = next;
+    editVersion++;
+    form.hidden = true;
+    mapNode.hidden = true;
+    if (marker) marker.gmpDraggable = false;
+    $("editDelivery").hidden = true;
+    $("deliveryProfile").hidden = !next;
+    $("savedAddress").textContent = next?.address || "No delivery address saved.";
+    status.textContent = "";
+    if (!next) return;
+    if (!settings?.apiKey) {
+      status.textContent = "The address map is awaiting setup.";
+      return;
+    }
+    displayMap(next);
+  }
+
+  $("editDelivery").onclick = () => {
+    editVersion++;
+    $("deliveryAddress").value = profile.address || "";
+    form.hidden = false;
+    $("editDelivery").hidden = true;
+    marker.gmpDraggable = true;
+    $("deliveryAddress").focus();
+  };
+  $("cancelDelivery").onclick = () => {
+    editVersion++;
+    form.hidden = true;
+    $("editDelivery").hidden = false;
+    marker.gmpDraggable = false;
+    place(profile.coordinates);
+    if (pin) map.panTo(pin);
+    status.textContent = "";
+  };
+  $("centrePin").onclick = () => { if (!saving) place(map.getCenter()); };
+  $("lookupAddress").onclick = async () => {
+    if (!pin || saving) return;
+    const selectedPin = pin;
+    const version = editVersion;
+    status.textContent = "Finding the address…";
+    try {
+      const { results } = await geocoder.geocode({ location: selectedPin });
+      if (version !== editVersion || selectedPin !== pin || saving) return;
+      if (!results[0]?.formatted_address) throw new Error("Address not found");
+      $("addressSuggestion").textContent = "Near this pin: " + results[0].formatted_address;
+      status.textContent = "Enter your full delivery address, including your door number.";
+    } catch {
+      if (version === editVersion && selectedPin === pin)
+        status.textContent = "Address not found. Enter it manually and keep the selected pin.";
+    }
+  };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (saving) return;
+    if (!pin) { status.textContent = "Select your delivery pin before saving."; return; }
+    const version = editVersion;
+    saving = true;
+    $("saveDelivery").disabled = true;
+    $("cancelDelivery").disabled = true;
+    marker.gmpDraggable = false;
+    status.textContent = "Saving…";
+    try {
+      await MFB.mutate("saveDeliveryAddress", { address: $("deliveryAddress").value, coordinates: pin });
+      if (version !== editVersion) return;
+      await refreshAccount();
+      if (profile) status.textContent = "Delivery address and pin saved.";
+    } catch (error) {
+      if (version === editVersion) status.textContent = error.message;
+    } finally {
+      saving = false;
+      $("saveDelivery").disabled = false;
+      $("cancelDelivery").disabled = false;
+      if (version === editVersion) marker.gmpDraggable = true;
+    }
+  };
+  return { show };
+};

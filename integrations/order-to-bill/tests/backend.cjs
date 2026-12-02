@@ -81,7 +81,10 @@ const sheets = (id, name) => ({
         .slice(row - 1, row - 1 + n)
         .map((r) => r.slice(col - 1, col - 1 + cols)),
     setValues: (values) =>
-      values.forEach((v, i) => (data[id][name][row - 1 + i] = v)),
+      values.forEach((v, i) => {
+        const target = data[id][name][row - 1 + i] ||= [];
+        v.forEach((value, j) => { target[col - 1 + j] = value; });
+      }),
   }),
 });
 const context = {
@@ -364,3 +367,27 @@ assert.throws(() => act("me", {}, phoneActor), /unique member profile/);
 props.PHONE_LOGIN_ENABLED = "NO";
 assert.throws(() => act("me", {}, phoneActor), /unavailable/);
 console.log("PASS mobile account matching, duplicate rejection, and staff access separation");
+
+const deliveryHeaders = memberTable[0];
+const deliveryRow = memberTable[1];
+const oldAddressColumn = deliveryHeaders.indexOf("Address");
+const oldAddress = deliveryRow[oldAddressColumn];
+for (const row of memberTable) row.splice(oldAddressColumn, 1);
+deliveryHeaders.push("Lat_Long", "Address");
+deliveryRow.push("11.010000,76.950000", oldAddress);
+const delivery = {
+  requestId: "address-1", address: "17/1 Test Street",
+  coordinates: { lat: 11.123456, lng: 76.987654 },
+};
+act("saveDeliveryAddress", delivery, "member@gmail.com");
+act("saveDeliveryAddress", delivery, "member@gmail.com");
+assert.equal(act("me", {}, "member@gmail.com").address, delivery.address);
+assert.equal(act("me", {}, "member@gmail.com").coordinates.lat, delivery.coordinates.lat);
+const addressChanges = context.events_().filter(event => event.type === "DELIVERY_ADDRESS_CHANGED");
+assert.equal(addressChanges.length, 1);
+assert.equal(addressChanges[0].data.before.address, oldAddress);
+assert.equal(addressChanges[0].data.after.pin, "11.123456,76.987654");
+assert.throws(() => act("saveDeliveryAddress", {
+  ...delivery, requestId: "invalid-pin", coordinates: { lat: 500, lng: 0 },
+}, "member@gmail.com"), /valid delivery pin/);
+console.log("PASS delivery address and pin update, history, retry and invalid pin rejection");
