@@ -221,6 +221,7 @@ function member_(email) {
   return {
     id: text_(member.Member_ID, 100),
     name: member.Name,
+    memberCode: String(member.Legacy_Membership_ID || "").trim(),
     address: member.Address || "",
     coordinates: parseMemberPin_(member.Lat_Long),
   };
@@ -330,6 +331,24 @@ function wallet_(events, member) {
     return balance;
   }, 0);
 }
+function walletActivity_(events, member, month) {
+  const entries = [];
+  let loadedThisMonth = 0;
+  let lastLoaded = null;
+  for (const event of events) {
+    if (event.data.member !== member) continue;
+    const { type, at, data } = event;
+    if (!["CREDIT", "ORDER", "CANCEL"].includes(type)) continue;
+    const change = type === "CREDIT" ? data.amount : type === "ORDER" ? -data.total : data.refund;
+    const entry = { type, at, change };
+    entries.push(entry);
+    if (type === "CREDIT") {
+      lastLoaded = entry;
+      if (orderMonth_(at) === month) loadedThisMonth += change;
+    }
+  }
+  return { lastLoaded, loadedThisMonth, recent: entries.slice(-8).reverse() };
+}
 function stock_(events) {
   const result = {};
   for (const event of events) {
@@ -432,6 +451,7 @@ function action_(action, data, email) {
       email,
       staff: false,
       coins: wallet_(events, member.id),
+      walletActivity: walletActivity_(events, member.id, orderMonth_(new Date())),
       coinsOverdraftLimit: COINS_OVERDRAFT_LIMIT,
       openingReady: events.some(
         (event) =>
