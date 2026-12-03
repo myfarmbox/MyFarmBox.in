@@ -5,13 +5,14 @@ window.createProfileTopup = (getMember, refreshAccount) => {
   const whatsappLink = $("topupWhatsApp");
   let payment = null, memberId = "", version = 0, working = false;
   let whatsappMessage = "";
-  const buttons = ["createTopup", "notifyTopup", "checkTopup", "changeTopup"];
+  const buttons = ["createTopup", "notifyTopup", "checkTopup", "changeTopup", "newTopup"];
   function busy(value) { working = value; for (const id of buttons) $(id).disabled = value; }
   function current(id, request) { return getMember()?.id === id && version === request; }
   function clear() {
     payment = null; version++;
     $("coinsLoadTitle").textContent = "Load MFB Coins";
     $("topupPayment").hidden = true; $("topupAmountForm").hidden = false;
+    $("newTopup").hidden = true;
     $("topupNotifyForm").hidden = false; $("topupPaymentReference").value = "";
     $("topupQr").replaceChildren(); $("topupUpiLink").removeAttribute("href");
     whatsappMessage = "";
@@ -53,6 +54,7 @@ window.createProfileTopup = (getMember, refreshAccount) => {
     $("topupPaymentDetails").hidden = notified;
     $("topupRequestId").hidden = notified;
     $("changeTopup").hidden = notified;
+    $("newTopup").hidden = !notified;
     $("topupVerificationNote").hidden = notified;
     $("checkTopup").hidden = next.status === "Verified";
     $("topupQr").replaceChildren();
@@ -78,7 +80,8 @@ window.createProfileTopup = (getMember, refreshAccount) => {
   $("walletTopUpLink").onclick = () => {
     const member = getMember();
     if (!member?.topupEnabled) return;
-    if (memberId !== member.id) { clear(); memberId = member.id; }
+    if (working) return;
+    if (memberId !== member.id || payment?.status === "Verified") { clear(); memberId = member.id; }
     if (!dialog.open) dialog.showModal();
   };
   $("closeCoinsLoad").onclick = () => dialog.close();
@@ -123,6 +126,7 @@ window.createProfileTopup = (getMember, refreshAccount) => {
     } catch (error) { if (current(id, request)) status.textContent = error.message; }
     finally { if (current(id, request)) busy(false); }
   };
+  $("newTopup").onclick = () => { if (!working) clear(); };
   $("changeTopup").onclick = () => { if (!working) clear(); };
   $("copyTopupUpi").onclick = async () => {
     if (!payment) return;

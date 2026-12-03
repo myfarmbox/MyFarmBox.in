@@ -9,6 +9,7 @@ let variants = new Map();
 let catalogueReady = false;
 let busy = false;
 const deliveryEditor = isCart ? null : window.createDeliveryEditor?.(loadMember);
+const registration = window.createMemberSignup?.(loadMember);
 const topupUI = isCart ? null : window.createProfileTopup?.(() => member, loadMember);
 
 const walletDate = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
@@ -136,16 +137,14 @@ async function loadMember() {
   const status = $("memberStatus");
   status.textContent = "Loading your account…";
   try {
-    const profile = await api(config.mode === "demo" ? "me" : isCart ? "cartProfile" : "memberProfile");
+    const profile = await api(config.mode === "demo" ? "me" : "memberAccess", { cart: isCart });
     if (request !== memberLoad) return;
     member = profile.staff || profile.signupRequired ? null : profile;
     $("logout").hidden = false;
     $("demoLogin").hidden = true;
-    $("signup").hidden = !profile.signupRequired || profile.requested;
+    registration?.show(profile);
     if (profile.staff) status.textContent = "Staff account. Open the warehouse desk to manage orders.";
-    else if (profile.signupRequired) status.textContent = profile.requested
-      ? "Membership request received. Your account is awaiting approval."
-      : "Request a MyFarmBox membership to place an order.";
+    else if (profile.signupRequired) status.textContent = profile.signupEnabled ? "Complete your details to start shopping." : "New memberships are awaiting setup.";
     else {
       status.textContent = profile.name + (profile.openingReady ? "" : " · Opening balance awaits reconciliation");
       if (isCart && !$("address").value) $("address").value = profile.address || "";
@@ -153,7 +152,7 @@ async function loadMember() {
   } catch (error) {
     if (request !== memberLoad) return;
     member = null;
-    $("signup").hidden = true;
+    registration?.show(null);
     $("logout").hidden = false;
     status.textContent = error.message;
   }
@@ -165,26 +164,12 @@ $("logout").onclick = () => {
   memberLoad++;
   MFB.signout();
   member = null;
-  $("signup").hidden = true;
+  registration?.show(null);
   $("logout").hidden = true;
   $("demoLogin").hidden = config.mode !== "demo";
   $("memberStatus").textContent = "Signed out.";
   if (isCart) $("address").value = "";
   render();
-};
-$("signup").onsubmit = async event => {
-  event.preventDefault();
-  const button = $("signup").querySelector("button");
-  button.disabled = true;
-  try {
-    await mutate("requestMembership", { name: $("signupName").value.trim() });
-    $("signupName").value = "";
-    await loadMember();
-  } catch (error) {
-    $("memberStatus").textContent = error.message;
-  } finally {
-    button.disabled = false;
-  }
 };
 
 if (isCart) {

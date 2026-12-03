@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#438d35">
   <title>My Account | MyFarmBox India</title>
   <link rel="stylesheet" href="../styles.css">
-  <link rel="stylesheet" href="../assets/member.css?v=compactorders1">
+  <link rel="stylesheet" href="../assets/member.css?v=signup1">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="../staging/order-to-bill/config.js" defer></script>
   <script src="../assets/member-config.js?v=whatsapp1" defer></script>
@@ -17,8 +17,9 @@
   <script src="../assets/address-editor.js?v=profile1" defer></script>
   <script src="../assets/member-history.js?v=allpast1" defer></script>
   <script src="../assets/vendor/qrcode.min.js?v=1" defer></script>
-  <script src="../assets/member-topup.js?v=minimal2" defer></script>
-  <script src="../assets/member.js?v=orders1" defer></script>
+  <script src="../assets/member-topup.js?v=repeat2" defer></script>
+  <script src="../assets/member-signup.js?v=signup1" defer></script>
+  <script src="../assets/member.js?v=signup1" defer></script>
 </head>
 <body data-page="account">
   <header class="header">
@@ -49,9 +50,19 @@
       <button id="logout" type="button" hidden>Sign out</button>
       <p id="memberStatus" role="status">Sign in to see your MFB Coins.</p>
       <form id="signup" hidden>
+        <h2>Create your membership</h2>
         <label for="signupName">Full name</label>
         <input id="signupName" required maxlength="120" autocomplete="name">
-        <button class="button">Request membership</button>
+        <div class="signup-phone"><div><label for="signupCountry">Country code</label><input id="signupCountry" type="tel" value="+91" required pattern="\+[1-9][0-9]{0,3}" maxlength="5" autocomplete="tel-country-code"></div>
+        <div><label for="signupPhone">Mobile number</label><input id="signupPhone" type="tel" required maxlength="25" autocomplete="tel-national"></div></div>
+        <label for="signupSearch">Find your delivery location</label>
+        <div class="signup-search"><input id="signupSearch" type="search" placeholder="Search street, locality or landmark"><button id="signupFind" type="button">Search</button></div>
+        <div id="signupMap" aria-label="Choose your delivery location on the map"></div>
+        <p id="signupCoordinates" class="history-note">Choose your delivery pin.</p>
+        <label for="signupAddress">Full delivery address</label>
+        <textarea id="signupAddress" rows="3" required maxlength="1500" autocomplete="street-address" placeholder="Door number, street, locality and postcode"></textarea>
+        <button id="signupSubmit" class="button">Sign up &amp; start shopping</button>
+        <p id="signupStatus" role="status" aria-live="polite"></p>
       </form>
     </section>
     <div id="profileDashboard" hidden>
@@ -141,6 +152,7 @@
         </div>
         <a id="topupWhatsApp" class="button" target="_blank" rel="noopener noreferrer" hidden>Send on WhatsApp</a>
         <button id="checkTopup" type="button">Check status</button>
+        <button id="newTopup" type="button" hidden>Load more Coins</button>
         <button id="changeTopup" type="button">Choose another amount</button>
         <p id="topupVerificationNote" class="history-note">Coins are added after MyFarmBox verifies receipt of your payment.</p>
       </section>

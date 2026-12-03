@@ -117,3 +117,10 @@ body[data-page="account"] { background: #f6f3e4; }
   .order-summary { padding: 12px 9px; gap: 7px; font-size: .75rem; }
   .order-summary .payment-badge { max-width: 82px; padding: 4px 6px; font-size: .68rem; }
 }
+
+.signup-phone { display: grid; grid-template-columns: 110px 1fr; gap: 12px; }
+.signup-search { display: flex; gap: 8px; align-items: flex-start; }
+.signup-search input { min-width: 0; }
+#signupMap { height: 300px; border-radius: 12px; border: 1px solid var(--line); margin-block: 12px; }
+#signupSubmit { margin-top: 12px; }
+#newTopup { display: block; border: 0; background: transparent; color: #2f7d2d; padding: 6px 0; margin-top: 8px; text-decoration: underline; }
