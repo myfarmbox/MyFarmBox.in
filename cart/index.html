@@ -15,7 +15,8 @@
   <script src="../assets/mobile-login.js" defer></script>
   <script src="../assets/maps-config.js" defer></script>
   <script src="../assets/member-signup.js?v=signup1" defer></script>
-  <script src="../assets/member.js?v=signup1" defer></script>
+  <script src="../assets/member.js?v=studio1" defer></script>
+  <link rel="stylesheet" href="../assets/interface.css?v=studio1">
 </head>
 <body data-page="cart">
   <header class="header">
@@ -23,9 +24,9 @@
     <nav aria-label="Shop"><a href="../products/">Products</a><a href="../cart/">Cart (<span data-cart-count>0</span>)</a><a href="../account/">My Account</a></nav>
   </header>
   <main class="member-page">
-    <h1>Your cart</h1>
+    <div class="page-intro"><p class="eyebrow">YOUR WEEKLY HARVEST</p><h1>Your basket, thoughtfully picked.</h1><p class="page-lead">A little closer to fresh food on your table.</p></div>
     <p id="stage" class="stage" hidden></p>
-    <section class="panel" aria-label="Sign in">
+    <section id="signInPanel" class="panel" aria-label="Sign in">
       <div id="googleLogin"></div>
       <details id="mobileLogin" hidden>
         <summary>Sign in with mobile OTP</summary>
@@ -61,21 +62,38 @@
         <p id="signupStatus" role="status" aria-live="polite"></p>
       </form>
     </section>
-    <section class="panel" aria-label="Your cart">
+    <div class="cart-layout">
+      <section class="panel cart-items" aria-label="Your cart">
+        <div class="panel-heading"><h2>Your harvest</h2><span id="cartItemCount" class="count-pill">0 items</span></div>
         <div id="lines"></div>
-        <p class="total">Cart total <strong id="total"></strong></p>
-        <label for="address">Delivery address</label>
-        <textarea id="address" rows="3" maxlength="1500" autocomplete="street-address"></textarea>
-        <p id="wallet" aria-live="polite"></p>
-        <p class="history-note">Your estimated total is deducted at checkout. We refund skipped items and adjust Coins for actual packed quantities when billing is finalised.</p>
-        <button id="quickBuy" class="button" type="button" disabled>Confirm order with MFB Coins</button>
+        <a class="text-link continue-shopping" href="../products/">Continue shopping →</a>
+      </section>
+      <section class="panel cart-summary" aria-label="Order summary">
+        <p class="eyebrow">READY FOR YOUR FAMILY</p><h2>Order summary</h2>
+        <p class="total"><span>Estimated total</span><strong id="total"></strong></p>
+        <div class="cart-wallet"><span>Your Coins balance</span><strong id="wallet" aria-live="polite"></strong><p id="cartWalletHint"></p><a id="cartLoadCoins" href="../account/?loadCoins=1" hidden>Load Coins →</a></div>
+        <div id="cartCheckoutFields">
+          <label for="address">Delivery address</label>
+          <textarea id="address" rows="3" maxlength="1500" autocomplete="street-address"></textarea>
+          <p class="history-note">Final weights and skipped items are adjusted after packing.</p>
+          <button id="quickBuy" class="button" type="button" disabled>Confirm order</button>
+        </div>
         <p id="checkoutStatus" role="status"></p>
-    </section>
+      </section>
+    </div>
   </main>
   <dialog id="confirmation" aria-labelledby="confirmationTitle">
-      <h2 id="confirmationTitle">Order confirmed</h2>
-      <p id="confirmationDetails"></p>
-      <form method="dialog"><button class="button">Done</button></form>
-    </dialog>
+    <div class="confirmation-mark" aria-hidden="true">✓</div>
+    <p class="eyebrow">THANK YOU FOR CHOOSING MYFARMBOX</p>
+    <h2 id="confirmationTitle">Your harvest is confirmed.</h2>
+    <p id="confirmationDetails" class="confirmation-reference"></p>
+    <dl class="confirmation-grid">
+      <div><dt>Delivery</dt><dd id="confirmationDelivery"></dd></div>
+      <div><dt>Estimated Coins</dt><dd id="confirmationTotal"></dd></div>
+      <div><dt>Wallet balance</dt><dd id="confirmationBalance"></dd></div>
+    </dl>
+    <p id="confirmationHint" class="history-note"></p>
+    <div class="confirmation-actions"><a id="confirmationLoadCoins" class="button" href="../account/?loadCoins=1" hidden>Load Coins</a><a class="text-link" href="../account/">View my orders →</a><form method="dialog"><button type="submit" class="quiet-button">Done</button></form></div>
+  </dialog>
 </body>
 </html>

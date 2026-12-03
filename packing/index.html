@@ -9,16 +9,28 @@
 <script src="../staging/order-to-bill/api.js?v=orders1" defer></script>
 <script src="../assets/vendor/qrcode.min.js?v=1" defer></script>
 <script src="receipt.js?v=billqr1" defer></script>
-<script src="packing.js?v=billqr1" defer></script>
+<script src="packing.js?v=studio1" defer></script>
+  <link rel="stylesheet" href="../assets/interface.css?v=studio1">
 </head>
 <body data-page="packing">
 <header class="header"><a class="brand" href="../"><img src="../assets/myfarmbox-logo.webp" alt="MyFarmBox"><span>Team desk</span></a><nav><a href="../account/">My Account</a><button id="logout" hidden>Sign out</button></nav></header>
 <main class="packing-page">
-<h1>Packing &amp; billing</h1><p id="stage" hidden></p><div id="googleLogin"></div><button id="demoLogin" hidden>Sign in</button>
+<div class="page-intro"><p class="eyebrow">MYFARMBOX OPERATIONS</p><h1>Packing &amp; billing</h1><p class="page-lead">A considered workspace for every family’s harvest.</p></div>
+<p id="stage" hidden></p><div id="googleLogin"></div><button id="demoLogin" hidden>Sign in</button>
 <p id="status" role="status" aria-live="polite">Sign in with an authorised team Google account.</p>
 <section id="work" hidden>
-<div class="filters"><label>Delivery date <select id="delivery"><option value="">All dates</option></select></label><label>Status <select id="state"><option value="">All statuses</option><option>Confirmed</option><option>Packed</option><option>Delivered</option></select></label><button id="reload">Refresh</button></div>
-<div id="orderList"></div>
-</section>
-<dialog id="orderDialog" aria-labelledby="orderTitle"><div class="desk-heading"><h2 id="orderTitle"></h2><button id="closeOrder">Close</button></div><p id="orderInfo"></p><div id="itemList"></div><p id="billSummary"></p><div class="desk-actions"><button id="savePacked" class="button">Mark Packed</button><button id="finalizeBill" class="button">Finalise bill &amp; adjust Coins</button><button id="markDelivered" class="button" hidden>Mark delivered</button><button id="printSlip">Print packing slip</button><label id="billQrOption" class="bill-qr-option" hidden><input id="includePaymentQr" type="checkbox"> Include payment QR on bill</label><button id="printBill">Print bill</button></div><p id="deskStatus" role="status" aria-live="polite"></p></dialog>
+<div class="desk-metrics"><div><span>Confirmed</span><strong id="countConfirmed">0</strong></div><div><span>Packed</span><strong id="countPacked">0</strong></div><div><span>Delivered</span><strong id="countDelivered">0</strong></div></div>
+<div class="desk-layout">
+<aside class="order-browser panel"><div class="panel-heading"><div><p class="eyebrow">01 / SELECT</p><h2>Orders</h2></div><button id="reload">Refresh</button></div>
+<label class="visually-hidden" for="orderSearch">Search order or member</label><input id="orderSearch" type="search" placeholder="Order number or member name">
+<div class="filters"><label>Delivery date <select id="delivery"><option value="">All dates</option></select></label><label>Status <select id="state"><option value="">All statuses</option><option>Confirmed</option><option>Packed</option><option>Delivered</option></select></label></div>
+<div id="orderList"></div></aside>
+<section id="selectionEmpty" class="selection-empty panel"><p class="eyebrow">02 / PREPARE</p><h2>Every order, carefully packed.</h2><p>Select an order to check quantities, prepare the bill and preview your receipt.</p><span class="selection-symbol" aria-hidden="true">↗</span></section>
+<dialog id="orderDialog" aria-labelledby="orderTitle"><div class="desk-heading"><div><p class="eyebrow">02 / PREPARE</p><h2 id="orderTitle"></h2></div><button id="closeOrder">Close</button></div><p id="orderInfo" class="order-meta"></p>
+<div class="editor-layout"><section class="packing-editor"><div id="itemList"></div><div class="bill-summary-box"><p class="eyebrow">COINS ADJUSTMENT</p><p id="billSummary"></p></div><div class="desk-actions"><button id="savePacked" class="button">Mark Packed</button><button id="finalizeBill" class="button">Finalise bill &amp; adjust Coins</button><button id="markDelivered" class="button" hidden>Mark delivered</button></div><p id="deskStatus" role="status" aria-live="polite"></p></section>
+<details id="previewPanel" class="receipt-preview-panel"><summary>03 / Preview &amp; print</summary><div class="preview-controls"><label for="previewKind">Receipt</label><select id="previewKind"><option value="slip">Packing slip</option><option value="bill">Final bill</option></select></div>
+<div class="receipt-stage"><iframe id="receiptPreview" title="Packing slip or bill preview" sandbox="allow-same-origin"></iframe></div><p id="previewStatus" class="history-note"></p>
+<label id="billQrOption" class="bill-qr-option" hidden><input id="includePaymentQr" type="checkbox"> Include payment QR</label><div class="preview-print-actions"><button id="printSlip">Print packing slip</button><button id="printBill" class="button">Print bill</button></div><p class="history-note print-note">58 mm roll · 100% scale · Headers and footers off</p></details></div>
+</dialog>
+</div></section>
 </main></body></html>

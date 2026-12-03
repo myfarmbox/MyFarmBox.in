@@ -2,12 +2,14 @@
 const $ = id => document.getElementById(id);
 const { api, mutate, auth, money, el } = MFB;
 const isCart = document.body.dataset.page === "cart";
+const preciseCoins = value => new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value / 100);
 const coins = value => money(value) + " MFB Coins";
 const signedCoins = value => (value > 0 ? "+" : value < 0 ? "−" : "") + money(Math.abs(value));
 let member = null;
 let variants = new Map();
 let catalogueReady = false;
 let busy = false;
+let autoOpenCoins = !isCart && new URL(location.href).searchParams.get("loadCoins") === "1";
 const deliveryEditor = isCart ? null : window.createDeliveryEditor?.(loadMember);
 const registration = window.createMemberSignup?.(loadMember);
 const topupUI = isCart ? null : window.createProfileTopup?.(() => member, loadMember);
@@ -64,6 +66,8 @@ function renderProfile() {
 }
 
 function render() {
+  $("signInPanel")?.classList.toggle("is-signed-in", Boolean(member));
+  $("googleLogin").hidden = Boolean(member);
   const wallet = $("wallet");
   wallet.textContent = member?.openingReady ? "Wallet balance " + coins(member.coins) : "";
   if (!isCart) {
@@ -113,15 +117,24 @@ function render() {
     row.append(info, quantity, remove);
     target.append(row);
   }
-  if (!lines.length) target.append(el("p", "Your cart is empty."));
+  if (!lines.length) {
+    const empty = el("div", undefined, "empty-basket");
+    empty.append(el("span", "A fresh start", "eyebrow"), el("h3", "Your basket is waiting."), el("p", "Explore this week’s harvest and choose what your family needs.")); target.append(empty);
+  }
+  if ($("cartItemCount")) $("cartItemCount").textContent = lines.reduce((sum, line) => sum + line.quantity, 0) + " items";
+  if ($("cartCheckoutFields")) $("cartCheckoutFields").hidden = !lines.length;
+  if ($("cartWalletHint")) $("cartWalletHint").textContent = "";
+  if ($("cartLoadCoins")) $("cartLoadCoins").hidden = !member?.openingReady || (member.coins > 0 && total <= member.coins);
+  wallet.classList.toggle("is-negative", Boolean(member?.openingReady && member.coins < 0));
+  wallet.textContent = member?.openingReady ? (member.coins > 0 ? "+" : member.coins < 0 ? "−" : "") + preciseCoins(Math.abs(member.coins)) : member ? "Balance pending" : "Sign in to view";
   $("total").textContent = catalogueReady ? coins(total) : "—";
   if (member?.openingReady && member.coins < 0) {
-    wallet.textContent += ". Load at least " + coins(-member.coins) + " before ordering again.";
+    if ($("cartWalletHint")) $("cartWalletHint").textContent = "Load " + preciseCoins(-member.coins) + " Coins to clear your balance.";
     valid = false;
   } else if (member?.openingReady && total > member.coins) {
     const shortfall = total - member.coins;
     const required = shortfall - member.coinsOverdraftLimit;
-    wallet.textContent += required > 0
+    if ($("cartWalletHint")) $("cartWalletHint").textContent = required > 0
       ? ". Load at least " + coins(required) + " or reduce your cart to stay within the overdraft limit."
       : ". This order leaves a shortfall of " + coins(shortfall) + ".";
     if (required > 0) valid = false;
@@ -157,6 +170,7 @@ async function loadMember() {
     status.textContent = error.message;
   }
   render();
+  if (autoOpenCoins && member?.topupEnabled && topupUI) { autoOpenCoins = false; $("walletTopUpLink").click(); }
 }
 
 $("demoLogin").onclick = loadMember;
@@ -189,12 +203,15 @@ if (isCart) {
       const order = await mutate("checkout", { address, lines: MFBBasket.read() });
       MFBBasket.write([]);
       const result = order.data || order;
-      status.textContent = "Order " + order.id + " confirmed. Estimated Coins deducted; actual packed quantities will determine your final bill.";
-      $("confirmationDetails").textContent = status.textContent
-        + (result.deliveryDate ? " Delivery " + result.deliveryDate + "." : "")
-        + (result.coinsAfter < 0
-          ? " Your wallet is negative. Load at least " + coins(-result.coinsAfter) + " before your next order."
-          : "");
+      status.textContent = "Order " + order.id + " confirmed.";
+      $("confirmationDetails").textContent = order.id;
+      $("confirmationDelivery").textContent = result.deliveryDate ? walletDate.format(new Date(result.deliveryDate + "T12:00:00+05:30")) : "To be confirmed";
+      $("confirmationTotal").textContent = preciseCoins(result.total) + " Coins";
+      $("confirmationBalance").textContent = (result.coinsAfter > 0 ? "+" : result.coinsAfter < 0 ? "−" : "") + preciseCoins(Math.abs(result.coinsAfter));
+      $("confirmationHint").textContent = result.coinsAfter < 0
+        ? "Load " + preciseCoins(-result.coinsAfter) + " Coins before your next order. Final weights are adjusted after packing."
+        : "We’ll adjust your Coins for final weights and any skipped items after packing.";
+      $("confirmationLoadCoins").hidden = result.coinsAfter > 0;
       $("confirmation").showModal();
       await loadMember();
     } catch (error) {
