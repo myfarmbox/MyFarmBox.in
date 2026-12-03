@@ -102,8 +102,7 @@ window.MFBHistory = (() => {
     const window = recentWindow(now);
     const sorted = [...orders].sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0));
     const current = sorted.filter(order => currentOrder(order, source));
-    const past = sorted.filter(order => !currentOrder(order, source) &&
-      Number.isFinite(Date.parse(order.at)) && Date.parse(order.at) >= window.start && Date.parse(order.at) <= window.end);
+    const past = sorted.filter(order => !currentOrder(order, source));
     function draw() {
       target.replaceChildren();
       if (source === "members_sheet") renderMonthly(target, orders, window);
@@ -111,8 +110,8 @@ window.MFBHistory = (() => {
       if (!current.length) target.append(MFB.el("p", "No current orders.", "history-note"));
       current.forEach((order, index) => target.append(orderRow(order, index, source)));
       target.append(MFB.el("h3", "Past orders", "order-group-title"),
-        MFB.el("p", "Last 3 months · Tap an order for details.", "history-note"));
-      if (!past.length) target.append(MFB.el("p", "No past orders in the last 3 months.", "history-note"));
+        MFB.el("p", "All past orders · Tap an order for details.", "history-note"));
+      if (!past.length) target.append(MFB.el("p", "No past orders yet.", "history-note"));
       past.slice(0, visible).forEach((order, index) => target.append(orderRow(order, index, source)));
       if (past.length > visible) {
         const more = MFB.el("button", "Show more orders", "button"); more.type = "button";
