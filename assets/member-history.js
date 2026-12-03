@@ -92,8 +92,29 @@ window.MFBHistory = (() => {
       if (order.state && order.state !== "Not recorded" && !/^(paid|unpaid|pending)$/i.test(order.state))
         body.append(MFB.el("p", "Order status: " + order.state));
     }
-    for (const line of order.lines || []) body.append(MFB.el("div", line.name + " · Ordered " + line.quantity + " " + line.label +
-      (line.actual == null ? "" : line.actual === 0 ? " · Skipped" : " · Packed " + line.actual + " " + line.label)));
+    if (order.lines?.length) {
+      const wrap = MFB.el("div", undefined, "order-items-wrap");
+      const table = MFB.el("table", undefined, "order-items-table");
+      const caption = MFB.el("caption", "Items in this order", "visually-hidden"); table.append(caption);
+      const head = MFB.el("thead"), header = MFB.el("tr");
+      for (const label of ["Item", "Ordered qty", "Billed qty", "Billed price"]) {
+        const th = MFB.el("th", label); th.setAttribute("scope", "col"); header.append(th);
+      }
+      head.append(header); table.append(head);
+      const items = MFB.el("tbody");
+      const quantity = value => typeof value === "number" && Number.isFinite(value)
+        ? new Intl.NumberFormat("en-IN", { maximumFractionDigits: 6 }).format(value) : "—";
+      for (const line of order.lines) {
+        const row = MFB.el("tr");
+        row.append(MFB.el("td", line.name), MFB.el("td", quantity(line.quantity) + (line.label ? " " + line.label : "")),
+          MFB.el("td", line.actual === 0 ? "Skipped" : line.actual == null ? "—" : quantity(line.actual) + (line.label ? " " + line.label : "")),
+          MFB.el("td", amount(line.billedValue)));
+        items.append(row);
+      }
+      table.append(items); wrap.append(table); body.append(wrap);
+    } else if (order.historical) {
+      body.append(MFB.el("p", "Item details were not included in this imported order.", "history-note"));
+    }
     card.append(body);
     return card;
   }
