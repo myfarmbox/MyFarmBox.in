@@ -72,7 +72,7 @@ window.createDeliveryEditor = (refreshAccount) => {
       if (profile !== expected) return;
       place(expected.coordinates);
       if (pin) map.panTo(pin);
-      $("editDelivery").hidden = false;
+      $("editDelivery").hidden = expected.canEditDelivery === false;
     } catch {
       if (profile === expected) status.textContent = "Map unavailable. Check the Google Maps setup.";
     }
@@ -105,6 +105,7 @@ window.createDeliveryEditor = (refreshAccount) => {
   }
 
   $("editDelivery").onclick = () => {
+    if (profile?.canEditDelivery === false) return;
     editVersion++;
     $("deliveryAddress").value = profile.address || "";
     $("deliverySearch").value = profile.address || "";

@@ -1,5 +1,7 @@
 # MyFarmBox India store and warehouse staging package
 
+For the new workbook's authenticated account history connection, see [PROFILE_SETUP.md](../../PROFILE_SETUP.md). That profile view is separate from the transaction migration described below.
+
 Updated 29 November 2026. Start with the demo and then configure an isolated staging deployment. This package has not been connected to live member balances or published to GitHub.
 
 ## What is included

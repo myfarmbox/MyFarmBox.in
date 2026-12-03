@@ -39,3 +39,9 @@ body[data-page="account"] { background: #f6f3e4; }
 .wallet-stats p { margin-bottom: 0; }
 .wallet-entry { display: flex; justify-content: space-between; gap: 10px; padding-block: 10px; border-bottom: 1px solid var(--line); }
 .wallet-entry small { display: block; color: #52644e; }
+.order-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.order-heading strong { overflow-wrap: anywhere; }
+.order-heading span, .history-note, .order-figures dt { color: #52644e; font-size: .9rem; }
+.order-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-block: 18px; }
+.order-figures dd { margin: 4px 0 0; font-weight: 700; overflow-wrap: anywhere; }
+.order-figures > div { min-width: 0; }

@@ -456,6 +456,7 @@ function json_(data) {
 function action_(action, data, email) {
   if (action === "catalog") return catalog_();
   if (!email) throw new Error("Sign in first");
+  if (action === "memberProfile") return sheetMemberProfile_(email);
   if (action === "me") {
     if (staff_(email)) return { staff: true, email };
     const emailMatches = email.startsWith("phone:") ? undefined : memberRowsByEmail_(email);

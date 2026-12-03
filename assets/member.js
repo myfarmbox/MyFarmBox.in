@@ -40,7 +40,7 @@ function renderProfile() {
     const labels = { CREDIT: "Verified top-up", ORDER: "Order debit", CANCEL: "Order refund" };
     for (const { type, at, change } of activity.recent) {
       const line = el("div", undefined, "wallet-entry");
-      const detail = el("div", labels[type]);
+      const detail = el("div", labels[type] || type);
       detail.append(el("small", walletDate.format(new Date(at))));
       line.append(detail, el("strong", (change > 0 ? "+" : "") + money(change)));
       entries.append(line);
@@ -60,16 +60,7 @@ function render() {
   if (!isCart) {
     renderProfile();
     deliveryEditor?.show(member);
-    $("orders").replaceChildren();
-    for (const order of [...(member?.orders || [])].reverse()) {
-      const card = el("article", undefined, "order");
-      card.append(el("strong", "Order " + order.id.slice(0, 8)));
-      card.append(el("div", coins(order.total) + " · " + order.state +
-        (order.deliveryDate ? " · Delivery " + order.deliveryDate : "")));
-      for (const line of order.lines) card.append(el("div", line.name + " · " + line.label + " × " + line.quantity));
-      $("orders").append(card);
-    }
-    if (member && !$("orders").children.length) $("orders").append(el("p", "No orders yet."));
+    MFBHistory.render($("orders"), member?.orders || [], member?.source);
     return;
   }
 
@@ -137,7 +128,7 @@ async function loadMember() {
   const status = $("memberStatus");
   status.textContent = "Loading your account…";
   try {
-    const profile = await api("me");
+    const profile = await api(isCart || config.mode === "demo" ? "me" : "memberProfile");
     if (request !== memberLoad) return;
     member = profile.staff || profile.signupRequired ? null : profile;
     $("logout").hidden = false;

@@ -1,0 +1,430 @@
+diff --git a/PROFILE_SETUP.md b/PROFILE_SETUP.md
+new file mode 100644
+index 0000000..c8224b6
+--- /dev/null
++++ b/PROFILE_SETUP.md
+@@ -0,0 +1,37 @@
++# MyFarmBox member profile — workbook connection
++
++Prepared from GitHub commit 7318c4889cb64e8073ad53e8b6921965559316ba.
++
++This update connects My Account to the private **MyFarmBox IN 3.0 - Members Orders and Coins** workbook. It reads Members_3.0, Orders, Coins_Ledger and Bills. Customer data stays in Google Sheets; no exported member, order, billing or bank data belongs in GitHub.
++
++## Activate in this order
++
++1. Open the **existing Apps Script project currently used by the Cloudflare Worker's APPS_SCRIPT_URL**. Confirm it is the deployed order-to-bill service before replacing code. Preserve its Script Properties and any separately maintained files. If your deployed Code.gs has changes that are not in GitHub, merge this update into that copy: the only Code.gs change is the authenticated `memberProfile` action near the start of action_().
++2. Add a Script file called **MemberProfile** and paste integrations/order-to-bill/backend/MemberProfile.gs. Update Code.gs with the included version (or the one-line action addition above).
++3. Run **configureMemberProfile** once. It sets MEMBER_PROFILE_SHEET_ID to `1LV2VwqV66XF4HavDbS5vhRB65J5cJ4F7CrdR22UdyxU`. The script's deploying Google account must be able to read that private workbook. Do not change MEMBER_SHEET_ID, INVENTORY_SHEET_ID, PRODUCT_SHEET_ID or the service secret for this profile update.
++4. Choose **Deploy → Manage deployments → Edit → New version → Deploy** on the existing web-app deployment. Keep its deployment URL. No Cloudflare Worker code change is required for this new authenticated action.
++5. Upload the included account/ and assets/ files to the same paths in the MyFarmBox.in repository. Keep all other website files. Use the supplied GitHub patch for review if preferred; it is based on the commit above.
++6. Open `/MyFarmBox.in/account/` and sign in with a unique active member email from the new Members_3.0 tab. Check that member's balance and two known orders against Sheets. Test another member to verify separate histories. Mobile OTP works only if already configured and PHONE_LOGIN_ENABLED is YES.
++
++## Profile behavior
++
++- Shows the member's master Coins balance only when a Posted opening entry exists. Pending balances stay “Balance pending”.
++- Shows only Orders with that signed-in Member_ID. Unmatched names and ambiguous phone matches never grant access to another member's orders.
++- Shows full order IDs, placement date, order value, bill value, Bill minus Order, recorded payment status, matched POS bill number/date, historical balance and confirmed Coins used.
++- Blank amounts are not converted to zero. Historical Coins snapshots are not treated as spending.
++- Existing-bill conflicts from Bills are shown as “Under review” until resolved; no conflicting amount or difference is presented as confirmed.
++- Displays 20 orders initially, with Show more orders. All amounts are converted from sheet INR values to the site's integer subunits.
++- Imports no wallet transactions and changes no payment statuses. Recorded payment statuses remain explicitly labelled as awaiting bank verification.
++- Delivery address and pin are displayed from the new member workbook. Editing is disabled on this view to avoid updating the older workbook through the existing address mutation.
++
++## Separate transaction migration
++
++This is a profile connection, not a checkout/ledger migration. The cart and warehouse still use the existing Events backend and its balances. Checkout, Coins credits, POS settlement, and address-edit writes must be migrated and tested against the new workbook separately before presenting the new workbook as the live transaction source. Future orders appear here only once written to its Orders tab.
++
++## Validation
++
++- `node integrations/order-to-bill/tests/member-profile.cjs`
++- `node integrations/order-to-bill/tests/backend.cjs`
++- `git diff --check`
++
++Tests cover private member filtering, duplicate identity rejection, pending/zero balances, bill conflicts, cents conversion, missing values, pagination and regressions in the existing transaction backend. Live Google sign-in and native browser layout still require the deployment check; a working local Chromium binary was unavailable in the build environment.
+diff --git a/account/index.html b/account/index.html
+index a256fdc..c5e13ad 100644
+--- a/account/index.html
++++ b/account/index.html
+@@ -6,7 +6,7 @@
+   <meta name="theme-color" content="#438d35">
+   <title>My Account | MyFarmBox India</title>
+   <link rel="stylesheet" href="../styles.css">
+-  <link rel="stylesheet" href="../assets/member.css?v=wallet1">
++  <link rel="stylesheet" href="../assets/member.css?v=history1">
+   <script src="https://accounts.google.com/gsi/client" async defer></script>
+   <script src="../staging/order-to-bill/config.js" defer></script>
+   <script src="../assets/member-config.js" defer></script>
+@@ -14,8 +14,9 @@
+   <script src="../assets/basket.js" defer></script>
+   <script src="../assets/mobile-login.js" defer></script>
+   <script src="../assets/maps-config.js" defer></script>
+-  <script src="../assets/address-editor.js?v=delivery3" defer></script>
+-  <script src="../assets/member.js?v=session1" defer></script>
++  <script src="../assets/address-editor.js?v=profile1" defer></script>
++  <script src="../assets/member-history.js?v=history1" defer></script>
++  <script src="../assets/member.js?v=profile1" defer></script>
+ </head>
+ <body data-page="account">
+   <header class="header">
+diff --git a/assets/address-editor.js b/assets/address-editor.js
+index 7b53c05..5eb1d01 100644
+--- a/assets/address-editor.js
++++ b/assets/address-editor.js
+@@ -72,7 +72,7 @@ window.createDeliveryEditor = (refreshAccount) => {
+       if (profile !== expected) return;
+       place(expected.coordinates);
+       if (pin) map.panTo(pin);
+-      $("editDelivery").hidden = false;
++      $("editDelivery").hidden = expected.canEditDelivery === false;
+     } catch {
+       if (profile === expected) status.textContent = "Map unavailable. Check the Google Maps setup.";
+     }
+@@ -105,6 +105,7 @@ window.createDeliveryEditor = (refreshAccount) => {
+   }
+ 
+   $("editDelivery").onclick = () => {
++    if (profile?.canEditDelivery === false) return;
+     editVersion++;
+     $("deliveryAddress").value = profile.address || "";
+     $("deliverySearch").value = profile.address || "";
+diff --git a/assets/member-history.js b/assets/member-history.js
+new file mode 100644
+index 0000000..e4da6c5
+--- /dev/null
++++ b/assets/member-history.js
+@@ -0,0 +1,56 @@
++"use strict";
++window.MFBHistory = (() => {
++  const dateFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
++  const amount = value => typeof value === "number" && Number.isFinite(value) ? "₹" + MFB.money(value) : "—";
++  const date = value => value && Number.isFinite(Date.parse(value)) ? dateFormat.format(new Date(value)) : "Date not recorded";
++  function render(target, orders, source) {
++    let visible = 20;
++    const ordered = source === "members_sheet" ? orders : [...orders].reverse();
++    function draw() {
++      target.replaceChildren();
++      if (source === "members_sheet") {
++        target.append(MFB.el("p", "Difference = bill − order. Check Coins activity for any debit or refund.", "history-note"));
++        target.append(MFB.el("p", "Payment statuses are imported records; bank verification is pending.", "history-note"));
++      }
++      if (!ordered.length) target.append(MFB.el("p", "No matched orders to show yet."));
++      for (const order of ordered.slice(0, visible)) {
++        const card = MFB.el("article", undefined, "order");
++        const heading = MFB.el("div", undefined, "order-heading");
++        heading.append(MFB.el("strong", "Order " + order.id), MFB.el("span", date(order.at)));
++        card.append(heading);
++        if (source !== "members_sheet") {
++          card.append(MFB.el("p", MFB.money(order.total) + " MFB Coins · " + order.state +
++            (order.deliveryDate ? " · Delivery " + order.deliveryDate : "")));
++        } else {
++          const figures = MFB.el("dl", undefined, "order-figures");
++          const values = [
++            ["Order value", amount(order.total)],
++            ["Bill value", order.billUnderReview ? "Under review" : amount(order.billValue)],
++            ["Difference", amount(order.difference)],
++            ["Coins used", order.coinsUsed === null ? "Not recorded" : MFB.money(order.coinsUsed) + " Coins"],
++            ["Historical Coins balance", order.coinsSnapshot === null ? "Not recorded" : MFB.money(order.coinsSnapshot) + " Coins"],
++          ];
++          for (const [label, value] of values) {
++            const pair = MFB.el("div");
++            pair.append(MFB.el("dt", label), MFB.el("dd", value));
++            figures.append(pair);
++          }
++          card.append(figures);
++          if (order.billId) card.append(MFB.el("p", "Bill " + order.billId + " · " + date(order.billDate)));
++          card.append(MFB.el("p", "Payment (recorded): " + order.paymentStatus));
++          if (order.state && order.state !== "Not recorded") card.append(MFB.el("p", "Order status: " + order.state));
++        }
++        for (const line of order.lines || []) card.append(MFB.el("div", line.name + " · " + line.label + " × " + line.quantity));
++        target.append(card);
++      }
++      if (ordered.length > visible) {
++        const more = MFB.el("button", "Show more orders", "button");
++        more.type = "button";
++        more.onclick = () => { visible += 20; draw(); };
++        target.append(more);
++      }
++    }
++    draw();
++  }
++  return { render, amount, date };
++})();
+diff --git a/assets/member.css b/assets/member.css
+index c9a9f22..782c0e7 100644
+--- a/assets/member.css
++++ b/assets/member.css
+@@ -39,3 +39,9 @@ body[data-page="account"] { background: #f6f3e4; }
+ .wallet-stats p { margin-bottom: 0; }
+ .wallet-entry { display: flex; justify-content: space-between; gap: 10px; padding-block: 10px; border-bottom: 1px solid var(--line); }
+ .wallet-entry small { display: block; color: #52644e; }
++.order-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
++.order-heading strong { overflow-wrap: anywhere; }
++.order-heading span, .history-note, .order-figures dt { color: #52644e; font-size: .9rem; }
++.order-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-block: 18px; }
++.order-figures dd { margin: 4px 0 0; font-weight: 700; overflow-wrap: anywhere; }
++.order-figures > div { min-width: 0; }
+diff --git a/assets/member.js b/assets/member.js
+index 4ba8a10..5b73621 100644
+--- a/assets/member.js
++++ b/assets/member.js
+@@ -40,7 +40,7 @@ function renderProfile() {
+     const labels = { CREDIT: "Verified top-up", ORDER: "Order debit", CANCEL: "Order refund" };
+     for (const { type, at, change } of activity.recent) {
+       const line = el("div", undefined, "wallet-entry");
+-      const detail = el("div", labels[type]);
++      const detail = el("div", labels[type] || type);
+       detail.append(el("small", walletDate.format(new Date(at))));
+       line.append(detail, el("strong", (change > 0 ? "+" : "") + money(change)));
+       entries.append(line);
+@@ -60,16 +60,7 @@ function render() {
+   if (!isCart) {
+     renderProfile();
+     deliveryEditor?.show(member);
+-    $("orders").replaceChildren();
+-    for (const order of [...(member?.orders || [])].reverse()) {
+-      const card = el("article", undefined, "order");
+-      card.append(el("strong", "Order " + order.id.slice(0, 8)));
+-      card.append(el("div", coins(order.total) + " · " + order.state +
+-        (order.deliveryDate ? " · Delivery " + order.deliveryDate : "")));
+-      for (const line of order.lines) card.append(el("div", line.name + " · " + line.label + " × " + line.quantity));
+-      $("orders").append(card);
+-    }
+-    if (member && !$("orders").children.length) $("orders").append(el("p", "No orders yet."));
++    MFBHistory.render($("orders"), member?.orders || [], member?.source);
+     return;
+   }
+ 
+@@ -137,7 +128,7 @@ async function loadMember() {
+   const status = $("memberStatus");
+   status.textContent = "Loading your account…";
+   try {
+-    const profile = await api("me");
++    const profile = await api(isCart || config.mode === "demo" ? "me" : "memberProfile");
+     if (request !== memberLoad) return;
+     member = profile.staff || profile.signupRequired ? null : profile;
+     $("logout").hidden = false;
+diff --git a/integrations/order-to-bill/README.md b/integrations/order-to-bill/README.md
+index 531c74e..e7bfe2a 100644
+--- a/integrations/order-to-bill/README.md
++++ b/integrations/order-to-bill/README.md
+@@ -1,5 +1,7 @@
+ # MyFarmBox India store and warehouse staging package
+ 
++For the new workbook's authenticated account history connection, see [PROFILE_SETUP.md](../../PROFILE_SETUP.md). That profile view is separate from the transaction migration described below.
++
+ Updated 29 November 2026. Start with the demo and then configure an isolated staging deployment. This package has not been connected to live member balances or published to GitHub.
+ 
+ ## What is included
+diff --git a/integrations/order-to-bill/backend/Code.gs b/integrations/order-to-bill/backend/Code.gs
+index c0bdcd8..6e8caff 100644
+--- a/integrations/order-to-bill/backend/Code.gs
++++ b/integrations/order-to-bill/backend/Code.gs
+@@ -456,6 +456,7 @@ function json_(data) {
+ function action_(action, data, email) {
+   if (action === "catalog") return catalog_();
+   if (!email) throw new Error("Sign in first");
++  if (action === "memberProfile") return sheetMemberProfile_(email);
+   if (action === "me") {
+     if (staff_(email)) return { staff: true, email };
+     const emailMatches = email.startsWith("phone:") ? undefined : memberRowsByEmail_(email);
+diff --git a/integrations/order-to-bill/backend/MemberProfile.gs b/integrations/order-to-bill/backend/MemberProfile.gs
+new file mode 100644
+index 0000000..95c4eb7
+--- /dev/null
++++ b/integrations/order-to-bill/backend/MemberProfile.gs
+@@ -0,0 +1,88 @@
++// Read-only account view. Transaction processing remains in Code.gs.
++function configureMemberProfile() {
++  properties_().setProperty("MEMBER_PROFILE_SHEET_ID", "1LV2VwqV66XF4HavDbS5vhRB65J5cJ4F7CrdR22UdyxU");
++}
++
++function profileAmount_(value) {
++  if (value === "" || value === null || value === undefined || typeof value === "boolean") return null;
++  const number = Number(value);
++  return Number.isFinite(number) ? Math.round(number * 100) : null;
++}
++
++function profileDate_(value) {
++  if (!value) return "";
++  if (value instanceof Date) return Number.isFinite(value.getTime()) ? value.toISOString() : "";
++  const text = String(value).trim();
++  // Shopify manual-order rows use M/D/YYYY; avoid browser-dependent parsing.
++  const slash = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text);
++  if (slash) {
++    const month = Number(slash[1]), day = Number(slash[2]), year = Number(slash[3]);
++    const date = new Date(Date.UTC(year, month - 1, day));
++    return date.getUTCMonth() === month - 1 && date.getUTCDate() === day
++      ? date.toISOString() : "";
++  }
++  return /^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(text) && Number.isFinite(Date.parse(text)) ? text : "";
++}
++
++function sheetMemberProfile_(email) {
++  const id = properties_().getProperty("MEMBER_PROFILE_SHEET_ID");
++  if (!id) throw new Error("Member profile connection awaits setup");
++  const phone = email.startsWith("phone:");
++  if (phone && !yes_(properties_().getProperty("PHONE_LOGIN_ENABLED")))
++    throw new Error("Mobile sign-in is unavailable");
++  // Identity comes only from the authenticated proxy. Never match private history by name.
++  const matches = rows_(id, "Members_3.0").filter(row => phone
++    ? mobileForMember_(row) === email.slice(6)
++    : String(row.Email || "").trim().toLowerCase() === email);
++  if (matches.length !== 1) throw new Error("Your email or mobile must match one member. Please contact MyFarmBox.");
++  const member = matches[0];
++  const status = String(member.Account_Status || "").trim().toLowerCase();
++  if (!yes_(member.Active) || (status && status !== "active")) throw new Error("An active membership is required");
++  const memberId = text_(member.Member_ID, 100);
++  const ledger = rows_(id, "Coins_Ledger").filter(row => row.Member_ID === memberId && row.Status === "Posted");
++  const balance = profileAmount_(member.MFB_Coins_Balance);
++  const openingReady = balance !== null && ledger.some(row => row.Transaction_Type === "Opening Balance");
++  const orders = rows_(id, "Orders").filter(row => row.Member_ID === memberId);
++  const ownIds = new Set(orders.map(row => String(row.Order_ID)));
++  const bills = rows_(id, "Bills").filter(row => ownIds.has(String(row.Matched_Order_ID)) ||
++    String(row.Candidate_Order_IDs || "").split(/,\s*/).some(orderId => ownIds.has(orderId)));
++  const conflicts = new Set(bills.filter(row => row.Match_Status === "Review - existing bill differs")
++    .flatMap(row => String(row.Candidate_Order_IDs || "").split(/,\s*/)));
++  const billMap = new Map(bills.filter(row => row.Match_Status === "Matched")
++    .map(row => [String(row.Matched_Order_ID), row]));
++  const activity = ledger.filter(row => row.Transaction_Type !== "Opening Balance").map(row => ({
++    type: String(row.Transaction_Type || "Transaction"),
++    at: profileDate_(row.Created_At), change: profileAmount_(row.Coins_Change),
++  })).filter(row => row.at && row.change !== null).sort((a, b) => a.at.localeCompare(b.at));
++  const topUps = activity.filter(row => /^(top[ -]?up|credit|coins load|payment)$/i.test(row.type) && row.change > 0);
++  const month = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM");
++  return {
++    id: memberId, memberCode: memberId, name: String(member.Name || "Member"), email,
++    staff: false, source: "members_sheet", canEditDelivery: false,
++    address: String(member.Address || ""), coordinates: parseMemberPin_(member.Lat_Long),
++    landmark: String(member.Delivery_Note || ""), alternateNumber: String(member.Alternate_Number || ""),
++    coins: openingReady ? balance : null, openingReady,
++    walletActivity: {
++      lastLoaded: topUps.length ? topUps[topUps.length - 1] : null,
++      loadedThisMonth: topUps.filter(row => Utilities.formatDate(new Date(row.at), "Asia/Kolkata", "yyyy-MM") === month)
++        .reduce((sum, row) => sum + row.change, 0),
++      recent: activity.slice(-8).reverse(),
++    },
++    orders: orders.map(row => {
++      const orderId = String(row.Order_ID), matchedBill = billMap.get(orderId);
++      const ordered = profileAmount_(row.Order_Value_INR);
++      const billUnderReview = conflicts.has(orderId) && !matchedBill;
++      const billed = billUnderReview ? null : profileAmount_(row.Bill_Value_INR);
++      return {
++        id: orderId, at: profileDate_(row.Created_At), total: ordered,
++        billValue: billed, difference: ordered !== null && billed !== null ? billed - ordered : null,
++        billUnderReview, billId: matchedBill ? String(matchedBill.Bill_ID) : "",
++        billDate: matchedBill ? profileDate_(matchedBill.Bill_Date) : "",
++        paymentStatus: String(row.Payment_Status || "Not recorded"),
++        state: String(row.Order_Status || "Not recorded"),
++        coinsSnapshot: profileAmount_(row.Coins_Balance_Snapshot),
++        coinsUsed: profileAmount_(row.Coins_Used_INR), lines: [], historical: true,
++      };
++    }).sort((a, b) => b.at.localeCompare(a.at) || a.id.localeCompare(b.id)),
++  };
++}
+diff --git a/integrations/order-to-bill/tests/member-profile.cjs b/integrations/order-to-bill/tests/member-profile.cjs
+new file mode 100644
+index 0000000..b3d4bb8
+--- /dev/null
++++ b/integrations/order-to-bill/tests/member-profile.cjs
+@@ -0,0 +1,101 @@
++const fs = require('node:fs');
++const vm = require('node:vm');
++const assert = require('node:assert/strict');
++const root = __dirname + '/..';
++const table = objects => {
++  const headers = [...new Set(objects.flatMap(Object.keys))];
++  return [headers, ...objects.map(o => headers.map(k => o[k] ?? ''))];
++};
++const members = [
++  {Member_ID:'M1',Name:'Test One',Email:'one@gmail.com',Active:'YES',MFB_Coins_Balance:96.37,Mobile_Country_Code:'+91',Mobile_Number:'9000000001'},
++  {Member_ID:'M2',Name:'Test Two',Email:'two@gmail.com',Active:'YES',MFB_Coins_Balance:''},
++  {Member_ID:'M3',Name:'Inactive',Email:'inactive@gmail.com',Active:'NO',MFB_Coins_Balance:0},
++];
++const orders = [
++  {Order_ID:'ORDER-1',Member_ID:'M1',Created_At:'2026-06-02T15:00:00Z',Order_Value_INR:100,Bill_Value_INR:110,Payment_Status:'PENDING',Coins_Used_INR:'',Coins_Balance_Snapshot:0},
++  {Order_ID:'ORDER-2',Member_ID:'M1',Created_At:'6/3/2026',Order_Value_INR:75,Bill_Value_INR:'',Payment_Status:'PAID'},
++  {Order_ID:'ORDER-3',Member_ID:'M1',Created_At:'2026-07-01',Order_Value_INR:50,Bill_Value_INR:60},
++  {Order_ID:'OTHER-PRIVATE',Member_ID:'M2',Created_At:'2026-07-01',Order_Value_INR:999,Bill_Value_INR:999},
++];
++const data = {
++  'Members_3.0': members,
++  Orders: orders,
++  Coins_Ledger: [
++    {Member_ID:'M1',Status:'Posted',Transaction_Type:'Opening Balance',Coins_Change:96.37,Created_At:'2026-12-03'},
++    {Member_ID:'M2',Status:'Pending',Transaction_Type:'Opening Balance',Coins_Change:0,Created_At:'2026-12-03'},
++    {Member_ID:'M1',Status:'Pending',Transaction_Type:'Top-up',Coins_Change:999,Created_At:'2026-12-03'},
++  ],
++  Bills: [
++    {Bill_ID:'BILL-1',Match_Status:'Matched',Matched_Order_ID:'ORDER-1',Bill_Date:'2026-06-03'},
++    {Bill_ID:'BILL-3',Match_Status:'Review - existing bill differs',Candidate_Order_IDs:'ORDER-3'},
++    {Bill_ID:'PRIVATE-BILL',Match_Status:'Matched',Matched_Order_ID:'OTHER-PRIVATE',Bill_Date:'2026-07-01'},
++  ],
++};
++const props = {MEMBER_PROFILE_SHEET_ID:'fixture',PHONE_LOGIN_ENABLED:'YES'};
++const context = vm.createContext({console,Date,PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]})},
++  Utilities:{formatDate:d=>d.toISOString().slice(0,7)},
++  SpreadsheetApp:{openById:id=>{assert.equal(id,'fixture');return {getSheetByName:name=>({getDataRange:()=>({getValues:()=>table(data[name])})})};}},
++});
++vm.runInContext(fs.readFileSync(root+'/backend/Code.gs','utf8'),context);
++vm.runInContext(fs.readFileSync(root+'/backend/MemberProfile.gs','utf8'),context);
++const profile = context.action_('memberProfile',{},'one@gmail.com');
++assert.equal(profile.id,'M1');
++assert.equal(profile.coins,9637);
++assert.equal(profile.openingReady,true);
++assert.equal(profile.orders.length,3);
++assert.ok(profile.orders.every(o=>o.id!=='OTHER-PRIVATE'));
++const first=profile.orders.find(o=>o.id==='ORDER-1');
++assert.equal(first.billValue,11000);
++assert.equal(first.difference,1000);
++assert.equal(first.coinsUsed,null);
++assert.equal(first.coinsSnapshot,0);
++assert.equal(first.paymentStatus,'PENDING');
++assert.equal(first.billId,'BILL-1');
++const unbilled=profile.orders.find(o=>o.id==='ORDER-2');
++assert.equal(unbilled.billValue,null);
++assert.equal(unbilled.difference,null);
++assert.equal(unbilled.at,'2026-06-03T00:00:00.000Z');
++assert.equal(unbilled.paymentStatus,'PAID');
++assert.equal(profile.orders[0].billUnderReview,true);
++assert.equal(profile.orders[0].billValue,null);
++assert.equal(profile.walletActivity.recent.length,0);
++const pending=context.action_('memberProfile',{},'two@gmail.com');
++assert.equal(pending.coins,null);
++assert.equal(pending.openingReady,false);
++members[1].MFB_Coins_Balance=0;
++assert.equal(context.sheetMemberProfile_('two@gmail.com').openingReady,false);
++data.Coins_Ledger[1].Status='Posted';
++assert.equal(context.sheetMemberProfile_('two@gmail.com').coins,0);
++assert.throws(()=>context.action_('memberProfile',{},''),/Sign in first/);
++assert.throws(()=>context.sheetMemberProfile_('unknown@gmail.com'),/match one member/);
++assert.throws(()=>context.sheetMemberProfile_('inactive@gmail.com'),/active membership/);
++assert.equal(context.sheetMemberProfile_('phone:+919000000001').id,'M1');
++members.push({...members[0],Member_ID:'M4'});
++assert.throws(()=>context.sheetMemberProfile_('one@gmail.com'),/match one member/);
++assert.throws(()=>context.sheetMemberProfile_('phone:+919000000001'),/match one member/);
++members.pop();
++props.PHONE_LOGIN_ENABLED='NO';
++assert.throws(()=>context.sheetMemberProfile_('phone:+919000000001'),/unavailable/);
++assert.equal(context.profileDate_('not a date'),'');
++assert.equal(context.profileDate_('2/31/2026'),'');
++assert.equal(context.profileAmount_(''),null);
++assert.equal(context.profileAmount_(-1000),-100000);
++console.log('PASS private member history, cents, blank/zero, conflicting bills, pending balances and unique authentication');
++
++class Node {
++  constructor(tag,text,cls){this.tag=tag;this.textContent=text;this.className=cls;this.children=[];}
++  append(...nodes){this.children.push(...nodes);}
++  replaceChildren(...nodes){this.children=nodes;}
++}
++const ui=vm.createContext({window:{},Intl,Date,MFB:{money:n=>String(n/100),el:(...args)=>new Node(...args)}});
++vm.runInContext(fs.readFileSync(root+'/../../assets/member-history.js','utf8'),ui);
++const target=new Node('div');
++const demo=Array.from({length:25},(_,i)=>({...first,id:'ORDER-'+i,lines:[]}));
++ui.window.MFBHistory.render(target,demo,'members_sheet');
++assert.equal(target.children.filter(n=>n.tag==='article').length,20);
++target.children.at(-1).onclick();
++assert.equal(target.children.filter(n=>n.tag==='article').length,25);
++assert.equal(ui.window.MFBHistory.amount(0),'₹0');
++assert.equal(ui.window.MFBHistory.amount(null),'—');
++assert.equal(ui.window.MFBHistory.date('bad'),'Date not recorded');
++console.log('PASS history rendering, pagination and missing amount/date states');
