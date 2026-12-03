@@ -21,11 +21,12 @@
   <script src="../assets/member-signup.js?v=signup1" defer></script>
   <script src="../assets/member.js?v=studio1" defer></script>
   <link rel="stylesheet" href="../assets/interface.css?v=studio1">
+  <link rel="stylesheet" href="../assets/account.css?v=account1">
 </head>
 <body data-page="account">
   <header class="header">
     <a class="brand" href="../"><img src="../assets/myfarmbox-logo.webp" alt="MyFarmBox"><span>India</span></a>
-    <nav aria-label="Shop"><a href="../products/">Products</a><a href="../cart/">Cart (<span data-cart-count>0</span>)</a><a href="../account/">My Account</a></nav>
+    <nav aria-label="Shop"><a href="../products/">Products</a><a href="../cart/">Cart (<span data-cart-count>0</span>)</a><a href="../account/" aria-current="page">My Account</a></nav>
   </header>
   <main class="member-page">
     <div class="page-intro"><p class="eyebrow">YOUR MYFARMBOX</p><h1>My Account</h1><p class="page-lead">Your harvests, Coins and everyday details.</p></div>
@@ -69,7 +70,7 @@
     <div id="profileDashboard" hidden>
       <section class="panel profile-greeting">
         <div><p id="profileGreeting"></p><h2 id="profileName"></h2></div>
-        <span id="profileCode"></span>
+        <div class="account-member-code"><small>MEMBER ID</small><span id="profileCode"></span></div>
       </section>
       <section class="panel profile-wallet" aria-label="Coins, bags and waste collection">
         <div class="profile-summary">
@@ -86,15 +87,18 @@
         <section class="panel"><h2>Last loaded</h2><strong id="lastLoaded"></strong><p id="lastLoadedDate"></p></section>
         <section class="panel"><h2>This month</h2><strong id="loadedThisMonth"></strong><p>MFB Coins loaded</p></section>
       </div>
-      <section id="walletActivity" class="panel" hidden>
-        <h2>Recent activity</h2><div id="walletEntries"></div>
-      </section>
-      <section class="panel" aria-label="Delivery and orders">
-        <section id="deliveryProfile" hidden>
-          <h2>Delivery address</h2>
+
+      <div class="account-content">
+        <section class="panel account-orders" aria-label="Your orders">
+          <div class="account-orders-heading"><div><p class="eyebrow">YOUR HARVEST HISTORY</p><h2>Your orders</h2></div><a class="text-link" href="../products/">Shop harvest →</a></div>
+          <div id="orders"></div>
+        </section>
+        <aside class="account-sidebar">
+<section id="deliveryProfile" class="panel account-delivery" hidden>
+          <p class="eyebrow">YOUR DOORSTEP</p><h2>Delivery address</h2>
           <p id="savedAddress"></p>
           <p id="savedPin"></p>
-          <a id="openDeliveryPin" target="_blank" rel="noopener noreferrer" hidden>Open delivery pin in Google Maps</a>
+          <a id="openDeliveryPin" target="_blank" rel="noopener noreferrer" hidden>Open in Google Maps ↗</a>
           <p id="savedLandmark"></p>
           <p id="savedAlternateNumber"></p>
           <div id="deliveryMap" aria-label="Delivery location map" hidden></div>
@@ -119,9 +123,11 @@
           </form>
           <p id="deliveryStatus" role="status"></p>
         </section>
-        <h2>Orders</h2>
-        <div id="orders"></div>
+      <section id="walletActivity" class="panel" hidden>
+        <h2>Recent activity</h2><div id="walletEntries"></div>
       </section>
+        </aside>
+      </div>
     </div>
     <dialog id="coinsLoadDialog" aria-labelledby="coinsLoadTitle">
       <div class="topup-heading"><h2 id="coinsLoadTitle">Load MFB Coins</h2><button id="closeCoinsLoad" type="button">Close</button></div>
