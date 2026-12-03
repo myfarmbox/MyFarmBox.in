@@ -6,17 +6,19 @@
   <meta name="theme-color" content="#438d35">
   <title>My Account | MyFarmBox India</title>
   <link rel="stylesheet" href="../styles.css">
-  <link rel="stylesheet" href="../assets/member.css?v=payments2">
+  <link rel="stylesheet" href="../assets/member.css?v=onsite1">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="../staging/order-to-bill/config.js" defer></script>
-  <script src="../assets/member-config.js?v=payments2" defer></script>
+  <script src="../assets/member-config.js?v=onsite1" defer></script>
   <script src="../staging/order-to-bill/api.js?v=session1" defer></script>
   <script src="../assets/basket.js" defer></script>
   <script src="../assets/mobile-login.js" defer></script>
   <script src="../assets/maps-config.js" defer></script>
   <script src="../assets/address-editor.js?v=profile1" defer></script>
   <script src="../assets/member-history.js?v=payments2" defer></script>
-  <script src="../assets/member.js?v=payments2" defer></script>
+  <script src="../assets/vendor/qrcode.min.js?v=1" defer></script>
+  <script src="../assets/member-topup.js?v=onsite1" defer></script>
+  <script src="../assets/member.js?v=onsite1" defer></script>
 </head>
 <body data-page="account">
   <header class="header">
@@ -65,7 +67,7 @@
         </div>
         <p id="walletHint" hidden></p>
         <div id="walletTopUp" class="profile-wallet-actions" hidden>
-          <a id="walletTopUpLink" class="button" target="_blank" rel="noopener noreferrer">Load Coins</a>
+          <button id="walletTopUpLink" class="button" type="button">Load Coins</button>
         </div>
       </section>
       <div id="walletStats" class="wallet-stats" hidden>
@@ -109,6 +111,38 @@
         <div id="orders"></div>
       </section>
     </div>
+    <dialog id="coinsLoadDialog" aria-labelledby="coinsLoadTitle">
+      <div class="topup-heading"><h2 id="coinsLoadTitle">Load MFB Coins</h2><button id="closeCoinsLoad" type="button">Close</button></div>
+      <form id="topupAmountForm">
+        <label for="topupAmount">Amount to load (₹)</label>
+        <input id="topupAmount" type="number" min="500" max="10000" step="1" inputmode="numeric" value="500" required>
+        <div class="topup-quick">
+          <button type="button" data-topup-amount="500">₹500</button>
+          <button type="button" data-topup-amount="2500">₹2,500</button>
+          <button type="button" data-topup-amount="3500">₹3,500</button>
+        </div>
+        <p class="history-note">₹1 = 1 MFB Coin. Load ₹500–₹10,000.</p>
+        <button id="createTopup" class="button">Continue</button>
+      </form>
+      <section id="topupPayment" hidden>
+        <p class="topup-total"><strong id="topupPaymentAmount"></strong><span> MFB Coins</span></p>
+        <p id="topupRequestId" class="history-note"></p>
+        <a id="topupUpiLink" class="button">Open UPI app</a>
+        <p class="history-note">Or scan this QR with your UPI app.</p>
+        <div id="topupQr" aria-label="UPI payment QR"></div>
+        <div class="topup-tools"><button id="saveTopupQr" type="button">Save QR</button><button id="copyTopupUpi" type="button">Copy UPI ID</button></div>
+        <p id="topupUpiId" class="history-note"></p>
+        <form id="topupNotifyForm">
+          <label for="topupPaymentReference">UPI transaction reference (optional)</label>
+          <input id="topupPaymentReference" maxlength="40" pattern="[A-Za-z0-9-]{6,40}" autocomplete="off">
+          <button id="notifyTopup" class="button">I have paid</button>
+        </form>
+        <button id="checkTopup" type="button">Check payment status</button>
+        <button id="changeTopup" type="button">Choose another amount</button>
+        <p class="history-note">Coins are added after MyFarmBox verifies receipt of your payment.</p>
+      </section>
+      <p id="topupStatus" role="status" aria-live="polite"></p>
+    </dialog>
   </main>
 
 </body>

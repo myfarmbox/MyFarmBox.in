@@ -9,6 +9,7 @@ let variants = new Map();
 let catalogueReady = false;
 let busy = false;
 const deliveryEditor = isCart ? null : window.createDeliveryEditor?.(loadMember);
+const topupUI = isCart ? null : window.createProfileTopup?.(() => member, loadMember);
 
 const walletDate = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
@@ -19,6 +20,7 @@ function renderProfile() {
   $("signInPanel")?.classList.toggle("is-signed-in", Boolean(member));
   $("googleLogin").hidden = Boolean(member);
   $("memberStatus").hidden = Boolean(member);
+  topupUI?.sync(member);
   if (!member) return;
 
   const hour = Number(new Intl.DateTimeFormat("en-GB", {
@@ -57,11 +59,7 @@ function renderProfile() {
     }
     if (!entries.children.length) entries.append(el("p", "No wallet activity yet."));
   }
-  let topUpUrl;
-  try { topUpUrl = new URL(config.coinsLoadUrl, location.href); } catch {}
-  const showTopUp = config.mode === "live" && Boolean(config.coinsLoadUrl) && topUpUrl?.protocol === "https:";
-  $("walletTopUp").hidden = !showTopUp;
-  if (showTopUp) $("walletTopUpLink").href = topUpUrl.href;
+  $("walletTopUp").hidden = config.mode !== "live" || !member.topupEnabled || !topupUI;
 }
 
 function render() {

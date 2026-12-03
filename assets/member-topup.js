@@ -1,0 +1,108 @@
+"use strict";
+window.createProfileTopup = (getMember, refreshAccount) => {
+  const $ = id => document.getElementById(id);
+  const dialog = $("coinsLoadDialog"), status = $("topupStatus");
+  let payment = null, memberId = "", version = 0, working = false;
+  const buttons = ["createTopup", "notifyTopup", "checkTopup", "changeTopup"];
+  function busy(value) { working = value; for (const id of buttons) $(id).disabled = value; }
+  function current(id, request) { return getMember()?.id === id && version === request; }
+  function clear() {
+    payment = null; version++;
+    $("topupPayment").hidden = true; $("topupAmountForm").hidden = false;
+    $("topupNotifyForm").hidden = false; $("topupPaymentReference").value = "";
+    $("topupQr").replaceChildren(); $("topupUpiLink").removeAttribute("href");
+    status.textContent = ""; busy(false);
+  }
+  function renderPayment(next) {
+    if (!next || !/^MFBLOAD-[A-Z0-9]+$/.test(next.id) || !Number.isInteger(next.amount) ||
+        next.amount < 500 || next.amount > 10000 || !String(next.upiLink).startsWith("upi://pay?"))
+      throw new Error("Payment details are unavailable. Please try again.");
+    const uri = new URL(next.upiLink);
+    if (uri.searchParams.get("pa") !== next.upiId || Number(uri.searchParams.get("am")) !== next.amount)
+      throw new Error("Payment details do not match the selected amount.");
+    payment = next;
+    $("topupAmountForm").hidden = true; $("topupPayment").hidden = false;
+    $("topupPaymentAmount").textContent = MFB.money(next.amount * 100);
+    $("topupRequestId").textContent = "Request " + next.id;
+    $("topupUpiLink").href = next.upiLink;
+    $("topupUpiId").textContent = next.upiId;
+    $("topupPaymentReference").value = next.paymentReference || "";
+    const notified = ["Awaiting verification", "Verify payment", "Verified"].includes(next.status);
+    $("topupQr").replaceChildren();
+    $("topupQr").hidden = notified;
+    $("saveTopupQr").hidden = notified;
+    if (window.QRCode && !notified) {
+      new window.QRCode($("topupQr"), { text: next.upiLink, width: 220, height: 220,
+        colorDark: "#000000", colorLight: "#ffffff", correctLevel: window.QRCode.CorrectLevel.M });
+    }
+    $("topupNotifyForm").hidden = notified;
+    $("topupUpiLink").hidden = notified;
+    status.textContent = next.status === "Verified" ? "Payment verified. Your Coins have been added."
+      : notified ? "Payment submitted. We’ll add your Coins after verification." : "";
+  }
+  $("walletTopUpLink").onclick = () => {
+    const member = getMember();
+    if (!member?.topupEnabled) return;
+    if (memberId !== member.id) { clear(); memberId = member.id; }
+    if (!dialog.open) dialog.showModal();
+  };
+  $("closeCoinsLoad").onclick = () => dialog.close();
+  document.querySelectorAll("[data-topup-amount]").forEach(button => {
+    button.onclick = () => { if (!working) $("topupAmount").value = button.dataset.topupAmount; };
+  });
+  $("topupAmountForm").onsubmit = async event => {
+    event.preventDefault();
+    if (working || !getMember()?.topupEnabled) return;
+    const amount = Number($("topupAmount").value), id = getMember().id, request = ++version;
+    if (!Number.isInteger(amount) || amount < 500 || amount > 10000) { status.textContent = "Choose a whole-rupee amount from ₹500 to ₹10,000."; return; }
+    busy(true); status.textContent = "Preparing your payment…";
+    try {
+      const result = await MFB.mutate("createProfileTopup", { amount });
+      if (!current(id, request)) return;
+      if (result.amount !== amount) throw new Error("Payment amount changed. Please try again.");
+      renderPayment(result);
+    } catch (error) { if (current(id, request)) status.textContent = error.message; }
+    finally { if (current(id, request)) busy(false); }
+  };
+  $("topupNotifyForm").onsubmit = async event => {
+    event.preventDefault();
+    if (working || !payment || !getMember()) return;
+    const id = getMember().id, request = ++version;
+    busy(true); status.textContent = "Submitting for verification…";
+    try {
+      const result = await MFB.mutate("notifyProfileTopup", { topupId: payment.id,
+        paymentReference: $("topupPaymentReference").value.trim() });
+      if (current(id, request)) renderPayment(result);
+    } catch (error) { if (current(id, request)) status.textContent = error.message; }
+    finally { if (current(id, request)) busy(false); }
+  };
+  $("checkTopup").onclick = async () => {
+    if (working || !payment || !getMember()) return;
+    const id = getMember().id, request = ++version;
+    busy(true); status.textContent = "Checking payment…";
+    try {
+      const result = await MFB.api("profileTopupStatus", { topupId: payment.id });
+      if (!current(id, request)) return;
+      renderPayment(result);
+      if (result.status === "Verified") await refreshAccount();
+    } catch (error) { if (current(id, request)) status.textContent = error.message; }
+    finally { if (current(id, request)) busy(false); }
+  };
+  $("changeTopup").onclick = () => { if (!working) clear(); };
+  $("copyTopupUpi").onclick = async () => {
+    if (!payment) return;
+    try { await navigator.clipboard.writeText(payment.upiId); status.textContent = "UPI ID copied."; }
+    catch { status.textContent = "Copy the UPI ID shown above."; }
+  };
+  $("saveTopupQr").onclick = () => {
+    const canvas = $("topupQr").querySelector("canvas"), img = $("topupQr").querySelector("img");
+    const src = canvas ? canvas.toDataURL("image/png") : img?.src;
+    if (!src || !payment) return;
+    const link = document.createElement("a"); link.href = src; link.download = payment.id + "-QR.png";
+    document.body.appendChild(link); link.click(); link.remove();
+  };
+  return { sync(member) {
+    if (!member || (memberId && member.id !== memberId)) { clear(); dialog.close(); memberId = ""; }
+    $("walletTopUp").hidden = !member?.topupEnabled;
+  } };
+};

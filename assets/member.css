@@ -67,6 +67,23 @@ body[data-page="account"] { background: #f6f3e4; }
 .payment-pending { background: #f5e6bd; color: #644c17; }
 .profile-wallet-actions { margin-top: 18px; }
 .profile-wallet-actions .button { background: white; color: #205c35; }
+#coinsLoadDialog { width: min(460px, calc(100% - 24px)); max-height: 90vh; overflow-y: auto; }
+.topup-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.topup-heading h2 { margin: 0; font-size: 1.4rem; }
+.topup-heading button, .topup-quick button, .topup-tools button, #checkTopup, #changeTopup { border: 1px solid var(--line); background: #f4f7ee; border-radius: 8px; padding: 10px 12px; font: inherit; cursor: pointer; }
+#topupAmountForm { margin-top: 22px; }
+#coinsLoadDialog label { display: block; margin-block: 16px 6px; font-size: .9rem; }
+#coinsLoadDialog input { width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid #82977f; border-radius: 8px; font: inherit; }
+.topup-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.topup-total { font-size: 1.15rem; margin-bottom: 6px; }
+.topup-total strong { font-size: 2rem; }
+#topupQr { padding: 12px; background: white; display: flex; justify-content: center; }
+#topupQr canvas, #topupQr img { max-width: 100%; height: auto; }
+.topup-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+#topupUpiId, #topupRequestId { overflow-wrap: anywhere; }
+#topupNotifyForm .button { margin-block: 12px; }
+#checkTopup, #changeTopup { margin: 6px 6px 6px 0; }
+#topupStatus { line-height: 1.5; }
 @media (max-width: 520px) {
   .profile-summary { grid-template-columns: 1fr 1fr; gap: 20px; }
   .profile-summary .summary-coins { grid-column: 1 / -1; }
