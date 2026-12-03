@@ -97,3 +97,23 @@ body[data-page="account"] { background: #f6f3e4; }
 #checkTopup { display: block; margin-top: 12px; padding: 6px 0; border: 0; background: transparent; color: var(--green, #2f7d2d); text-decoration: underline; font-size: .9rem; }
 #checkTopup[hidden] { display: none; }
 #topupStatus:empty { display: none; }
+
+/* Compact order history: a single summary row with details on demand. */
+.compact-monthly { display: flex; align-items: baseline; gap: 0; overflow-x: auto; flex-wrap: nowrap; padding-block: 8px; }
+.monthly-billing-label { white-space: nowrap; font-weight: 700; padding-right: 12px; font-size: .9rem; }
+.order-group-title { font-size: 1.05rem; margin: 24px 0 10px; }
+.order.compact-order { padding: 0; margin-block: 8px; }
+.order-summary { display: flex; align-items: center; gap: 12px; padding: 14px; cursor: pointer; list-style: none; font-size: .85rem; }
+.order-summary::-webkit-details-marker { display: none; }
+.order-summary::after { content: '›'; font-size: 1.3rem; flex: 0 0 auto; }
+.compact-order[open] > .order-summary::after { transform: rotate(90deg); }
+.order-summary:focus-visible { outline: 2px solid #327534; outline-offset: 2px; border-radius: 12px; }
+.order-summary-date { white-space: nowrap; color: #52644e; }
+.order-summary-id { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.order-summary-amount { white-space: nowrap; }
+.order-summary .payment-badge { margin: 0; white-space: nowrap; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+.order-expanded { padding: 0 16px 16px; border-top: 1px solid #dce5d6; overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  .order-summary { padding: 12px 9px; gap: 7px; font-size: .75rem; }
+  .order-summary .payment-badge { max-width: 82px; padding: 4px 6px; font-size: .68rem; }
+}
