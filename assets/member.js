@@ -23,6 +23,11 @@ function renderProfile() {
   $("profileGreeting").textContent = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   $("profileName").textContent = member.name?.trim().split(/\s+/)[0] || "Member";
   $("profileCode").textContent = member.memberCode || member.id;
+  if ($("bagsWithMember")) $("bagsWithMember").textContent =
+    Number.isInteger(member.bagsWithMember) && member.bagsWithMember >= 0
+      ? String(member.bagsWithMember) : "Not recorded";
+  if ($("wasteCollection")) $("wasteCollection").textContent =
+    ["Yes", "No"].includes(member.wasteCollection) ? member.wasteCollection : "Not recorded";
   $("wallet").textContent = member.openingReady ? money(member.coins) : "Balance pending";
   $("walletHint").textContent = !member.openingReady ? "Opening balance awaits reconciliation."
     : member.coins < 0 ? `Load at least ${coins(-member.coins)} before your next order.`

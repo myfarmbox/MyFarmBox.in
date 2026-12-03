@@ -16,7 +16,7 @@
   <script src="../assets/maps-config.js" defer></script>
   <script src="../assets/address-editor.js?v=profile1" defer></script>
   <script src="../assets/member-history.js?v=history1" defer></script>
-  <script src="../assets/member.js?v=profile1" defer></script>
+  <script src="../assets/member.js?v=bags1" defer></script>
 </head>
 <body data-page="account">
   <header class="header">
@@ -57,6 +57,10 @@
         <div><p id="profileGreeting"></p><h2 id="profileName"></h2></div>
         <span id="profileCode"></span>
       </section>
+      <div class="wallet-stats" aria-label="Bags and waste collection">
+        <section class="panel"><h2>Bags with you</h2><strong id="bagsWithMember">Not recorded</strong><p>MyFarmBox jute bags</p></section>
+        <section class="panel"><h2>Waste collection</h2><strong id="wasteCollection">Not recorded</strong><p>Opted for collection</p></section>
+      </div>
       <section class="panel profile-wallet" aria-label="MFB Coins balance">
         <p>MFB Coins</p>
         <strong id="wallet" aria-live="polite"></strong>
