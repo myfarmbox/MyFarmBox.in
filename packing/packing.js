@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   const $=id=>document.getElementById(id),{el,money}=MFB;
-  let orders=[],selected=null,working=false,draft=[],loadVersion=0;
+  let orders=[],billPayment=null,selected=null,working=false,draft=[],loadVersion=0;
   const status=(text,desk=false)=>$(desk?'deskStatus':'status').textContent=text;
   const amount=n=>money(n)+' Coins';
   function busy(value){working=value;$('logout').disabled=value;document.querySelectorAll('#work button,#orderDialog button,#orderDialog input').forEach(b=>b.disabled=value);}
@@ -30,7 +30,8 @@
       skip.onchange=()=>{draft[i].skipped=skip.checked;input.disabled=skip.checked;if(skip.checked){draft[i].actual=0;input.value='0';}else{draft[i].actual=null;input.value='';}summary();};
       $('itemList').append(row);
     });
-    $('savePacked').hidden=order.state!=='Confirmed';$('finalizeBill').hidden=order.state!=='Packed';$('printBill').hidden=!order.bill;
+    $('savePacked').hidden=order.state!=='Confirmed';$('finalizeBill').hidden=order.state!=='Packed'||Boolean(order.bill);$('markDelivered').hidden=order.state!=='Packed'||!order.bill;$('printBill').hidden=!order.bill;
+    $('billQrOption').hidden=!order.bill||order.bill.total<=0;$('includePaymentQr').checked=false;
     summary();if(!$('orderDialog').open)$('orderDialog').showModal();
   }
   function summary(){
@@ -42,28 +43,40 @@
   }
   async function load(){
     const request=++loadVersion;
-    try{if(config.mode!=='live')throw Error('This desk requires the connected Sheets service.');const data=await MFB.api('packingOrders');if(request!==loadVersion)return;orders=data.orders;$('work').hidden=false;$('logout').hidden=false;$('googleLogin').hidden=true;render();status(orders.length+' orders loaded.');}
+    try{if(config.mode!=='live')throw Error('This desk requires the connected Sheets service.');const data=await MFB.api('packingOrders');if(request!==loadVersion)return;orders=data.orders;billPayment=data.billPayment||null;$('work').hidden=false;$('logout').hidden=false;$('googleLogin').hidden=true;render();status(orders.length+' orders loaded.');}
     catch(e){status(e.message);throw e;}
   }
   async function save(action,data){
     if(working)return;busy(true);status('Saving…',true);
-    try{await MFB.mutate(action,data);const id=selected.id;await load();open(orders.find(o=>o.id===id));status(action==='packOrder'?'Packed. Review the quantities, then finalise the bill.':'Bill saved and Coins adjusted.',true);}
+    try{await MFB.mutate(action,data);const id=selected.id;await load();open(orders.find(o=>o.id===id));status(action==='packOrder'?'Packed. Review the quantities, then finalise the bill.':action==='markOrderDelivered'?'Order marked Delivered.':'Bill saved and Coins adjusted. The order stays Packed until delivery.',true);}
     catch(e){status(e.message+' You can retry safely.',true);}
     finally{busy(false);if(selected){document.querySelectorAll('#itemList input').forEach(input=>input.disabled=selected.state!=='Confirmed'||(input.type==='number'&&draft[Number(input.dataset.line)]?.skipped));summary();}}
   }
   $('savePacked').onclick=()=>save('packOrder',{order:selected.id,lines:draft});
+  $('markDelivered').onclick=()=>save('markOrderDelivered',{order:selected.id});
   $('finalizeBill').onclick=()=>save('finalizeOrderBill',{order:selected.id});
   $('closeOrder').onclick=()=>$('orderDialog').close();$('delivery').onchange=render;$('state').onchange=render;$('reload').onclick=()=>load().catch(()=>{});
-  $('logout').onclick=()=>{loadVersion++;MFB.signout();orders=[];selected=null;draft=[];$('orderDialog').close();$('work').hidden=true;$('googleLogin').hidden=false;$('logout').hidden=true;status('Signed out.');};
-  function print(bill){
+  $('logout').onclick=()=>{loadVersion++;MFB.signout();orders=[];billPayment=null;selected=null;draft=[];$('orderDialog').close();$('work').hidden=true;$('googleLogin').hidden=false;$('logout').hidden=true;status('Signed out.');};
+  async function print(bill){
     if(!selected||bill&&!selected.bill)return;
-    const win=window.open('','_blank');if(!win)return status('Allow popups to print.',true);
-    const doc=win.document;doc.title=bill?'Order bill':'Packing slip';const style=doc.createElement('style');style.textContent='@page{size:58mm auto;margin:3mm}body{font:12px system-ui;width:48mm;margin:auto}h1{font-size:18px}p{overflow-wrap:anywhere}';doc.head.append(style);
-    const add=(tag,text)=>{const node=doc.createElement(tag);node.textContent=text;doc.body.append(node);};
-    add('h1','MyFarmBox');add('p',bill?'Order bill '+selected.bill.id:'Packing slip');add('p',selected.id);add('p',selected.name);add('p',selected.address);add('p','Delivery '+selected.deliveryDate);
-    for(const l of selected.lines){const p=selected.packed?.find(p=>p.lineId===l.lineId);add('p',l.name+' · '+(p?p.skipped?'Skipped':p.actual+' '+l.unit:l.ordered+' '+l.unit)+(bill?' · '+amount(p.value):''));}
-    if(bill){add('p','Total '+amount(selected.bill.total));add('p','Settled through MFB Coins. Check the member wallet for any negative balance.');}
-    win.print();
+    try {
+      let paymentQr;
+      if(bill&&$('includePaymentQr').checked) {
+        const link=MFBReceipt.paymentLink(selected,billPayment);
+        if(typeof window.QRCode!=='function')throw new Error('QR generator could not load. Please refresh.');
+        const holder=document.createElement('div');
+        new window.QRCode(holder,{text:link,width:384,height:384,colorDark:'#000000',colorLight:'#ffffff',correctLevel:window.QRCode.CorrectLevel.M});
+        const canvas=holder.querySelector('canvas'),img=holder.querySelector('img');
+        paymentQr=canvas?canvas.toDataURL('image/png'):img?.src;
+        if(!paymentQr?.startsWith('data:image/'))throw new Error('Could not generate the payment QR.');
+      }
+      const win=window.open('','_blank');if(!win)return status('Allow popups to print.',true);
+      MFBReceipt.render(win.document,selected,{bill,logoUrl:new URL('../assets/myfarmbox-logo.webp',location.href).href,paymentQr});
+      await Promise.all([...win.document.images].map(image=>image.complete?Promise.resolve():new Promise(resolve=>{image.onload=resolve;image.onerror=resolve;setTimeout(resolve,4000);})));
+      if(paymentQr&&!win.document.querySelector('.payment-qr')?.naturalWidth)throw new Error('Payment QR did not load. Please print again.');
+      if(win.document.fonts?.ready)await win.document.fonts.ready;
+      if(!win.closed){win.focus();win.print();}
+    } catch(e){status('Could not prepare the receipt. '+e.message,true);}
   }
   $('printSlip').onclick=()=>print(false);$('printBill').onclick=()=>print(true);
   MFB.auth(()=>load().catch(()=>{}));

@@ -31,7 +31,7 @@ window.MFBHistory = (() => {
   }
   function currentOrder(order, source) {
     return (order.liveOrder || source !== "members_sheet") &&
-      /^(confirmed|packed|pack|dispatched|dispatch|processing|pending)$/i.test(String(order.state || ""));
+      /^(confirmed|packed|pack|billed|dispatched|dispatch|processing|pending)$/i.test(String(order.state || ""));
   }
   function renderMonthly(target, orders, window) {
     const totals = new Map(monthlyTotals(orders.filter(order => {

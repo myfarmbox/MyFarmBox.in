@@ -10,3 +10,6 @@
 .pack-item label {display:inline-flex;gap:8px;align-items:center;margin:8px 16px 8px 0}.pack-item input[type=number]{width:110px;padding:10px;border:1px solid #82977f;border-radius:8px;font:inherit}
 .desk-actions {margin-top:18px}#deskStatus{line-height:1.5}button:disabled{opacity:.6;cursor:wait}
 @media(max-width:520px){.desk-actions{display:grid}.desk-actions button{width:100%}}
+
+.bill-qr-option { display:flex; align-items:center; gap:8px; font-size:.9rem; }
+.bill-qr-option input { width:auto; margin:0; }

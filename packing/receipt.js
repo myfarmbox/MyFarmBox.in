@@ -1,0 +1,89 @@
+'use strict';
+window.MFBReceipt = (() => {
+  const number = value => new Intl.NumberFormat('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}).format(value/100);
+  const signed = value => (value>0?'+':value<0?'−':'')+number(Math.abs(value));
+  const qty = (value,unit) => new Intl.NumberFormat('en-IN',{maximumFractionDigits:6}).format(value)+' '+unit;
+  const css = `
+@page { size:auto; margin:3mm; }
+* { box-sizing:border-box; }
+body { width:48mm; margin:0 auto; color:#000; background:#fff; font:11px/1.35 Arial,sans-serif; }
+header,footer { text-align:center; }
+.logo { width:18mm; height:18mm; object-fit:contain; display:block; margin:0 auto 5px; filter:grayscale(1) contrast(2); }
+h1 { font-size:20px; line-height:1.1; margin:0 0 4px; }
+h2 { font-size:12px; margin:0 0 8px; text-transform:uppercase; letter-spacing:.8px; }
+p { margin:4px 0; overflow-wrap:anywhere; }
+.order-id { font-size:15px; font-weight:700; margin-top:8px; }
+.member-name { font-size:13px; font-weight:700; margin-bottom:8px; }
+.date { font-size:9px; margin-bottom:10px; }
+table { border-collapse:collapse; width:100%; table-layout:fixed; margin-top:10px; }
+th { font-size:9px; text-align:right; vertical-align:bottom; padding:4px 1px 6px; border-top:1px solid #000; border-bottom:1px solid #000; }
+th:first-child,td:first-child { text-align:left; }
+td { font-size:10px; padding:8px 1px; text-align:right; vertical-align:top; border-bottom:1px dashed #000; overflow-wrap:anywhere; }
+td:first-child { font-weight:700; font-size:11px; padding-right:4px; }
+.skipped { display:block; font-size:9px; font-weight:400; }
+.totals { margin:10px 0; }
+.total-row { display:table; table-layout:fixed; width:100%; padding:4px 0; }
+.total-row span { display:table-cell; vertical-align:top; }
+.total-row span:first-child { width:68%; padding-right:4px; }
+.total-row span:last-child { width:32%; text-align:right; font-weight:700; }
+.total-final { font-weight:700; border-top:1px solid #000; padding-top:7px; margin-top:4px; }
+.balance { font-weight:700; font-size:12px; border-block:1px solid #000; padding-block:8px; margin-top:5px; }
+.balance-note { font-size:9px; text-align:right; margin-top:0; }
+.payment-section { text-align:center; border-top:1px dashed #000; padding-top:8px; margin-top:10px; break-inside:avoid; }
+.payment-qr { display:block; width:40mm; height:40mm; padding:3mm; background:#fff; margin:4px auto; image-rendering:pixelated; }
+.payment-note { font-size:9px; }
+footer { border-top:1px dashed #000; padding-top:10px; margin-top:12px; font-size:10px; }
+.tagline { font-weight:700; }
+.contact { font-size:8px; white-space:nowrap; margin-top:8px; }
+@media print { body { -webkit-print-color-adjust:exact; print-color-adjust:exact; } tr { break-inside:avoid; } }
+`;
+  function paymentLink(order,config) {
+    if(!order.bill||!Number.isSafeInteger(order.bill.total)||order.bill.total<=0)throw new Error('A positive final bill is required for payment QR');
+    if(!config||!/^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+$/.test(config.upiId)||!config.payee)throw new Error('The bill payment UPI details are unavailable. Refresh the desk after updating Apps Script.');
+    const params={pa:config.upiId,pn:config.payee,am:(order.bill.total/100).toFixed(2),cu:'INR',tn:'MFB bill '+order.id,tr:'BILL-'+order.id};
+    return 'upi://pay?'+Object.entries(params).map(([key,value])=>key+'='+encodeURIComponent(value)).join('&');
+  }
+  function render(doc,order,{bill=true,logoUrl,paymentQr}={}) {
+    doc.title=(bill?'Bill ':'Packing slip ')+order.id;
+    const make=(tag,text,className)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;if(className)n.className=className;return n;};
+    const style=make('style',css);doc.head.append(style);doc.body.replaceChildren();
+    const header=make('header');let logo=null;
+    if(logoUrl){logo=make('img',undefined,'logo');logo.alt='MyFarmBox logo';logo.src=logoUrl;header.append(logo);}
+    header.append(make('h1','MyFarmBox'),make('h2',bill?'Final bill':'Packing slip'),make('p',order.id,'order-id'),make('p',order.name,'member-name'));
+    if(order.bill?.at&&bill)header.append(make('p',new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}).format(new Date(order.bill.at)),'date'));
+    doc.body.append(header);
+    if(!bill){doc.body.append(make('p',order.address),make('p','Delivery '+order.deliveryDate));}
+    const table=make('table'),colgroup=make('colgroup');
+    for(const width of bill?['39%','20%','21%','20%']:['50%','25%','25%']){const col=make('col');col.style.width=width;colgroup.append(col);}table.append(colgroup);
+    const thead=make('thead'),tr=make('tr');for(const label of bill?['Item','Order qty','Billed qty','Coins']:['Item','Order qty','Packed qty'])tr.append(make('th',label));thead.append(tr);table.append(thead);
+    const tbody=make('tbody');
+    for(const line of order.lines){
+      const actual=(order.bill?.lines||order.packed||[]).find(p=>p.lineId===line.lineId),row=make('tr'),name=make('td',line.name);
+      if(actual?.skipped)name.append(make('small','Skipped','skipped'));
+      row.append(name,make('td',qty(line.ordered,line.unit)),make('td',actual?qty(actual.actual,line.unit):'—'));
+      if(bill)row.append(make('td',actual&&Number.isSafeInteger(actual.value)?number(actual.value):'—'));
+      tbody.append(row);
+    }
+    table.append(tbody);doc.body.append(table);
+    if(bill){
+      const totals=make('div',undefined,'totals');
+      const add=(label,value,cls='')=>{const r=make('div',undefined,'total-row '+cls);r.append(make('span',label),make('span',value));totals.append(r);};
+      const adjustment=order.total-order.bill.total;
+      add('Coins paid at checkout',number(order.total));
+      add(adjustment>0?'Adjusted Coins (refund)':adjustment<0?'Adjusted Coins (extra debit)':'Adjusted Coins',signed(adjustment));
+      add('Total Coins paid',number(order.bill.total),'total-final');
+      add('Balance Coins',Number.isSafeInteger(order.bill.coinsAfter)?signed(order.bill.coinsAfter):'—','balance');
+      totals.append(make('p',Number.isSafeInteger(order.bill.coinsAfter)?'Balance at billing':'Historical balance not recorded','balance-note'));
+      doc.body.append(totals);
+    }
+    if(bill&&paymentQr&&order.bill.total>0) {
+      const section=make('section',undefined,'payment-section');
+      section.append(make('p','Scan to pay ₹'+number(order.bill.total)));
+      const qr=make('img',undefined,'payment-qr');qr.src=paymentQr;qr.alt='UPI payment QR for the final billed amount';section.append(qr);
+      section.append(make('p','Order '+order.id,'payment-note'),make('p','Payment subject to verification','payment-note'));doc.body.append(section);
+    }
+    const footer=make('footer');footer.append(make('p','We Harvest For Families, Not For Shelves.','tagline'),make('p','100% Natural Produce'),make('p','myfarmbox.in | +91 94296 93559','contact'));doc.body.append(footer);
+    return logo;
+  }
+  return {render,css,number,signed,paymentLink};
+})();
