@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="../assets/member.css?v=onsite1">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="../staging/order-to-bill/config.js" defer></script>
-  <script src="../assets/member-config.js?v=onsite1" defer></script>
+  <script src="../assets/member-config.js?v=whatsapp1" defer></script>
   <script src="../staging/order-to-bill/api.js?v=session1" defer></script>
   <script src="../assets/basket.js" defer></script>
   <script src="../assets/mobile-login.js" defer></script>
@@ -17,7 +17,7 @@
   <script src="../assets/address-editor.js?v=profile1" defer></script>
   <script src="../assets/member-history.js?v=payments2" defer></script>
   <script src="../assets/vendor/qrcode.min.js?v=1" defer></script>
-  <script src="../assets/member-topup.js?v=onsite1" defer></script>
+  <script src="../assets/member-topup.js?v=whatsapp1" defer></script>
   <script src="../assets/member.js?v=onsite1" defer></script>
 </head>
 <body data-page="account">
@@ -137,6 +137,7 @@
           <input id="topupPaymentReference" maxlength="40" pattern="[A-Za-z0-9-]{6,40}" autocomplete="off">
           <button id="notifyTopup" class="button">I have paid</button>
         </form>
+        <a id="topupWhatsApp" class="button" target="_blank" rel="noopener noreferrer" hidden>Send payment details on WhatsApp</a>
         <button id="checkTopup" type="button">Check payment status</button>
         <button id="changeTopup" type="button">Choose another amount</button>
         <p class="history-note">Coins are added after MyFarmBox verifies receipt of your payment.</p>

@@ -2,7 +2,9 @@
 window.createProfileTopup = (getMember, refreshAccount) => {
   const $ = id => document.getElementById(id);
   const dialog = $("coinsLoadDialog"), status = $("topupStatus");
+  const whatsappLink = $("topupWhatsApp");
   let payment = null, memberId = "", version = 0, working = false;
+  let whatsappMessage = "";
   const buttons = ["createTopup", "notifyTopup", "checkTopup", "changeTopup"];
   function busy(value) { working = value; for (const id of buttons) $(id).disabled = value; }
   function current(id, request) { return getMember()?.id === id && version === request; }
@@ -11,7 +13,25 @@ window.createProfileTopup = (getMember, refreshAccount) => {
     $("topupPayment").hidden = true; $("topupAmountForm").hidden = false;
     $("topupNotifyForm").hidden = false; $("topupPaymentReference").value = "";
     $("topupQr").replaceChildren(); $("topupUpiLink").removeAttribute("href");
+    whatsappMessage = "";
+    if (whatsappLink) { whatsappLink.hidden = true; whatsappLink.removeAttribute("href"); }
     status.textContent = ""; busy(false);
+  }
+  function updateWhatsApp() {
+    if (!whatsappLink) return;
+    const member = getMember();
+    const number = String(window.MFB_CONFIG?.topupWhatsAppNumber || "").replace(/\D/g, "");
+    const ready = payment && member?.id === memberId && /^[1-9]\d{7,14}$/.test(number) &&
+      ["Awaiting verification", "Verify payment"].includes(payment.status);
+    whatsappLink.hidden = !ready;
+    if (!ready) { whatsappLink.removeAttribute("href"); whatsappMessage = ""; return; }
+    const amount = Number(payment.amount).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const reference = $("topupPaymentReference").value.trim();
+    whatsappMessage = "Hello MyFarmBox,\nI have paid ₹" + amount + " to load " + MFB.money(payment.amount * 100) + " MFB Coins.\n" +
+      "Request ID: " + payment.id + "\nMember: " + (member.name || "Member") + " (" + member.id + ")" +
+      (reference ? "\nUPI transaction reference: " + reference : "") +
+      "\nPlease verify my payment and add the Coins. Thank you.";
+    whatsappLink.href = "https://wa.me/" + number + "?text=" + encodeURIComponent(whatsappMessage);
   }
   function renderPayment(next) {
     if (!next || !/^MFBLOAD-[A-Z0-9]+$/.test(next.id) || !Number.isInteger(next.amount) ||
@@ -39,7 +59,15 @@ window.createProfileTopup = (getMember, refreshAccount) => {
     $("topupUpiLink").hidden = notified;
     status.textContent = next.status === "Verified" ? "Payment verified. Your Coins have been added."
       : notified ? "Payment submitted. We’ll add your Coins after verification." : "";
+    updateWhatsApp();
   }
+  if (whatsappLink) whatsappLink.onclick = event => {
+    updateWhatsApp();
+    if (!whatsappMessage) { event.preventDefault(); return; }
+    // Do not await clipboard permission: the member's click must open WhatsApp directly.
+    navigator.clipboard?.writeText(whatsappMessage).catch(() => {});
+  };
+  $("topupPaymentReference").oninput = updateWhatsApp;
   $("walletTopUpLink").onclick = () => {
     const member = getMember();
     if (!member?.topupEnabled) return;
