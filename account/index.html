@@ -14,14 +14,14 @@
   <script src="../assets/basket.js" defer></script>
   <script src="../assets/mobile-login.js" defer></script>
   <script src="../assets/maps-config.js" defer></script>
-  <script src="../assets/address-editor.js?v=profile1" defer></script>
+  <script src="../assets/address-editor.js?v=details1" defer></script>
   <script src="../assets/member-history.js?v=itemtable1" defer></script>
   <script src="../assets/vendor/qrcode.min.js?v=1" defer></script>
   <script src="../assets/member-topup.js?v=approve1" defer></script>
   <script src="../assets/member-signup.js?v=signup1" defer></script>
   <script src="../assets/member.js?v=studio1" defer></script>
   <link rel="stylesheet" href="../assets/interface.css?v=studio1">
-  <link rel="stylesheet" href="../assets/account.css?v=itemtable1">
+  <link rel="stylesheet" href="../assets/account.css?v=details1">
 </head>
 <body data-page="account">
   <header class="header">
@@ -99,10 +99,11 @@
           <p id="savedAddress"></p>
           <p id="savedPin"></p>
           <a id="openDeliveryPin" target="_blank" rel="noopener noreferrer" hidden>Open in Google Maps ↗</a>
+          <p id="savedContact"></p>
           <p id="savedLandmark"></p>
           <p id="savedAlternateNumber"></p>
           <div id="deliveryMap" aria-label="Delivery location map" hidden></div>
-          <button id="editDelivery" class="button" type="button" hidden>Edit address and pin</button>
+          <button id="editDelivery" class="button" type="button" hidden>Edit details</button>
           <form id="deliveryForm" hidden>
             <p>Move the pin or use the centre of the map to select your delivery point.</p>
             <label for="deliverySearch">Search address or landmark</label>
@@ -114,11 +115,16 @@
             <p id="addressSuggestion" aria-live="polite"></p>
             <label for="deliveryAddress">Delivery address</label>
             <textarea id="deliveryAddress" rows="4" maxlength="1500" required autocomplete="street-address"></textarea>
+            <label for="deliveryCountry">Country code</label>
+            <input id="deliveryCountry" type="tel" maxlength="5" required autocomplete="tel-country-code">
+            <label for="deliveryPhone">Contact number</label>
+            <input id="deliveryPhone" type="tel" maxlength="20" required autocomplete="tel-national">
+            <p id="contactEditNote" class="history-note" hidden>Your sign-in number needs verification to change. You can add an alternate contact number below.</p>
             <label for="deliveryLandmark">Landmark or delivery instructions (optional)</label>
             <textarea id="deliveryLandmark" rows="2" maxlength="500"></textarea>
             <label for="deliveryAlternate">Alternate phone number (optional)</label>
             <input id="deliveryAlternate" type="tel" maxlength="30">
-            <button id="saveDelivery" class="button">Save address and pin</button>
+            <button id="saveDelivery" class="button">Save details</button>
             <button id="cancelDelivery" type="button">Cancel</button>
           </form>
           <p id="deliveryStatus" role="status"></p>

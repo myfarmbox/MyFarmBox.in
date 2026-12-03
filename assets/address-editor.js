@@ -22,8 +22,8 @@ window.createDeliveryEditor = (refreshAccount) => {
   function place(point) {
     pin = point ? location(point) : null;
     $("addressSuggestion").textContent = "";
-    marker.map = pin ? map : null;
-    if (pin) marker.position = pin;
+    if (marker) marker.map = pin ? map : null;
+    if (pin && marker) marker.position = pin;
     $("deliveryPin").textContent = pin
       ? `${pin.lat.toFixed(6)}, ${pin.lng.toFixed(6)}`
       : "Choose a delivery point on the map.";
@@ -70,9 +70,10 @@ window.createDeliveryEditor = (refreshAccount) => {
       loading ||= initialize().catch(error => { loading = null; throw error; });
       await loading;
       if (profile !== expected) return;
-      place(expected.coordinates);
-      if (pin) map.panTo(pin);
-      $("editDelivery").hidden = expected.canEditDelivery === false;
+      place(form.hidden ? expected.coordinates : pin);
+      marker.gmpDraggable = !form.hidden && !saving;
+      if (pin && map) map.panTo(pin);
+      $("editDelivery").hidden = !form.hidden || expected.canEditDelivery === false;
     } catch {
       if (profile === expected) status.textContent = "Map unavailable. Check the Google Maps setup.";
     }
@@ -85,7 +86,7 @@ window.createDeliveryEditor = (refreshAccount) => {
     form.hidden = true;
     mapNode.hidden = true;
     if (marker) marker.gmpDraggable = false;
-    $("editDelivery").hidden = true;
+    $("editDelivery").hidden = !next || next.canEditDelivery === false;
     $("deliveryProfile").hidden = !next;
     $("savedAddress").textContent = next?.address || "No delivery address saved.";
     $("savedPin").textContent = next?.coordinates ? "Delivery pin saved" : "No delivery pin saved.";
@@ -93,6 +94,7 @@ window.createDeliveryEditor = (refreshAccount) => {
     mapLink.hidden = !next?.coordinates;
     if (next?.coordinates) mapLink.href = "https://www.google.com/maps/search/?api=1&query=" +
       encodeURIComponent(next.coordinates.lat + "," + next.coordinates.lng);
+    $("savedContact").textContent = next?.contactNumber ? "+" + next.countryCode + " " + next.contactNumber : "";
     $("savedLandmark").textContent = next?.landmark || "";
     $("savedAlternateNumber").textContent = next?.alternateNumber ? "Alternate phone " + next.alternateNumber : "";
     status.textContent = "";
@@ -107,28 +109,34 @@ window.createDeliveryEditor = (refreshAccount) => {
   $("editDelivery").onclick = () => {
     if (profile?.canEditDelivery === false) return;
     editVersion++;
+    $("deliveryCountry").value = "+" + (profile.countryCode || "91");
+    $("deliveryPhone").value = profile.contactNumber || "";
+    $("deliveryCountry").readOnly = profile.contactEditable === false;
+    $("deliveryPhone").readOnly = profile.contactEditable === false;
+    $("contactEditNote").hidden = profile.contactEditable !== false;
     $("deliveryAddress").value = profile.address || "";
+    pin = profile.coordinates || null;
     $("deliverySearch").value = profile.address || "";
     $("deliveryLandmark").value = profile.landmark || "";
     $("deliveryAlternate").value = profile.alternateNumber || "";
     form.hidden = false;
     $("editDelivery").hidden = true;
-    marker.gmpDraggable = true;
+    if (marker) marker.gmpDraggable = true;
     $("deliveryAddress").focus();
   };
   $("cancelDelivery").onclick = () => {
     editVersion++;
     form.hidden = true;
     $("editDelivery").hidden = false;
-    marker.gmpDraggable = false;
+    if (marker) marker.gmpDraggable = false;
     place(profile.coordinates);
-    if (pin) map.panTo(pin);
+    if (pin && map) map.panTo(pin);
     status.textContent = "";
   };
-  $("centrePin").onclick = () => { if (!saving) place(map.getCenter()); };
+  $("centrePin").onclick = () => { if (!saving && map) place(map.getCenter()); };
   $("findDelivery").onclick = async () => {
     const address = $("deliverySearch").value.trim();
-    if (!address || saving) return;
+    if (!address || saving || !geocoder) return;
     const version = ++editVersion;
     const previousPin = pin;
     status.textContent = "Searching for the address…";
@@ -152,7 +160,7 @@ window.createDeliveryEditor = (refreshAccount) => {
     $("findDelivery").click();
   };
   $("lookupAddress").onclick = async () => {
-    if (!pin || saving) return;
+    if (!pin || saving || !geocoder) return;
     const selectedPin = pin;
     const version = editVersion;
     status.textContent = "Finding the address…";
@@ -170,29 +178,29 @@ window.createDeliveryEditor = (refreshAccount) => {
   form.onsubmit = async event => {
     event.preventDefault();
     if (saving) return;
-    if (!pin) { status.textContent = "Select your delivery pin before saving."; return; }
     const version = editVersion;
     saving = true;
     $("saveDelivery").disabled = true;
     $("cancelDelivery").disabled = true;
-    marker.gmpDraggable = false;
+    if (marker) marker.gmpDraggable = false;
     status.textContent = "Saving…";
     try {
-      await MFB.mutate("saveDeliveryAddress", {
+      await MFB.mutate("saveMemberDetails", {
+        countryCode: $("deliveryCountry").value, phone: $("deliveryPhone").value,
         address: $("deliveryAddress").value, coordinates: pin,
         landmark: $("deliveryLandmark").value,
         alternateNumber: $("deliveryAlternate").value,
       });
       if (version !== editVersion) return;
       await refreshAccount();
-      if (profile) status.textContent = "Delivery address and pin saved.";
+      if (profile) status.textContent = "Your details have been saved.";
     } catch (error) {
       if (version === editVersion) status.textContent = error.message;
     } finally {
       saving = false;
       $("saveDelivery").disabled = false;
       $("cancelDelivery").disabled = false;
-      if (version === editVersion) marker.gmpDraggable = true;
+      if (version === editVersion && marker) marker.gmpDraggable = true;
     }
   };
   return { show };
