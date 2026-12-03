@@ -3,7 +3,7 @@ const config = window.MFB_CONFIG;
 window.MFB = (() => {
   let token = "";
   let phoneToken = null;
-  const memberPage = ["account", "cart"].includes(document.body?.dataset.page);
+  const memberPage = ["account", "cart", "packing"].includes(document.body?.dataset.page);
   const sessionKey = "mfb-google-session:" + config.googleClientId;
   function savedGoogleToken(value) {
     if (!memberPage) return "";

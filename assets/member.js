@@ -136,7 +136,7 @@ async function loadMember() {
   const status = $("memberStatus");
   status.textContent = "Loading your account…";
   try {
-    const profile = await api(isCart || config.mode === "demo" ? "me" : "memberProfile");
+    const profile = await api(config.mode === "demo" ? "me" : isCart ? "cartProfile" : "memberProfile");
     if (request !== memberLoad) return;
     member = profile.staff || profile.signupRequired ? null : profile;
     $("logout").hidden = false;
@@ -204,7 +204,7 @@ if (isCart) {
       const order = await mutate("checkout", { address, lines: MFBBasket.read() });
       MFBBasket.write([]);
       const result = order.data || order;
-      status.textContent = "Order " + order.id.slice(0, 8) + " confirmed.";
+      status.textContent = "Order " + order.id + " confirmed. Estimated Coins deducted; actual packed quantities will determine your final bill.";
       $("confirmationDetails").textContent = status.textContent
         + (result.deliveryDate ? " Delivery " + result.deliveryDate + "." : "")
         + (result.coinsAfter < 0

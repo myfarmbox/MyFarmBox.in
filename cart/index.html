@@ -13,7 +13,7 @@
   <script src="../staging/order-to-bill/api.js?v=session1" defer></script>
   <script src="../assets/basket.js" defer></script>
   <script src="../assets/mobile-login.js" defer></script>
-  <script src="../assets/member.js?v=session1" defer></script>
+  <script src="../assets/member.js?v=orders1" defer></script>
 </head>
 <body data-page="cart">
   <header class="header">
@@ -22,7 +22,7 @@
   </header>
   <main class="member-page">
     <h1>Your cart</h1>
-    <p id="stage" class="stage">Demo · Sample data only</p>
+    <p id="stage" class="stage" hidden></p>
     <section class="panel" aria-label="Sign in">
       <div id="googleLogin"></div>
       <details id="mobileLogin" hidden>
@@ -55,7 +55,8 @@
         <label for="address">Delivery address</label>
         <textarea id="address" rows="3" maxlength="1500" autocomplete="street-address"></textarea>
         <p id="wallet" aria-live="polite"></p>
-        <button id="quickBuy" class="button" type="button" disabled>Quick Buy with MFB Coins</button>
+        <p class="history-note">Your estimated total is deducted at checkout. We refund skipped items and adjust Coins for actual packed quantities when billing is finalised.</p>
+        <button id="quickBuy" class="button" type="button" disabled>Confirm order with MFB Coins</button>
         <p id="checkoutStatus" role="status"></p>
     </section>
   </main>

@@ -47,7 +47,7 @@ window.MFBHistory = (() => {
       target.replaceChildren();
       if (source === "members_sheet") {
         renderMonthly(target, orders);
-        if (orders.some(order => !order.paymentVerified))
+        if (orders.some(order => !order.liveOrder && !order.paymentVerified))
           target.append(MFB.el("p", "Pending amounts await bank matching. Your Coins balance is shown separately above.", "history-note"));
       }
       if (!ordered.length) target.append(MFB.el("p", "No matched orders to show yet."));
@@ -61,7 +61,7 @@ window.MFBHistory = (() => {
             (order.deliveryDate ? " · Delivery " + order.deliveryDate : "")));
         } else {
           const state = order.paymentState || (order.paymentVerified ? "Paid" : "Verification pending");
-          const paid = state === "Paid" || state === "No amount due";
+          const paid = state === "Paid" || state === "No amount due" || order.coinsSettled;
           card.append(MFB.el("span", state, "payment-badge " + (paid ? "payment-paid" : "payment-pending")));
           const figures = MFB.el("dl", undefined, "order-figures");
           const values = [
@@ -71,6 +71,7 @@ window.MFBHistory = (() => {
             ["Verified paid", amount(order.verifiedPaid)],
             ["Pending verification", order.billUnderReview ? "Under review" : amount(order.pendingVerification)],
           ];
+          if (order.liveOrder) values.splice(3, 2);
           if (order.coinsUsed != null) values.push(["Coins used", MFB.money(order.coinsUsed) + " Coins"]);
           if (order.coinsSnapshot != null) values.push(["Historical Coins balance", MFB.money(order.coinsSnapshot) + " Coins"]);
           for (const [label, value] of values) {
@@ -88,7 +89,7 @@ window.MFBHistory = (() => {
               order.state.toLowerCase() !== order.paymentStatus.toLowerCase())
             card.append(MFB.el("p", "Order status: " + order.state));
         }
-        for (const line of order.lines || []) card.append(MFB.el("div", line.name + " · " + line.label + " × " + line.quantity));
+        for (const line of order.lines || []) card.append(MFB.el("div", line.name + " · Ordered " + line.quantity + " " + line.label + (line.actual == null ? "" : line.actual === 0 ? " · Skipped" : " · Packed " + line.actual + " " + line.label)));
         target.append(card);
       }
       if (ordered.length > visible) {
