@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#438d35">
   <title>My Account | MyFarmBox India</title>
   <link rel="stylesheet" href="../styles.css">
-  <link rel="stylesheet" href="../assets/member.css?v=onsite1">
+  <link rel="stylesheet" href="../assets/member.css?v=minimal2">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="../staging/order-to-bill/config.js" defer></script>
   <script src="../assets/member-config.js?v=whatsapp1" defer></script>
@@ -17,7 +17,7 @@
   <script src="../assets/address-editor.js?v=profile1" defer></script>
   <script src="../assets/member-history.js?v=payments2" defer></script>
   <script src="../assets/vendor/qrcode.min.js?v=1" defer></script>
-  <script src="../assets/member-topup.js?v=whatsapp1" defer></script>
+  <script src="../assets/member-topup.js?v=minimal2" defer></script>
   <script src="../assets/member.js?v=onsite1" defer></script>
 </head>
 <body data-page="account">
@@ -127,6 +127,7 @@
       <section id="topupPayment" hidden>
         <p class="topup-total"><strong id="topupPaymentAmount"></strong><span> MFB Coins</span></p>
         <p id="topupRequestId" class="history-note"></p>
+        <div id="topupPaymentDetails">
         <a id="topupUpiLink" class="button">Open UPI app</a>
         <p class="history-note">Or scan this QR with your UPI app.</p>
         <div id="topupQr" aria-label="UPI payment QR"></div>
@@ -137,10 +138,11 @@
           <input id="topupPaymentReference" maxlength="40" pattern="[A-Za-z0-9-]{6,40}" autocomplete="off">
           <button id="notifyTopup" class="button">I have paid</button>
         </form>
-        <a id="topupWhatsApp" class="button" target="_blank" rel="noopener noreferrer" hidden>Send payment details on WhatsApp</a>
-        <button id="checkTopup" type="button">Check payment status</button>
+        </div>
+        <a id="topupWhatsApp" class="button" target="_blank" rel="noopener noreferrer" hidden>Send on WhatsApp</a>
+        <button id="checkTopup" type="button">Check status</button>
         <button id="changeTopup" type="button">Choose another amount</button>
-        <p class="history-note">Coins are added after MyFarmBox verifies receipt of your payment.</p>
+        <p id="topupVerificationNote" class="history-note">Coins are added after MyFarmBox verifies receipt of your payment.</p>
       </section>
       <p id="topupStatus" role="status" aria-live="polite"></p>
     </dialog>

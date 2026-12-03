@@ -90,3 +90,10 @@ body[data-page="account"] { background: #f6f3e4; }
   .profile-summary > div + div { padding-left: 0; border-left: 0; }
   .profile-summary > div:last-child { padding-left: 18px; border-left: 1px solid #ffffff40; }
 }
+
+/* Keep the submitted payment screen focused on its next action. */
+#topupWhatsApp { display: block; width: fit-content; margin-top: 20px; }
+#topupWhatsApp[hidden] { display: none; }
+#checkTopup { display: block; margin-top: 12px; padding: 6px 0; border: 0; background: transparent; color: var(--green, #2f7d2d); text-decoration: underline; font-size: .9rem; }
+#checkTopup[hidden] { display: none; }
+#topupStatus:empty { display: none; }

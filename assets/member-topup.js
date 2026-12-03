@@ -10,6 +10,7 @@ window.createProfileTopup = (getMember, refreshAccount) => {
   function current(id, request) { return getMember()?.id === id && version === request; }
   function clear() {
     payment = null; version++;
+    $("coinsLoadTitle").textContent = "Load MFB Coins";
     $("topupPayment").hidden = true; $("topupAmountForm").hidden = false;
     $("topupNotifyForm").hidden = false; $("topupPaymentReference").value = "";
     $("topupQr").replaceChildren(); $("topupUpiLink").removeAttribute("href");
@@ -48,6 +49,12 @@ window.createProfileTopup = (getMember, refreshAccount) => {
     $("topupUpiId").textContent = next.upiId;
     $("topupPaymentReference").value = next.paymentReference || "";
     const notified = ["Awaiting verification", "Verify payment", "Verified"].includes(next.status);
+    $("coinsLoadTitle").textContent = next.status === "Verified" ? "Coins added" : notified ? "Payment submitted" : "Load MFB Coins";
+    $("topupPaymentDetails").hidden = notified;
+    $("topupRequestId").hidden = notified;
+    $("changeTopup").hidden = notified;
+    $("topupVerificationNote").hidden = notified;
+    $("checkTopup").hidden = next.status === "Verified";
     $("topupQr").replaceChildren();
     $("topupQr").hidden = notified;
     $("saveTopupQr").hidden = notified;
@@ -58,7 +65,7 @@ window.createProfileTopup = (getMember, refreshAccount) => {
     $("topupNotifyForm").hidden = notified;
     $("topupUpiLink").hidden = notified;
     status.textContent = next.status === "Verified" ? "Payment verified. Your Coins have been added."
-      : notified ? "Payment submitted. We’ll add your Coins after verification." : "";
+      : notified ? "We’ll add your Coins once your payment is verified." : "";
     updateWhatsApp();
   }
   if (whatsappLink) whatsappLink.onclick = event => {
