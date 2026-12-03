@@ -59,6 +59,14 @@ body[data-page="account"] { background: #f6f3e4; }
 .monthly-billing-year { color: #52644e; font-size: .85rem; margin-right: 16px; }
 .monthly-billing-item { white-space: nowrap; padding-inline: 12px; border-left: 1px solid var(--line); font-size: .9rem; }
 .monthly-billing-item strong { color: #205c35; }
+.order.order-tone-a, .order.order-tone-b { border: 1px solid #dce5d6; border-radius: 12px; padding: 18px; margin-block: 14px; }
+.order.order-tone-a { background: #f1f7ed; }
+.order.order-tone-b { background: #fff8e9; }
+.payment-badge { display: inline-block; margin-top: 12px; padding: 4px 10px; border-radius: 99px; font-size: .8rem; font-weight: 700; }
+.payment-paid { background: #d7edce; color: #20532b; }
+.payment-pending { background: #f5e6bd; color: #644c17; }
+.profile-wallet-actions { margin-top: 18px; }
+.profile-wallet-actions .button { background: white; color: #205c35; }
 @media (max-width: 520px) {
   .profile-summary { grid-template-columns: 1fr 1fr; gap: 20px; }
   .profile-summary .summary-coins { grid-column: 1 / -1; }

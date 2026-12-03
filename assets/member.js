@@ -3,6 +3,7 @@ const $ = id => document.getElementById(id);
 const { api, mutate, auth, money, el } = MFB;
 const isCart = document.body.dataset.page === "cart";
 const coins = value => money(value) + " MFB Coins";
+const signedCoins = value => (value > 0 ? "+" : value < 0 ? "−" : "") + money(Math.abs(value));
 let member = null;
 let variants = new Map();
 let catalogueReady = false;
@@ -31,10 +32,10 @@ function renderProfile() {
       ? String(member.bagsWithMember) : "—";
   if ($("wasteCollection")) $("wasteCollection").textContent =
     ["Yes", "No"].includes(member.wasteCollection) ? member.wasteCollection : "—";
-  $("wallet").textContent = member.openingReady ? money(member.coins) : "Balance pending";
+  $("wallet").textContent = member.openingReady ? signedCoins(member.coins) : "Balance pending";
   $("walletHint").textContent = !member.openingReady ? "Opening balance awaits reconciliation."
-    : member.coins < 0 ? `Load at least ${coins(-member.coins)} before your next order.`
-    : "";
+    : member.coins < 0 ? `Please load at least ${coins(-member.coins)} to clear your negative balance.`
+    : member.coins === 0 ? "Please load Coins before your next order." : "";
   $("walletHint").hidden = !$("walletHint").textContent;
 
   const activity = member.walletActivity;

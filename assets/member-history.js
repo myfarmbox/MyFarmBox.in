@@ -47,11 +47,12 @@ window.MFBHistory = (() => {
       target.replaceChildren();
       if (source === "members_sheet") {
         renderMonthly(target, orders);
-        target.append(MFB.el("p", "Payment records await bank verification.", "history-note"));
+        if (orders.some(order => !order.paymentVerified))
+          target.append(MFB.el("p", "Pending amounts await bank matching. Your Coins balance is shown separately above.", "history-note"));
       }
       if (!ordered.length) target.append(MFB.el("p", "No matched orders to show yet."));
-      for (const order of ordered.slice(0, visible)) {
-        const card = MFB.el("article", undefined, "order");
+      for (const [index, order] of ordered.slice(0, visible).entries()) {
+        const card = MFB.el("article", undefined, "order " + (index % 2 ? "order-tone-b" : "order-tone-a"));
         const heading = MFB.el("div", undefined, "order-heading");
         heading.append(MFB.el("strong", "Order " + order.id), MFB.el("span", date(order.at)));
         card.append(heading);
@@ -59,11 +60,16 @@ window.MFBHistory = (() => {
           card.append(MFB.el("p", MFB.money(order.total) + " MFB Coins · " + order.state +
             (order.deliveryDate ? " · Delivery " + order.deliveryDate : "")));
         } else {
+          const state = order.paymentState || (order.paymentVerified ? "Paid" : "Verification pending");
+          const paid = state === "Paid" || state === "No amount due";
+          card.append(MFB.el("span", state, "payment-badge " + (paid ? "payment-paid" : "payment-pending")));
           const figures = MFB.el("dl", undefined, "order-figures");
           const values = [
             ["Order value", amount(order.total)],
             ["Bill value", order.billUnderReview ? "Under review" : amount(order.billValue)],
             ["Difference", amount(order.difference)],
+            ["Verified paid", amount(order.verifiedPaid)],
+            ["Pending verification", order.billUnderReview ? "Under review" : amount(order.pendingVerification)],
           ];
           if (order.coinsUsed != null) values.push(["Coins used", MFB.money(order.coinsUsed) + " Coins"]);
           if (order.coinsSnapshot != null) values.push(["Historical Coins balance", MFB.money(order.coinsSnapshot) + " Coins"]);
@@ -74,8 +80,12 @@ window.MFBHistory = (() => {
           }
           card.append(figures);
           if (order.billId) card.append(MFB.el("p", "Bill " + order.billId + " · " + date(order.billDate)));
-          card.append(MFB.el("p", "Payment (recorded): " + order.paymentStatus));
-          if (order.state && order.state !== "Not recorded" && order.state.toLowerCase() !== order.paymentStatus.toLowerCase())
+          if (order.paymentVerified) card.append(MFB.el("p", "Bank verified" +
+            (order.paymentVerifiedAt ? " on " + date(order.paymentVerifiedAt) : ""), "history-note"));
+          else if (/^paid$/i.test(order.paymentStatus))
+            card.append(MFB.el("p", "Recorded as paid; bank matching is pending.", "history-note"));
+          if (order.state && order.state !== "Not recorded" && !/^(paid|unpaid|pending)$/i.test(order.state) &&
+              order.state.toLowerCase() !== order.paymentStatus.toLowerCase())
             card.append(MFB.el("p", "Order status: " + order.state));
         }
         for (const line of order.lines || []) card.append(MFB.el("div", line.name + " · " + line.label + " × " + line.quantity));

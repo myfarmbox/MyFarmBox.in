@@ -6,17 +6,17 @@
   <meta name="theme-color" content="#438d35">
   <title>My Account | MyFarmBox India</title>
   <link rel="stylesheet" href="../styles.css">
-  <link rel="stylesheet" href="../assets/member.css?v=monthly1">
+  <link rel="stylesheet" href="../assets/member.css?v=payments2">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="../staging/order-to-bill/config.js" defer></script>
-  <script src="../assets/member-config.js" defer></script>
+  <script src="../assets/member-config.js?v=payments2" defer></script>
   <script src="../staging/order-to-bill/api.js?v=session1" defer></script>
   <script src="../assets/basket.js" defer></script>
   <script src="../assets/mobile-login.js" defer></script>
   <script src="../assets/maps-config.js" defer></script>
   <script src="../assets/address-editor.js?v=profile1" defer></script>
-  <script src="../assets/member-history.js?v=monthly1" defer></script>
-  <script src="../assets/member.js?v=summary2" defer></script>
+  <script src="../assets/member-history.js?v=payments2" defer></script>
+  <script src="../assets/member.js?v=payments2" defer></script>
 </head>
 <body data-page="account">
   <header class="header">
@@ -64,15 +64,14 @@
           <div><p>Waste collection</p><strong id="wasteCollection" class="summary-value">—</strong></div>
         </div>
         <p id="walletHint" hidden></p>
+        <div id="walletTopUp" class="profile-wallet-actions" hidden>
+          <a id="walletTopUpLink" class="button" target="_blank" rel="noopener noreferrer">Load Coins</a>
+        </div>
       </section>
       <div id="walletStats" class="wallet-stats" hidden>
         <section class="panel"><h2>Last loaded</h2><strong id="lastLoaded"></strong><p id="lastLoadedDate"></p></section>
         <section class="panel"><h2>This month</h2><strong id="loadedThisMonth"></strong><p>MFB Coins loaded</p></section>
       </div>
-      <section id="walletTopUp" class="panel" hidden>
-        <h2>Load MFB Coins</h2>
-        <a id="walletTopUpLink" class="button">Open Coins Load</a>
-      </section>
       <section id="walletActivity" class="panel" hidden>
         <h2>Recent activity</h2><div id="walletEntries"></div>
       </section>
