@@ -49,14 +49,14 @@ window.createProfileTopup = (getMember, refreshAccount) => {
     $("topupUpiLink").href = next.upiLink;
     $("topupUpiId").textContent = next.upiId;
     $("topupPaymentReference").value = next.paymentReference || "";
-    const notified = ["Awaiting verification", "Verify payment", "Verified"].includes(next.status);
-    $("coinsLoadTitle").textContent = next.status === "Verified" ? "Coins added" : notified ? "Payment submitted" : "Load MFB Coins";
+    const notified = ["Awaiting verification", "Verify payment", "Approval processing", "Approved", "Verified"].includes(next.status);
+    $("coinsLoadTitle").textContent = (next.credited || next.status === "Verified") ? "Coins added" : notified ? "Payment submitted" : "Load MFB Coins";
     $("topupPaymentDetails").hidden = notified;
     $("topupRequestId").hidden = notified;
     $("changeTopup").hidden = notified;
     $("newTopup").hidden = !notified;
     $("topupVerificationNote").hidden = notified;
-    $("checkTopup").hidden = next.status === "Verified";
+    $("checkTopup").hidden = next.credited || next.status === "Verified";
     $("topupQr").replaceChildren();
     $("topupQr").hidden = notified;
     $("saveTopupQr").hidden = notified;
@@ -66,7 +66,7 @@ window.createProfileTopup = (getMember, refreshAccount) => {
     }
     $("topupNotifyForm").hidden = notified;
     $("topupUpiLink").hidden = notified;
-    status.textContent = next.status === "Verified" ? "Payment verified. Your Coins have been added."
+    status.textContent = next.credited || next.status === "Verified" ? "Your Coins have been added."
       : notified ? "We’ll add your Coins once your payment is verified." : "";
     updateWhatsApp();
   }
@@ -81,7 +81,7 @@ window.createProfileTopup = (getMember, refreshAccount) => {
     const member = getMember();
     if (!member?.topupEnabled) return;
     if (working) return;
-    if (memberId !== member.id || payment?.status === "Verified") { clear(); memberId = member.id; }
+    if (memberId !== member.id || (payment?.credited || payment?.status === "Verified")) { clear(); memberId = member.id; }
     if (!dialog.open) dialog.showModal();
   };
   $("closeCoinsLoad").onclick = () => dialog.close();
@@ -122,7 +122,7 @@ window.createProfileTopup = (getMember, refreshAccount) => {
       const result = await MFB.api("profileTopupStatus", { topupId: payment.id });
       if (!current(id, request)) return;
       renderPayment(result);
-      if (result.status === "Verified") await refreshAccount();
+      if (result.credited || result.status === "Verified") await refreshAccount();
     } catch (error) { if (current(id, request)) status.textContent = error.message; }
     finally { if (current(id, request)) busy(false); }
   };
