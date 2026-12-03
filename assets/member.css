@@ -45,3 +45,17 @@ body[data-page="account"] { background: #f6f3e4; }
 .order-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-block: 18px; }
 .order-figures dd { margin: 4px 0 0; font-weight: 700; overflow-wrap: anywhere; }
 .order-figures > div { min-width: 0; }
+.profile-summary { display: grid; grid-template-columns: 1.5fr 1fr 1.2fr; align-items: center; gap: 24px; }
+.profile-summary > div { min-width: 0; }
+.profile-summary > div + div { border-left: 1px solid #ffffff40; padding-left: 24px; }
+#profileDashboard .profile-summary .summary-value { font-size: clamp(1.5rem, 4vw, 2rem); }
+.profile-summary p { color: #ffffffda; font-size: .9rem; }
+.profile-wallet #walletHint { margin-top: 12px; }
+#signInPanel.is-signed-in { display: flex; justify-content: flex-end; background: none; border: 0; padding: 0; margin-block: 0 12px; }
+#signInPanel.is-signed-in #mobileLogin { display: none; }
+@media (max-width: 520px) {
+  .profile-summary { grid-template-columns: 1fr 1fr; gap: 20px; }
+  .profile-summary .summary-coins { grid-column: 1 / -1; }
+  .profile-summary > div + div { padding-left: 0; border-left: 0; }
+  .profile-summary > div:last-child { padding-left: 18px; border-left: 1px solid #ffffff40; }
+}

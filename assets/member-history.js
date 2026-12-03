@@ -9,8 +9,7 @@ window.MFBHistory = (() => {
     function draw() {
       target.replaceChildren();
       if (source === "members_sheet") {
-        target.append(MFB.el("p", "Difference = bill − order. Check Coins activity for any debit or refund.", "history-note"));
-        target.append(MFB.el("p", "Payment statuses are imported records; bank verification is pending.", "history-note"));
+        target.append(MFB.el("p", "Payment records await bank verification.", "history-note"));
       }
       if (!ordered.length) target.append(MFB.el("p", "No matched orders to show yet."));
       for (const order of ordered.slice(0, visible)) {
@@ -27,9 +26,9 @@ window.MFBHistory = (() => {
             ["Order value", amount(order.total)],
             ["Bill value", order.billUnderReview ? "Under review" : amount(order.billValue)],
             ["Difference", amount(order.difference)],
-            ["Coins used", order.coinsUsed === null ? "Not recorded" : MFB.money(order.coinsUsed) + " Coins"],
-            ["Historical Coins balance", order.coinsSnapshot === null ? "Not recorded" : MFB.money(order.coinsSnapshot) + " Coins"],
           ];
+          if (order.coinsUsed != null) values.push(["Coins used", MFB.money(order.coinsUsed) + " Coins"]);
+          if (order.coinsSnapshot != null) values.push(["Historical Coins balance", MFB.money(order.coinsSnapshot) + " Coins"]);
           for (const [label, value] of values) {
             const pair = MFB.el("div");
             pair.append(MFB.el("dt", label), MFB.el("dd", value));
@@ -38,7 +37,8 @@ window.MFBHistory = (() => {
           card.append(figures);
           if (order.billId) card.append(MFB.el("p", "Bill " + order.billId + " · " + date(order.billDate)));
           card.append(MFB.el("p", "Payment (recorded): " + order.paymentStatus));
-          if (order.state && order.state !== "Not recorded") card.append(MFB.el("p", "Order status: " + order.state));
+          if (order.state && order.state !== "Not recorded" && order.state.toLowerCase() !== order.paymentStatus.toLowerCase())
+            card.append(MFB.el("p", "Order status: " + order.state));
         }
         for (const line of order.lines || []) card.append(MFB.el("div", line.name + " · " + line.label + " × " + line.quantity));
         target.append(card);

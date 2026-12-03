@@ -15,6 +15,9 @@ function renderProfile() {
   const dashboard = $("profileDashboard");
   if (!dashboard) return;
   dashboard.hidden = !member;
+  $("signInPanel")?.classList.toggle("is-signed-in", Boolean(member));
+  $("googleLogin").hidden = Boolean(member);
+  $("memberStatus").hidden = Boolean(member);
   if (!member) return;
 
   const hour = Number(new Intl.DateTimeFormat("en-GB", {
@@ -25,17 +28,18 @@ function renderProfile() {
   $("profileCode").textContent = member.memberCode || member.id;
   if ($("bagsWithMember")) $("bagsWithMember").textContent =
     Number.isInteger(member.bagsWithMember) && member.bagsWithMember >= 0
-      ? String(member.bagsWithMember) : "Not recorded";
+      ? String(member.bagsWithMember) : "—";
   if ($("wasteCollection")) $("wasteCollection").textContent =
-    ["Yes", "No"].includes(member.wasteCollection) ? member.wasteCollection : "Not recorded";
+    ["Yes", "No"].includes(member.wasteCollection) ? member.wasteCollection : "—";
   $("wallet").textContent = member.openingReady ? money(member.coins) : "Balance pending";
   $("walletHint").textContent = !member.openingReady ? "Opening balance awaits reconciliation."
     : member.coins < 0 ? `Load at least ${coins(-member.coins)} before your next order.`
-    : "Available balance";
+    : "";
+  $("walletHint").hidden = !$("walletHint").textContent;
 
   const activity = member.walletActivity;
-  $("walletStats").hidden = !activity;
-  $("walletActivity").hidden = !activity;
+  $("walletStats").hidden = !activity || (!activity.lastLoaded && !activity.loadedThisMonth);
+  $("walletActivity").hidden = !activity?.recent?.length;
   if (activity) {
     $("lastLoaded").textContent = activity.lastLoaded ? coins(activity.lastLoaded.change) : "No top-ups yet";
     $("lastLoadedDate").textContent = activity.lastLoaded ? walletDate.format(new Date(activity.lastLoaded.at)) : "";
