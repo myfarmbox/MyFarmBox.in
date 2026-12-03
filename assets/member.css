@@ -53,6 +53,12 @@ body[data-page="account"] { background: #f6f3e4; }
 .profile-wallet #walletHint { margin-top: 12px; }
 #signInPanel.is-signed-in { display: flex; justify-content: flex-end; background: none; border: 0; padding: 0; margin-block: 0 12px; }
 #signInPanel.is-signed-in #mobileLogin { display: none; }
+.monthly-billing { margin-block: 16px 20px; }
+.monthly-billing h3 { margin: 0 0 10px; font-size: 1rem; }
+.monthly-billing-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 0; margin-block: 10px; }
+.monthly-billing-year { color: #52644e; font-size: .85rem; margin-right: 16px; }
+.monthly-billing-item { white-space: nowrap; padding-inline: 12px; border-left: 1px solid var(--line); font-size: .9rem; }
+.monthly-billing-item strong { color: #205c35; }
 @media (max-width: 520px) {
   .profile-summary { grid-template-columns: 1fr 1fr; gap: 20px; }
   .profile-summary .summary-coins { grid-column: 1 / -1; }

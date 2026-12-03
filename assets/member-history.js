@@ -3,12 +3,50 @@ window.MFBHistory = (() => {
   const dateFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
   const amount = value => typeof value === "number" && Number.isFinite(value) ? "₹" + MFB.money(value) : "—";
   const date = value => value && Number.isFinite(Date.parse(value)) ? dateFormat.format(new Date(value)) : "Date not recorded";
+  const monthFormat = new Intl.DateTimeFormat("en-GB", { year: "numeric", month: "2-digit", timeZone: "Asia/Kolkata" });
+  const monthlyNumber = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function monthlyTotals(orders) {
+    const months = new Map();
+    for (const order of orders) {
+      if (order.billUnderReview || !Number.isSafeInteger(order.billValue)) continue;
+      const at = order.billDate || order.at;
+      if (!at || !Number.isFinite(Date.parse(at))) continue;
+      const parts = monthFormat.formatToParts(new Date(at));
+      const year = parts.find(part => part.type === "year").value;
+      const month = parts.find(part => part.type === "month").value;
+      const key = year + "-" + month;
+      months.set(key, (months.get(key) || 0) + order.billValue);
+    }
+    return [...months].sort(([a], [b]) => a.localeCompare(b));
+  }
+  function renderMonthly(target, orders) {
+    const totals = monthlyTotals(orders);
+    if (!totals.length) return;
+    const section = MFB.el("section", undefined, "monthly-billing");
+    section.append(MFB.el("h3", "Coins billed monthly"));
+    const years = [...new Set(totals.map(([key]) => key.slice(0, 4)))].reverse();
+    for (const year of years) {
+      const row = MFB.el("div", undefined, "monthly-billing-row");
+      row.append(MFB.el("span", year, "monthly-billing-year"));
+      for (const [key, cents] of totals.filter(([key]) => key.startsWith(year))) {
+        const month = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "Asia/Kolkata" })
+          .format(new Date(key + "-01T00:00:00Z"));
+        const item = MFB.el("span", undefined, "monthly-billing-item");
+        item.append(MFB.el("span", month + ": "), MFB.el("strong", monthlyNumber.format(cents / 100)));
+        row.append(item);
+      }
+      section.append(row);
+    }
+    section.append(MFB.el("p", "Recorded bills only. Uses bill date where available; otherwise order date.", "history-note"));
+    target.append(section);
+  }
   function render(target, orders, source) {
     let visible = 20;
     const ordered = source === "members_sheet" ? orders : [...orders].reverse();
     function draw() {
       target.replaceChildren();
       if (source === "members_sheet") {
+        renderMonthly(target, orders);
         target.append(MFB.el("p", "Payment records await bank verification.", "history-note"));
       }
       if (!ordered.length) target.append(MFB.el("p", "No matched orders to show yet."));
@@ -52,5 +90,5 @@ window.MFBHistory = (() => {
     }
     draw();
   }
-  return { render, amount, date };
+  return { render, amount, date, monthlyTotals };
 })();
