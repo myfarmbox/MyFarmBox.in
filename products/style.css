@@ -62,3 +62,9 @@ button,input{font-family:'DM Sans',sans-serif}h1,h2,h3{font-family:Manrope,sans-
 .card .options{height:68px;min-height:0;margin:0;overflow-y:auto;align-content:flex-start}.card .price-row{height:48px;min-height:0;margin:0;gap:4px;justify-content:flex-start}.card .price{line-height:18px}.card .in-cart{line-height:14px;font-size:.6rem;padding:3px 5px;min-height:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card .buy{margin:0;height:44px;display:block}.card .buy .add{height:44px;min-height:44px!important;width:100%;margin:0}
 @media(max-width:600px){.card .content{grid-template-rows:10px 36px 16px 68px 46px 42px;gap:4px;padding:10px;height:258px;min-height:258px}.card h3{line-height:18px;font-size:.83rem}.card .collection{line-height:10px}.card .tanglish{line-height:16px}.card .price-row{height:46px}.card .buy,.card .buy .add{height:42px;min-height:42px!important}}
+
+/* Clean rupee comparison and restrained add-to-cart feedback. */
+.card .price{display:block;font-size:.85rem;line-height:18px}.card .price .rupee-value{display:block;color:#7d8973;font:400 .68rem/15px 'DM Sans',sans-serif;margin-top:1px}
+.card .price-row{height:62px}.card .content{grid-template-rows:12px 40px 18px 68px 62px 44px;height:293px;min-height:293px}
+.mobile-cart{transform-origin:bottom right}
+@media(max-width:600px){.card .price{font-size:.76rem}.card .price .rupee-value{font-size:.65rem;line-height:14px}.card .price-row{height:60px}.card .content{grid-template-rows:10px 36px 16px 68px 60px 42px;height:272px;min-height:272px}}
