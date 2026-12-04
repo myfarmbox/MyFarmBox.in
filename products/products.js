@@ -2,8 +2,12 @@
 (() => {
  const API_URL='https://script.google.com/macros/s/AKfycbx-a1zFVlIO916j_8X17Nkd_Km_FrtZE3J92N0rg4pU-skghBXSrfyyRpK3U4efrCNT/exec?action=getProducts';
  const CACHE_KEY='mfb_in_products_cache_v1';
+ function resolveImage(value,pageUrl){
+  const path=String(value||'').trim();if(!path)return '';
+  try{const url=new URL(path,path.startsWith('../')||path.startsWith('./')?pageUrl:new URL('../',pageUrl));return ['https:','http:'].includes(url.protocol)?url.href:'';}catch{return '';}
+ }
  function harvestType(p){const t=String(p.harvestType||p.Harvest_Type||'').trim().toLowerCase();return /^essentials?$/.test(t)?'Essential':t==='seasonal'?'Seasonal':'';}
- function bounds(v){const min=Math.max(1,Math.ceil(Number(v.minQty)||1)),max=Math.min(99,Math.floor(Number(v.maxQty)||99));return {min,max};}
+ function bounds(v){const min=Math.max(1,Math.ceil(Number(v.minQty??v.minQuantity)||1)),max=Math.min(99,Math.floor(Number(v.maxQty??v.maxQuantity)||99));return {min,max};}
  function addition(existing,requested,v){const {min,max}=bounds(v);if(!Number.isInteger(requested)||requested<1||existing+requested>max||existing+requested<min)throw Error(`Choose whole packs. Total in cart must be ${min}–${max}.`);return existing+requested;}
  function variantLabel(v){return [v.option1Value||(v.netQty?`${v.netQty} ${v.uom||''}`:v.variantId),v.option2Value].filter(Boolean).join(' · ');}
  function cartQuantityLabel(v,count){
@@ -14,7 +18,7 @@
   if(unit.toLowerCase()==='ml'&&total>=1000){total/=1000;unit='L';}
   return `In cart: ${count} ${count===1?'pack':'packs'} · ${new Intl.NumberFormat('en-IN',{maximumFractionDigits:3}).format(total)} ${unit}`;
  }
- if(typeof module!=='undefined')module.exports={harvestType,bounds,addition,variantLabel,cartQuantityLabel};
+ if(typeof module!=='undefined')module.exports={harvestType,bounds,addition,variantLabel,cartQuantityLabel,resolveImage};
  if(typeof document==='undefined')return;
  const $=id=>document.getElementById(id),grid=$('grid'),template=$('card-template');let products=[],category='All',type='All',search='',updates=[],timer;
  const number=n=>new Intl.NumberFormat('en-IN',{maximumFractionDigits:2}).format(n);
@@ -31,14 +35,13 @@
  function render(){
   grid.replaceChildren();updates=[];const shown=filtered();$('categoryTitle').textContent=category==='All'?'All produce':category;$('visibleCount').textContent=shown.length+' items';$('productCount').textContent=products.length+' products available';$('status').textContent=shown.length?'':'No products match. Try another category or search.';
   for(const p of shown){const node=template.content.cloneNode(true),variants=p.variants.filter(v=>v.available&&typeof v.variantId==='string'&&Number.isFinite(Number(v.price))&&bounds(v).max>=bounds(v).min);let selected=variants[0];
-   const image=node.querySelector('img'),imageBox=node.querySelector('.image'),options=node.querySelector('.options'),input=node.querySelector('.quantity'),add=node.querySelector('.add'),minus=node.querySelector('.minus'),plus=node.querySelector('.plus'),inCart=node.querySelector('.in-cart'),price=node.querySelector('.price');
+   const image=node.querySelector('img'),imageBox=node.querySelector('.image'),options=node.querySelector('.options'),add=node.querySelector('.add'),inCart=node.querySelector('.in-cart'),price=node.querySelector('.price');
    node.querySelector('h3').textContent=p.name;node.querySelector('.collection').textContent=p.collection||'Fresh harvest';node.querySelector('.tanglish').textContent=p.tanglish||'';image.alt=p.name;
-   function setImage(){const src=selected.imageUrl||p.imageUrl||'';imageBox.classList.toggle('no-image',!src);if(src)image.src=src;else image.removeAttribute('src');}image.onerror=()=>imageBox.classList.add('no-image');
-   function update(q){const count=q.get(selected.variantId)||0,{min,max}=bounds(selected),remaining=max-count;const other=variants.reduce((sum,v)=>sum+(v.variantId===selected.variantId?0:(q.get(v.variantId)||0)),0);inCart.textContent=count?cartQuantityLabel(selected,count):other?`Other sizes: ${other} ${other===1?'pack':'packs'} in cart`:'Not in cart';inCart.classList.toggle('is-empty',!count&&!other);price.textContent=number(Number(selected.price))+' MFB Coins';add.disabled=remaining<1;add.textContent=remaining<1?'Maximum added':'Add to Cart';input.max=String(Math.max(1,remaining));input.min=String(count?1:min);minus.disabled=Number(input.value)<=Number(input.min);plus.disabled=Number(input.value)>=remaining;}
-   function select(v){selected=v;input.value=String(bounds(v).min);for(const b of options.children){const active=b.dataset.variant===v.variantId;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));}setImage();update(quantities());}
+   function setImage(){const src=resolveImage(selected.imageUrl||p.imageUrl,document.baseURI||location.href);imageBox.classList.toggle('no-image',!src);if(src)image.src=src;else image.removeAttribute('src');}image.onerror=()=>imageBox.classList.add('no-image');image.onload=()=>imageBox.classList.toggle('no-image',false);
+   function update(q){const count=q.get(selected.variantId)||0,{min,max}=bounds(selected),remaining=max-count;const other=variants.reduce((sum,v)=>sum+(v.variantId===selected.variantId?0:(q.get(v.variantId)||0)),0);inCart.textContent=count?cartQuantityLabel(selected,count):other?`Other sizes: ${other} ${other===1?'pack':'packs'} in cart`:'Not in cart';inCart.classList.toggle('is-empty',!count&&!other);price.textContent=number(Number(selected.price))+' MFB Coins';add.disabled=remaining<1;add.textContent=remaining<1?'Maximum added':'Add to Cart';}
+   function select(v){selected=v;for(const b of options.children){const active=b.dataset.variant===v.variantId;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));}setImage();update(quantities());}
    for(const v of variants){const b=button(variantLabel(v),false,()=>select(v));b.dataset.variant=v.variantId;options.append(b);}select(selected);updates.push(update);
-   minus.onclick=()=>{input.value=String(Math.max(Number(input.min),Number(input.value)-1));update(quantities());};plus.onclick=()=>{input.value=String(Math.min(Number(input.max),Number(input.value)+1));update(quantities());};input.oninput=()=>update(quantities());
-   add.onclick=()=>{try{const basket=MFBBasket.read(),line=basket.find(l=>l.variant===selected.variantId),next=addition(line?.quantity||0,Number(input.value),selected);if(line)line.quantity=next;else basket.push({variant:selected.variantId,quantity:next});MFBBasket.write(basket);refresh();toast(p.name+' added · '+next+' packs in cart');}catch(e){toast(e.message);}};
+   add.onclick=()=>{try{const basket=MFBBasket.read(),line=basket.find(l=>l.variant===selected.variantId),next=addition(line?.quantity||0,line?1:bounds(selected).min,selected);if(line)line.quantity=next;else basket.push({variant:selected.variantId,quantity:next});MFBBasket.write(basket);refresh();toast(p.name+' added · '+next+' packs in cart');}catch(e){toast(e.message);}};
    grid.append(node);
   }refresh();
  }
