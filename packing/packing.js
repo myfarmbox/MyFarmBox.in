@@ -69,8 +69,20 @@
   });
   function extraTools(order){
     $('saveProgress').hidden=!editable();$('draftTools').hidden=!editable();$('refundTools').hidden=order.state!=='Delivered'||!order.bill;
-    const select=$('addVariant');select.replaceChildren();
-    for(const product of catalog)for(const variant of product.variants){const option=el('option',product.name+' · '+variant.label+' · '+amount(variant.price));option.value=variant.id;select.append(option);}
+    $('addItemSearch').value='';$('addVariant').value='';$('selectedAddItem').textContent='';$('addItemResults').replaceChildren();$('addDraftItem').disabled=true;$('addQuantity').value='1';$('addSearchHint').textContent='Type the first 3 characters of the product name.';
+    $('addItemSearch').oninput=()=>{
+      const query=$('addItemSearch').value.trim().toLocaleLowerCase();
+      $('addVariant').value='';$('selectedAddItem').textContent='';$('addDraftItem').disabled=true;$('addItemResults').replaceChildren();
+      if(query.length<3){$('addSearchHint').textContent='Type at least 3 characters to search.';return;}
+      const matches=catalog.filter(product=>String(product.name||'').trim().toLocaleLowerCase().startsWith(query));
+      let count=0;
+      for(const product of matches)for(const variant of product.variants){
+        count++;const button=el('button',product.name+' · '+variant.label+' · '+amount(variant.price),'add-item-result');button.type='button';
+        button.onclick=()=>{if(working||!editable())return;$('addVariant').value=variant.id;$('selectedAddItem').textContent='Selected: '+product.name+' · '+variant.label;$('addQuantity').min=String(variant.min||1);$('addQuantity').max=String(variant.max||99);$('addQuantity').value=String(variant.min||1);$('addDraftItem').disabled=false;};
+        $('addItemResults').append(button);
+      }
+      $('addSearchHint').textContent=count?count+' matching pack options. Select one below.':'No products start with “'+$('addItemSearch').value.trim()+'”.';
+    };
     $('refundItems').replaceChildren();const selections=[];
     for(const billed of order.state==='Delivered'?(order.bill?.lines||[]):[]){
       const line=order.lines.find(l=>l.lineId===billed.lineId),prior=(order.refunds||[]).flatMap(r=>r.items).filter(i=>i.lineId===billed.lineId).reduce((sum,i)=>sum+i.amount,0);
@@ -88,7 +100,7 @@
     $('confirmRefund').onclick=()=>save('refundOrderItems',{order:selected.id,items:selections.filter(i=>i.check.checked).map(i=>({lineId:i.lineId,percent:Number(i.range.value)}))});
   }
   $('saveProgress').onclick=()=>save('saveOrderProgress',{order:selected.id,lines:draft});
-  $('addDraftItem').onclick=()=>{if(!editable()||working)return;save('saveOrderProgress',{order:selected.id,lines:draft,additions:[{variant:$('addVariant').value,quantity:Number($('addQuantity').value)}]});};
+  $('addDraftItem').onclick=()=>{if(!editable()||working)return;if(!$('addVariant').value){$('addSearchHint').textContent='Search and select a product and pack first.';return;}save('saveOrderProgress',{order:selected.id,lines:draft,additions:[{variant:$('addVariant').value,quantity:Number($('addQuantity').value)}]});};
   $('savePacked').onclick=()=>save('packOrder',{order:selected.id,lines:draft});
   $('markDelivered').onclick=()=>save('markOrderDelivered',{order:selected.id});
   $('finalizeBill').onclick=()=>save('finalizeOrderBill',{order:selected.id});

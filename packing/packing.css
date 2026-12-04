@@ -20,3 +20,5 @@
 .order-card:not(.order-archive){height:190px;overflow:auto}.order-card.order-archive{height:auto}
 
 .desk-metrics{display:grid}.order-card.order-archive{display:flex;flex-direction:row;align-items:center;gap:10px;overflow-x:auto;white-space:nowrap;padding:10px}.order-archive h2,.order-archive p{margin:0;flex-shrink:0}.order-archive .order-open{margin:0 0 0 auto;width:auto;flex-shrink:0}.order-card.stage-opened:nth-child(even){background:#fff5db}.order-card.stage-packed:nth-child(even){background:#eaf3ff}
+
+.add-item-results{display:grid;gap:8px;max-height:260px;overflow-y:auto;margin:10px 0}.add-item-results .add-item-result{width:100%;min-height:44px;text-align:left;white-space:normal;padding:12px;background:#fffdf5;color:#315b3e;border:1px solid #dce4d4;border-radius:10px}#addItemSearch{width:100%;font-size:16px}#selectedAddItem:not(:empty){background:#e8efde;color:#315b3e;padding:10px;border-radius:9px;font-weight:600}
