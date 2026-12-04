@@ -79,6 +79,10 @@ window.MFBHistory = (() => {
         ["Pending verification", order.billUnderReview ? "Under review" : amount(order.pendingVerification)],
       ];
       if (order.liveOrder) values.splice(3, 2);
+      for(const refund of order.refunds||[]) {
+        const names=refund.items.map(item=>{const line=order.lines.find(l=>l.lineId===item.lineId);return (line?.name||'Item')+' · '+item.percent+'% total refund · +'+MFB.money(item.amount)+' Coins';}).join('; ');
+        body.append(MFB.el('p','Wallet refund '+new Date(refund.at).toLocaleDateString('en-IN')+': '+names,'history-note'));
+      }
       if (order.coinsUsed != null) values.push(["Coins used", MFB.money(order.coinsUsed) + " Coins"]);
       if (order.coinsSnapshot != null) values.push(["Historical Coins balance", MFB.money(order.coinsSnapshot) + " Coins"]);
       for (const [label, value] of values) {

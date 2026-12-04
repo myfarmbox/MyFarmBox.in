@@ -13,3 +13,10 @@
 
 .bill-qr-option { display:flex; align-items:center; gap:8px; font-size:.9rem; }
 .bill-qr-option input { width:auto; margin:0; }
+
+/* Order progress and wallet returns. */
+.desk-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}.order-card{min-height:180px;display:flex;flex-direction:column}.order-card .order-open{margin-top:auto}.order-card.stage-opened{background:#fff5db;border-color:#dbad50}.order-card.stage-packed{background:#eaf3ff;border-color:#7caddc}.order-card.order-archive{min-height:0;display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:12px}.order-archive h2{font-size:.85rem;margin:0}.order-archive p{margin:0;font-size:.72rem}.order-archive .order-open{grid-column:2;grid-row:1/4;padding:7px;font-size:.72rem}.refund-item{padding:16px 0;border-bottom:1px solid #dce4d4}.refund-item label{display:flex;align-items:center;gap:10px}.refund-item input[type=checkbox]{width:20px;height:20px}.refund-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.refund-controls input[type=range]{flex:1;min-width:90px;accent-color:#315b3e}.refund-controls output,.refund-controls p{flex-basis:100%}#refundTools,#draftTools{margin:20px 0;padding:16px;background:#f4f5eb;border-radius:14px}#draftTools select{width:100%}@media(max-width:600px){.desk-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.order-card:not(.order-archive){height:190px;overflow:auto}.order-card.order-archive{height:auto}
+
+.desk-metrics{display:grid}.order-card.order-archive{display:flex;flex-direction:row;align-items:center;gap:10px;overflow-x:auto;white-space:nowrap;padding:10px}.order-archive h2,.order-archive p{margin:0;flex-shrink:0}.order-archive .order-open{margin:0 0 0 auto;width:auto;flex-shrink:0}.order-card.stage-opened:nth-child(even){background:#fff5db}.order-card.stage-packed:nth-child(even){background:#eaf3ff}
