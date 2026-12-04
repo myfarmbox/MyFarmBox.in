@@ -14,6 +14,9 @@ h2 { font-size:12px; margin:0 0 8px; text-transform:uppercase; letter-spacing:.8
 p { margin:4px 0; overflow-wrap:anywhere; }
 .order-id { font-size:15px; font-weight:700; margin-top:8px; }
 .member-name { font-size:13px; font-weight:700; margin-bottom:8px; }
+.delivery-address { text-align:left; border-top:1px dashed #000; border-bottom:1px dashed #000; padding:8px 0; margin:8px 0; break-inside:avoid; }
+.delivery-address p { font-size:12px; line-height:1.45; white-space:pre-line; margin:3px 0; }
+.delivery-address .address-label { font-size:9px; font-weight:700; text-transform:uppercase; }
 .date { font-size:9px; margin-bottom:10px; }
 table { border-collapse:collapse; width:100%; table-layout:fixed; margin-top:10px; }
 th { font-size:9px; text-align:right; vertical-align:bottom; padding:4px 1px 6px; border-top:1px solid #000; border-bottom:1px solid #000; }
@@ -50,6 +53,7 @@ footer { border-top:1px dashed #000; padding-top:10px; margin-top:12px; font-siz
     const header=make('header');let logo=null;
     if(logoUrl){logo=make('img',undefined,'logo');logo.alt='MyFarmBox logo';logo.src=logoUrl;header.append(logo);}
     header.append(make('h1','MyFarmBox'),make('h2',bill?'Final bill':'Packing slip'),make('p',order.id,'order-id'),make('p',order.name,'member-name'));
+    if(bill){const delivery=make('section',undefined,'delivery-address');delivery.append(make('p','Delivery address','address-label'),make('p',String(order.address||'').trim()||'Address not recorded'));if(order.deliveryDate)delivery.append(make('p','Delivery '+order.deliveryDate));header.append(delivery);}
     if(order.bill?.at&&bill)header.append(make('p',new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}).format(new Date(order.bill.at)),'date'));
     doc.body.append(header);
     if(!bill){doc.body.append(make('p',order.address),make('p','Delivery '+order.deliveryDate));}
