@@ -205,7 +205,7 @@ if (isCart) {
       const result = order.data || order;
       status.textContent = "Order " + order.id + " confirmed.";
       $("confirmationDetails").textContent = order.id;
-      $("confirmationDelivery").textContent = result.deliveryDate ? walletDate.format(new Date(result.deliveryDate + "T12:00:00+05:30")) : "To be confirmed";
+      $("confirmationDelivery").textContent = result.deliveryDate ? (window.MFBDeliverySchedule?.formatDeliveryDate(result.deliveryDate) || walletDate.format(new Date(result.deliveryDate + "T12:00:00+05:30"))) : "To be confirmed";
       $("confirmationTotal").textContent = preciseCoins(result.total) + " Coins";
       $("confirmationBalance").textContent = (result.coinsAfter > 0 ? "+" : result.coinsAfter < 0 ? "−" : "") + preciseCoins(Math.abs(result.coinsAfter));
       $("confirmationHint").textContent = result.coinsAfter < 0

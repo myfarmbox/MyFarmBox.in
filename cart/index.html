@@ -15,9 +15,9 @@
   <script src="../assets/mobile-login.js" defer></script>
   <script src="../assets/maps-config.js" defer></script>
   <script src="../assets/member-signup.js?v=signup1" defer></script>
-  <script src="../assets/member.js?v=studio1" defer></script>
+  <script src="../assets/member.js?v=delivery1" defer></script>
   <link rel="stylesheet" href="../assets/interface.css?v=studio1">
-</head>
+<link rel="stylesheet" href="../assets/delivery-schedule.css?v=1"><script src="../assets/delivery-schedule.js?v=1" defer></script></head>
 <body data-page="cart">
   <header class="header">
     <a class="brand" href="../"><img src="../assets/myfarmbox-logo.webp" alt="MyFarmBox"><span>India</span></a>
@@ -76,7 +76,7 @@
           <label for="address">Delivery address</label>
           <textarea id="address" rows="3" maxlength="1500" autocomplete="street-address"></textarea>
           <p class="history-note">Final weights and skipped items are adjusted after packing.</p>
-          <button id="quickBuy" class="button" type="button" disabled>Confirm order</button>
+          <section class="delivery-notice" data-delivery-notice="cart" aria-label="Delivery schedule"><strong data-delivery-date>Deliveries every Wednesday and Sunday</strong><span data-delivery-cutoff>Order cutoff: Wednesday and Sunday, 11:59 PM IST</span><details><summary>Delivery schedule</summary><p>Order by Wednesday, 11:59 PM for Sunday delivery.<br>Order by Sunday, 11:59 PM for Wednesday delivery.<br>All cutoff times are in India time (IST).</p></details></section><button id="quickBuy" class="button" type="button" disabled>Confirm order</button>
         </div>
         <p id="checkoutStatus" role="status"></p>
       </section>
