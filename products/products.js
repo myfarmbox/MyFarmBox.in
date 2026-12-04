@@ -1,6 +1,7 @@
 'use strict';
 (() => {
  const API_URL='https://script.google.com/macros/s/AKfycbx-a1zFVlIO916j_8X17Nkd_Km_FrtZE3J92N0rg4pU-skghBXSrfyyRpK3U4efrCNT/exec?action=getProducts';
+ let groups={};try{groups=JSON.parse(localStorage.getItem('mfb-harvest-groups-v1')||'{}')||{};}catch{}
  const CACHE_KEY='mfb_in_products_cache_v1';
  function resolveImage(value,pageUrl){
   const path=String(value||'').trim();if(!path)return '';
@@ -45,8 +46,18 @@
    grid.append(node);
   }refresh();
  }
- function apply(data){if(!data?.ok||!Array.isArray(data.products))return false;products=data.products.filter(available);if(category!=='All'&&!products.some(p=>p.collection===category))category='All';if(type!=='All'&&!products.some(p=>harvestType(p)===type))type='All';controls();render();return true;}
+ function apply(data){if(!data?.ok||!Array.isArray(data.products))return false;products=data.products.filter(available).map(p=>{const id=String(p.handleId||'');return Object.prototype.hasOwnProperty.call(groups,id)?{...p,harvestType:groups[id]}:p;});if(category!=='All'&&!products.some(p=>p.collection===category))category='All';if(type!=='All'&&!products.some(p=>harvestType(p)===type))type='All';controls();render();return true;}
  $('search').oninput=()=>{search=$('search').value.trim().toLowerCase();render();};window.addEventListener('pageshow',refresh);window.addEventListener('storage',refresh);
  async function load(){try{const cached=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(cached)apply(cached);else apply(await fetch('../data/products.json',{cache:'force-cache'}).then(r=>r.json()));}catch{}try{const data=await fetch(API_URL).then(r=>r.json());if(!apply(data))throw Error('Invalid products');try{localStorage.setItem(CACHE_KEY,JSON.stringify(data));}catch{}}catch{if(!products.length)$('status').textContent='We could not load the harvest. Please refresh and try again.';else $('status').textContent='Showing saved products. Availability and prices are checked again at checkout.';}}
- load();
+ async function loadGroups(){
+  const url=window.MFB_CONFIG?.apiUrl;if(!url)return;
+  try{
+   const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'catalog',data:{}})}),data=await response.json();
+   if(!data.ok||!Array.isArray(data.result))throw Error('Could not load vegetable groups');
+   groups=Object.fromEntries(data.result.map(p=>[String(p.id),String(p.harvestType||'')]));
+   try{localStorage.setItem('mfb-harvest-groups-v1',JSON.stringify(groups));}catch{}
+   if(products.length)apply({ok:true,products});
+  }catch{if(category.toLowerCase()==='vegetables')$('status').textContent='Vegetable groups could not refresh. Please try again.';}
+ }
+ load();loadGroups();
 })();
