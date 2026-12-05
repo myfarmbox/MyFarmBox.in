@@ -14,7 +14,7 @@
   <script src="../assets/basket.js" defer></script>
   <script src="../assets/mobile-login.js" defer></script>
   <script src="../assets/maps-config.js" defer></script>
-  <script src="../assets/member-signup.js?v=signup1" defer></script>
+  <script src="../assets/member-signup.js?v=consent1" defer></script>
   <script src="../assets/member.js?v=delivery1" defer></script>
   <link rel="stylesheet" href="../assets/interface.css?v=studio1">
 <link rel="stylesheet" href="../assets/delivery-schedule.css?v=1"><script src="../assets/delivery-schedule.js?v=1" defer></script></head>
@@ -58,6 +58,7 @@
         <p id="signupCoordinates" class="history-note">Choose your delivery pin.</p>
         <label for="signupAddress">Full delivery address</label>
         <textarea id="signupAddress" rows="3" required maxlength="1500" autocomplete="street-address" placeholder="Door number, street, locality and postcode"></textarea>
+        <label style="display:flex;gap:10px;align-items:flex-start;margin:16px 0"><input id="signupWhatsApp" type="checkbox" style="width:20px;min-height:20px;flex:none"> <span>Send me MyFarmBox order, delivery, refund and MFB Coins updates on WhatsApp. Optional; change this in My Account.</span></label>
         <button id="signupSubmit" class="button">Sign up &amp; start shopping</button>
         <p id="signupStatus" role="status" aria-live="polite"></p>
       </form>

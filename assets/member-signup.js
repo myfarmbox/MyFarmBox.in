@@ -38,7 +38,7 @@ window.createMemberSignup = refreshAccount => {
   form.onsubmit=async event=>{
     event.preventDefault();if(saving||!active)return;if(!pin){status.textContent='Select your delivery pin on the map.';return;}
     const request=++version;saving=true;$('signupSubmit').disabled=true;if(marker)marker.gmpDraggable=false;status.textContent='Creating your membership…';
-    try{await MFB.mutate('registerMember',{name:$('signupName').value.trim(),countryCode:$('signupCountry').value.trim(),phone:$('signupPhone').value.trim(),address:$('signupAddress').value.trim(),coordinates:pin});
+    try{await MFB.mutate('registerMember',{name:$('signupName').value.trim(),countryCode:$('signupCountry').value.trim(),phone:$('signupPhone').value.trim(),address:$('signupAddress').value.trim(),coordinates:pin,whatsappOptIn:document.getElementById('signupWhatsApp')?.checked===true});
       if(active&&request===version){status.textContent='Membership created.';await refreshAccount();}
     }catch(e){if(active&&request===version)status.textContent=e.message;}
     finally{saving=false;$('signupSubmit').disabled=false;if(marker)marker.gmpDraggable=active;}
