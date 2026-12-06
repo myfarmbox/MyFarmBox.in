@@ -1,6 +1,7 @@
 "use strict";
 window.enableMemberMobileLogin = (onSignIn) => {
-  if (config.mode !== "live" || !config.firebasePhone || !config.apiUrl) return;
+  const memberAuth = window.MFBMemberAuth;
+  if (config.mode !== "live" || (!memberAuth && !config.firebasePhone) || !config.apiUrl) return;
   const element = (id) => document.getElementById(id);
   const panel = element("mobileLogin");
   const send = element("sendOtp");
@@ -49,11 +50,15 @@ window.enableMemberMobileLogin = (onSignIn) => {
       challenge = null;
       verify.hidden = true;
       try {
-        sdkPromise ||= initialize().catch((error) => { sdkPromise = null; throw error; });
-        const { auth, client } = await sdkPromise;
-        captcha?.clear();
-        captcha = new auth.RecaptchaVerifier(client, "phoneCaptcha", { size: "invisible" });
-        challenge = await auth.signInWithPhoneNumber(client, mobile, captcha);
+        if (memberAuth) {
+          challenge = await memberAuth.phone(mobile);
+        } else {
+          sdkPromise ||= initialize().catch((error) => { sdkPromise = null; throw error; });
+          const { auth, client } = await sdkPromise;
+          captcha?.clear();
+          captcha = new auth.RecaptchaVerifier(client, "phoneCaptcha", { size: "invisible" });
+          challenge = await auth.signInWithPhoneNumber(client, mobile, captcha);
+        }
         send.querySelector("button").textContent = "Send a new code";
         verify.hidden = false;
         element("otpCode").value = "";
@@ -74,13 +79,15 @@ window.enableMemberMobileLogin = (onSignIn) => {
       status.textContent = "Verifying code…";
       try {
         const credential = await challenge.confirm(element("otpCode").value.trim());
-        MFB.usePhoneCredential(() => credential.user.getIdToken());
         challenge = null;
         verify.hidden = true;
         element("otpCode").value = "";
         panel.open = false;
         status.textContent = "";
-        await onSignIn();
+        if (!memberAuth) {
+          MFB.usePhoneCredential(() => credential.user.getIdToken());
+          await onSignIn();
+        }
       } catch (error) {
         status.textContent = error.code === "auth/code-expired"
           ? "That code expired. Request a new code."
@@ -89,5 +96,9 @@ window.enableMemberMobileLogin = (onSignIn) => {
     });
   };
 
-  panel.hidden = false;
+  if (!memberAuth) {
+    panel.querySelector("summary").textContent = "Sign in with mobile OTP";
+    element("memberEmailLogin").hidden = true;
+    panel.hidden = false;
+  }
 };

@@ -179,9 +179,8 @@ async function loadMember() {
 }
 
 $("demoLogin").onclick = loadMember;
-$("logout").onclick = () => {
+function clearMemberSession() {
   memberLoad++;
-  MFB.signout();
   member = null;
   registration?.show(null);
   $("logout").hidden = true;
@@ -189,6 +188,22 @@ $("logout").onclick = () => {
   $("memberStatus").textContent = "Signed out.";
   if (isCart) $("address").value = "";
   render();
+}
+$("logout").onclick = async () => {
+  const button = $("logout");
+  button.disabled = true;
+  const finish = MFBPending.start(button);
+  try {
+    await MFB.signout();
+    clearMemberSession();
+  } catch {
+    const status = $("memberStatus");
+    status.hidden = false;
+    status.textContent = "Sign-out could not finish. Please try again.";
+  } finally {
+    finish();
+    button.disabled = false;
+  }
 };
 
 if (isCart) {
@@ -256,6 +271,6 @@ if (config.mode !== "demo" && (!config.apiUrl || !config.googleClientId)) {
   $("demoLogin").hidden = true;
   $("stage").textContent = "Member checkout is awaiting setup.";
 } else {
-  auth(loadMember);
+  auth(loadMember, clearMemberSession);
   window.enableMemberMobileLogin?.(loadMember);
 }

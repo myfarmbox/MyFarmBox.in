@@ -10,15 +10,17 @@
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="../staging/order-to-bill/config.js" defer></script>
   <script src="../assets/member-config.js" defer></script>
-  <script src="../staging/order-to-bill/api.js?v=session1" defer></script>
+  <script src="../assets/member-auth-config.js?v=1" defer></script>
+  <script src="../assets/member-auth.js?v=1" defer></script>
+  <script src="../staging/order-to-bill/api.js?v=member-auth1" defer></script>
   <script src="../assets/basket.js" defer></script>
-  <link rel="stylesheet" href="../assets/pending.css?v=1">
+  <link rel="stylesheet" href="../assets/pending.css?v=member-auth1">
   <script src="../assets/pending.js?v=1" defer></script>
-  <script src="../assets/mobile-login.js?v=pending1" defer></script>
+  <script src="../assets/mobile-login.js?v=member-auth1" defer></script>
   <script src="../assets/maps-config.js" defer></script>
   <script src="../assets/member-signup.js?v=pending1" defer></script>
   <script src="../assets/welcome-confetti.js?v=1" data-mfb-welcome="member" defer></script>
-  <script src="../assets/member.js?v=pending1" defer></script>
+  <script src="../assets/member.js?v=member-auth1" defer></script>
   <link rel="stylesheet" href="../assets/interface.css?v=studio1">
 <link rel="stylesheet" href="../assets/delivery-schedule.css?v=1"><script src="../assets/delivery-schedule.js?v=1" defer></script></head>
 <body data-page="cart">
@@ -31,8 +33,8 @@
     <p id="stage" class="stage" hidden></p>
     <section id="signInPanel" class="panel" aria-label="Sign in">
       <div id="googleLogin"></div>
-      <details id="mobileLogin" hidden>
-        <summary>Sign in with mobile OTP</summary>
+      <details id="mobileLogin" class="member-alternative-login" hidden>
+        <summary>Use mobile number or email</summary>
         <form id="sendOtp">
           <label for="mobileNumber">Mobile number</label>
           <input id="mobileNumber" type="tel" autocomplete="tel" placeholder="+91" required>
@@ -45,6 +47,12 @@
           <button class="button">Verify and sign in</button>
         </form>
         <p id="phoneStatus" role="status"></p>
+        <form id="memberEmailLogin" class="member-email-login">
+          <label for="memberEmail">Email address</label>
+          <input id="memberEmail" type="email" autocomplete="email" required>
+          <button type="submit">Email me a sign-in link</button>
+          <p id="memberEmailStatus" role="status"></p>
+        </form>
       </details>
       <button id="demoLogin" class="button" type="button">Try a sample account</button>
       <button id="logout" type="button" hidden>Sign out</button>

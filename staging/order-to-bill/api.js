@@ -3,6 +3,7 @@ const config = window.MFB_CONFIG;
 window.MFB = (() => {
   let token = "";
   let phoneToken = null;
+  const memberAuth = window.MFBMemberAuth;
   const memberPage = ["account", "cart", "packing"].includes(document.body?.dataset.page);
   const sessionKey = "mfb-google-session:" + config.googleClientId;
   function savedGoogleToken(value) {
@@ -216,14 +217,16 @@ window.MFB = (() => {
       savedGoogleToken(null);
       if (action !== "catalog") throw Error("Your Google session expired. Sign in again.");
     }
-    const credential = phoneToken ? await phoneToken() : token;
+    const firebaseCredential = action !== "catalog" && memberAuth ? await memberAuth.credential() : "";
+    const credential = firebaseCredential || (phoneToken ? await phoneToken() : token);
+    const signInMethod = firebaseCredential ? "firebase-member" : phoneToken ? "phone" : "";
     const response = await fetch(config.apiUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         ...(credential ? { Authorization: "Bearer " + credential } : {}),
       },
-      body: JSON.stringify({ action, data, ...(phoneToken ? { signInMethod: "phone" } : {}) }),
+      body: JSON.stringify({ action, data, ...(signInMethod ? { signInMethod } : {}) }),
     });
     const result = await response.json();
     if (!result.ok) throw Error(result.error || "Request failed");
@@ -240,13 +243,33 @@ window.MFB = (() => {
     sessionStorage.removeItem(key);
     return result;
   }
-  function auth(callback) {
+  function auth(callback, onSignOut) {
     if (config.mode === "demo") return;
     document.getElementById("stage").textContent =
       "STAGING · Connected service";
     document.getElementById("demoLogin").hidden = true;
     const saved = savedGoogleToken();
-    if (validGoogleToken(saved)) {
+    if (memberAuth) {
+      let previousUid;
+      const status = document.getElementById("memberStatus");
+      status.textContent = "Checking your sign-in…";
+      const finish = MFBPending.start(status);
+      memberAuth.observe(user => {
+        finish();
+        if (user && user.uid !== previousUid) {
+          previousUid = user.uid;
+          savedGoogleToken(null);
+          callback();
+        } else if (!user) {
+          if (previousUid) onSignOut?.();
+          else status.textContent = "Sign in to see your MFB Coins.";
+          previousUid = undefined;
+        }
+      }).catch(() => {
+        finish();
+        status.textContent = "Member sign-in could not load. Please refresh and try again.";
+      });
+    } else if (validGoogleToken(saved)) {
       token = saved;
       callback();
     } else if (saved) savedGoogleToken(null);
@@ -254,8 +277,21 @@ window.MFB = (() => {
       if (!window.google?.accounts?.id) return;
       clearInterval(poll);
       google.accounts.id.initialize({
-        client_id: config.googleClientId,
+        client_id: memberAuth?.googleClientId || config.googleClientId,
         callback: async (response) => {
+          if (memberAuth) {
+            const status = document.getElementById("memberStatus");
+            status.textContent = "Signing in with Google…";
+            const finish = MFBPending.start(status);
+            try {
+              await memberAuth.google(response.credential);
+            } catch {
+              status.textContent = "Google sign-in could not finish. Please try again.";
+            } finally {
+              finish();
+            }
+            return;
+          }
           phoneToken = null;
           token = response.credential;
           savedGoogleToken(token);
@@ -280,6 +316,7 @@ window.MFB = (() => {
       savedGoogleToken(null);
       phoneToken = null;
       token = "";
+      return memberAuth?.signOut();
     },
   };
 })();
