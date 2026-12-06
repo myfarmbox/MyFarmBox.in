@@ -1,0 +1,35 @@
+"use strict";
+(() => {
+ const $=id=>document.getElementById(id),{el}=MFB;
+ let searchVersion=0,profileVersion=0,selected='',signedOut=false;
+ const money=n=>typeof n==='number'&&Number.isFinite(n)?(n>0?'+':n<0?'−':'')+new Intl.NumberFormat('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Math.abs(n)/100):'Not established';
+ const date=s=>s&&Number.isFinite(Date.parse(s))?new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeZone:'Asia/Kolkata'}).format(new Date(s)):'—';
+ function detail(root,title,values){const box=el('section',undefined,'member-detail');box.append(el('h3',title));values.forEach(v=>box.append(el('p',v)));root.append(box);}
+ async function open(id){
+  const version=++profileVersion;selected=id;$('profile').replaceChildren(el('p','Loading member…'));
+  document.querySelectorAll('.member-result').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id===id)));
+  try{
+   const m=await MFB.api('staffMemberProfile',{memberId:id});if(signedOut||version!==profileVersion)return;
+   const root=$('profile');root.replaceChildren(el('p','TEAM VIEW · READ ONLY','readonly'),el('h2',m.name),el('p',m.id+' · '+(m.active?'Active':'Inactive')+(m.accountStatus?' · '+m.accountStatus:'')));
+   const metrics=el('div',undefined,'member-metrics');[['MFB Coins',m.openingReady?money(m.coins):'Not established'],['Bags with member',m.bagsWithMember??'Not recorded'],['Waste collection',m.wasteCollection??'Not recorded']].forEach(([label,value])=>{const box=el('div');box.append(el('span',label),el('strong',String(value)));metrics.append(box);});root.append(metrics);
+   detail(root,'Contact & delivery',[m.memberEmail||'Email not recorded',m.phone||'Phone not recorded',m.alternateNumber?'Alternate: '+m.alternateNumber:'Alternate number not recorded',m.address||'Address not recorded',m.landmark?'Landmark: '+m.landmark:'Landmark not recorded']);
+   if(m.coordinates){const a=el('a','Open delivery pin in Google Maps');a.href='https://www.google.com/maps?q='+encodeURIComponent(m.coordinates.lat+','+m.coordinates.lng);a.target='_blank';a.rel='noopener noreferrer';root.append(a);}
+   detail(root,'WhatsApp updates',[m.whatsapp?.enabled?'Opted in for the saved contact number':'Not opted in for the saved contact number']);
+   const history=el('div');root.append(history);MFBHistory.render(history,m.orders||[],m.source);
+   const block=el('details');block.append(el('summary','Coins transactions ('+(m.transactions||[]).length+')'));const wrap=el('div',undefined,'table-scroll'),table=el('table'),head=el('thead'),tr=el('tr');['Date','Type / reference','Order','Coins change'].forEach(t=>tr.append(el('th',t)));head.append(tr);table.append(head);const body=el('tbody');
+   (m.transactions||[]).forEach(t=>{const row=el('tr');row.append(el('td',date(t.at)),el('td',t.type+(t.reference?' · '+t.reference:'')+(t.reason?' · '+t.reason:'')),el('td',t.order||'—'),el('td',money(t.change)));body.append(row);});table.append(body);wrap.append(table);block.append(wrap);root.append(block);
+  }catch(e){if(!signedOut&&version===profileVersion)$('profile').replaceChildren(el('p',e.message));}
+ }
+ async function search(event){
+  event?.preventDefault();const version=++searchVersion,query=$('search').value.trim();if(query.length<2){$('searchStatus').textContent='Type at least 2 characters.';return;}
+  $('searchStatus').textContent='Searching…';$('results').replaceChildren();
+  try{const result=await MFB.api('staffMemberSearch',{query});if(signedOut||version!==searchVersion)return;
+   $('searchStatus').textContent=result.members.length+' members shown.'+(result.more?' Refine your search for more matches.':'');
+   for(const m of result.members){const b=el('button',undefined,'member-result');b.type='button';b.dataset.id=m.id;b.setAttribute('aria-pressed',String(selected===m.id));b.append(el('strong',m.name),el('small',m.id+' · '+(m.active?'Active':'Inactive')),el('small',m.phone||'Phone not recorded'));b.onclick=()=>open(m.id);$('results').append(b);}
+  }catch(e){if(!signedOut&&version===searchVersion)$('searchStatus').textContent=e.message;}
+ }
+ async function load(){signedOut=false;$('status').textContent='Checking team access…';try{await MFB.api('staffMemberSearch',{query:''});if(signedOut)return;$('work').hidden=false;$('googleLogin').hidden=true;$('logout').hidden=false;$('status').textContent='Search to open a member account. View only.';}catch(e){$('work').hidden=true;$('status').textContent=e.message;}}
+ $('searchForm').onsubmit=search;$('demoLogin').onclick=load;
+ $('logout').onclick=()=>{signedOut=true;searchVersion++;profileVersion++;selected='';$('work').hidden=true;$('results').replaceChildren();$('profile').replaceChildren();$('search').value='';MFB.signout();location.reload();};
+ MFB.auth(load);
+})();
