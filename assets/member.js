@@ -272,5 +272,4 @@ if (config.mode !== "demo" && (!config.apiUrl || !config.googleClientId)) {
   $("stage").textContent = "Member checkout is awaiting setup.";
 } else {
   auth(loadMember, clearMemberSession);
-  window.enableMemberMobileLogin?.(loadMember);
 }

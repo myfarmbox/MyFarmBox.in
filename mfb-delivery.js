@@ -1,6 +1,4 @@
 (() => {
-  const coverageMap = document.querySelector('#coverage-map');
-  const coverageStatus = document.querySelector('#coverage-status');
   const dialog = document.querySelector('#delivery-check');
 
   const postcode = document.querySelector('#delivery-postcode');
@@ -71,69 +69,10 @@
     status.textContent = 'The delivery map is unavailable. You can still ask us on WhatsApp.';
   }
 
-  function showCoverageFailure() {
-    coverageMap.hidden = true;
-    coverageStatus.hidden = false;
-    coverageStatus.textContent = 'The coverage map is unavailable. Use Check delivery in your area to ask us.';
-  }
-
   window.gm_authFailure = () => {
     mapsAuthorizationFailed = true;
-    if (coverageMap) showCoverageFailure();
     if (dialog?.open) showMapFailure();
   };
-
-  async function initCoverageMap() {
-    const finish = MFBPending.start(coverageStatus);
-    try {
-      const response = await fetch('data/delivery-coverage.json');
-      if (!response.ok) throw new Error('Coverage areas unavailable.');
-      const points = await response.json();
-      if (!points.length) throw new Error('No coverage areas available.');
-      await loadMaps();
-      const [{ Map }, { AdvancedMarkerElement, PinElement }] = await Promise.all([
-        google.maps.importLibrary('maps'),
-        google.maps.importLibrary('marker')
-      ]);
-      if (mapsAuthorizationFailed) return;
-      const deliveryAreas = new Map(coverageMap, {
-        center: points[0],
-        zoom: 12,
-        minZoom: 9,
-        maxZoom: 14,
-        mapId: window.MFB_MAPS.mapId || 'DEMO_MAP_ID',
-        disableDefaultUI: true,
-        zoomControl: true,
-        clickableIcons: false,
-        gestureHandling: 'cooperative',
-        backgroundColor: '#eaf0e6'
-      });
-      const bounds = new google.maps.LatLngBounds();
-      for (const position of points) {
-        const pin = new PinElement({ background: '#245339', borderColor: '#163b29', glyphColor: '#f7f7ef' });
-        const marker = new AdvancedMarkerElement({ map: deliveryAreas, position });
-        marker.append(pin);
-        bounds.extend(position);
-      }
-      if (points.length > 1) deliveryAreas.fitBounds(bounds, 42);
-      coverageStatus.hidden = true;
-    } catch {
-      showCoverageFailure();
-    } finally {
-      finish();
-    }
-  }
-
-  if (coverageMap && 'IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(entries => {
-      if (!entries.some(entry => entry.isIntersecting)) return;
-      observer.disconnect();
-      initCoverageMap();
-    }, { rootMargin: '150px' });
-    observer.observe(coverageMap);
-  } else if (coverageMap) {
-    initCoverageMap();
-  }
 
   if (typeof dialog?.showModal !== 'function') return;
 

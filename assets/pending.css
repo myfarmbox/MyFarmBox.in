@@ -12,31 +12,10 @@
   animation: mfb-pending-spin .8s linear infinite;
 }
 
-#coverage-status[data-mfb-pending]:not([hidden]) {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 @keyframes mfb-pending-spin {
   to { transform: rotate(1turn); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   [data-mfb-pending]:not(:empty)::before { animation: none; }
-}
-
-.member-alternative-login {
-  margin-block: .65rem;
-  max-width: 28rem;
-}
-.member-alternative-login summary {
-  color: var(--green, #315b3e);
-  cursor: pointer;
-  font-size: .92rem;
-}
-.member-email-login {
-  margin-top: .85rem;
-  padding-top: .85rem;
-  border-top: 1px solid #cbd6ca;
 }

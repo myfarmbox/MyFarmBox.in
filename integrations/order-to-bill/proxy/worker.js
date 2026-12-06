@@ -25,7 +25,7 @@ async function firebaseKey(header) {
   return importX509(certificates[header.kid], "RS256");
 }
 
-async function verifiedMember(token, projectId, phoneOnly) {
+async function verifiedMember(token, projectId) {
   if (!projectId) throw new Error("Member sign-in is unavailable");
   const { payload } = await jwtVerify(token, firebaseKey, {
     algorithms: ["RS256"],
@@ -38,10 +38,7 @@ async function verifiedMember(token, projectId, phoneOnly) {
   if (typeof payload.sub !== "string" || !payload.sub ||
       typeof payload.auth_time !== "number" || payload.auth_time > Date.now() / 1000 + 5)
     throw new Error("Invalid member identity");
-  const provider = payload.firebase?.sign_in_provider;
-  if (provider === "phone" && /^\+[1-9]\d{9,14}$/.test(payload.phone_number || ""))
-    return "phone:" + payload.phone_number;
-  if (!phoneOnly && ["google.com", "password"].includes(provider) &&
+  if (payload.firebase?.sign_in_provider === "google.com" &&
       payload.email_verified === true && typeof payload.email === "string" &&
       /^[^\s@]+@[^\s@]+$/.test(payload.email))
     return payload.email.toLowerCase();
@@ -81,9 +78,11 @@ export default {
         const token = request.headers
           .get("Authorization")
           ?.replace(/^Bearer /, "");
-        if (["phone", "firebase-member"].includes(body.signInMethod)) {
+        if (body.signInMethod === "firebase-member") {
           if (!memberActions.has(body.action)) throw new Error("Member sign-in is required for a member action");
-          identity = await verifiedMember(token || "", env.FIREBASE_PROJECT_ID, body.signInMethod === "phone");
+          identity = await verifiedMember(token || "", env.FIREBASE_PROJECT_ID);
+        } else if (body.signInMethod === "phone") {
+          throw new Error("Use Google to sign in");
         } else {
           const { payload } = await jwtVerify(token || "", googleKeys, {
             issuer: ["https://accounts.google.com", "accounts.google.com"],
