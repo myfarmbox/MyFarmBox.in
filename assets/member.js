@@ -170,6 +170,7 @@ async function loadMember() {
     status.textContent = error.message;
   }
   render();
+  if (config.mode === "live" && !autoOpenCoins) window.MFBWelcome?.member(member);
   if (autoOpenCoins && member?.topupEnabled && topupUI) { autoOpenCoins = false; $("walletTopUpLink").click(); }
 }
 
