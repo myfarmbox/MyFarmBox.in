@@ -5,7 +5,9 @@
   --soft: #eaf0e6;
   --paper: #f7f7ef;
   --border: #cbd6ca;
-  font: 16px/1.55 system-ui, sans-serif;
+  --font-body: "DM Sans", system-ui, sans-serif;
+  --font-heading: "Manrope", system-ui, sans-serif;
+  font: 16px/1.55 var(--font-body);
   color: var(--ink);
   background: var(--paper);
 }
@@ -18,8 +20,8 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 }
 h1, h2, p, dl { margin: 0; }
 h1, h2 { line-height: 1.13; }
-h1 { font: 500 clamp(2.65rem, 5.1vw, 5rem)/1.04 Georgia, serif; letter-spacing: -.036em; }
-h2 { font: 500 clamp(1.7rem, 3.2vw, 2.55rem)/1.15 Georgia, serif; }
+h1 { font: 800 clamp(2.65rem, 5.1vw, 5rem)/1.04 var(--font-heading); letter-spacing: -.036em; }
+h2 { font: 800 clamp(1.7rem, 3.2vw, 2.55rem)/1.15 var(--font-heading); }
 .wrap { width: min(1100px, 100% - 2.5rem); margin-inline: auto; }
 .skip { position: fixed; top: .5rem; left: .5rem; z-index: 2; padding: .6rem; background: white; transform: translateY(-180%); }
 .skip:focus { transform: none; }
@@ -74,3 +76,35 @@ dialog::backdrop { background: rgb(16 30 23 / .52); }
   .delivery-content, .support { gap: .8rem; }
 }
 @media (prefers-reduced-motion: reduce) { .hero-copy { animation: none; } }
+
+#delivery-check { width: min(40rem, 100% - 2rem); }
+.dialog-close {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.55rem;
+  cursor: pointer;
+}
+.delivery-fields label { display: block; margin: .6rem 0 .2rem; }
+.delivery-fields input {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #85988a;
+  border-radius: .35rem;
+  padding: .55rem .65rem;
+  font: inherit;
+}
+.delivery-search-row, .delivery-details-row { display: grid; gap: .65rem; }
+.delivery-search-row { grid-template-columns: minmax(0, 1fr) auto; }
+.delivery-details-row { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.delivery-hint { margin-block: .55rem; font-size: .9rem; }
+.delivery-hint:empty { display: none; }
+#delivery-map { height: clamp(12rem, 36dvh, 21rem); border-radius: .45rem; background: var(--soft); }
+#delivery-map[hidden] { display: none; }
+#delivery-fallback { display: block; margin-top: .7rem; }
+#delivery-fallback[hidden] { display: none; }
+.button:disabled { opacity: .55; cursor: default; }

@@ -1,0 +1,190 @@
+(() => {
+  const dialog = document.querySelector('#delivery-check');
+  if (typeof dialog.showModal !== 'function') return;
+
+  const postcode = document.querySelector('#delivery-postcode');
+  const mapNode = document.querySelector('#delivery-map');
+  const status = document.querySelector('#delivery-map-status');
+  const coordinates = document.querySelector('#delivery-coordinates');
+  const name = document.querySelector('#delivery-name');
+  const family = document.querySelector('#delivery-family');
+  const send = document.querySelector('#delivery-send');
+  const fallback = document.querySelector('#delivery-fallback');
+  let map, marker, geocoder, location, mapsPromise, whatsapp, searchVersion = 0;
+
+  function clearLocation() {
+    location = null;
+    coordinates.textContent = '';
+    send.disabled = true;
+    if (marker) marker.map = null;
+  }
+
+  function placePin(point) {
+    const lat = typeof point.lat === 'function' ? point.lat() : point.lat;
+    const lng = typeof point.lng === 'function' ? point.lng() : point.lng;
+    location = { lat, lng };
+    marker.position = location;
+    marker.map = map;
+    coordinates.textContent = `Selected pin: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+    status.textContent = '';
+    send.disabled = false;
+  }
+
+  function loadMaps(key) {
+    if (window.google?.maps?.importLibrary) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      const callback = 'mfbDeliveryMapsReady';
+      const timer = setTimeout(fail, 15000);
+      function fail() {
+        clearTimeout(timer);
+        script.remove();
+        reject(new Error('The delivery map couldn’t load.'));
+      }
+      window[callback] = () => { clearTimeout(timer); resolve(); };
+      script.src = 'https://maps.googleapis.com/maps/api/js?' + new URLSearchParams({
+        key, loading: 'async', callback, region: 'IN'
+      });
+      script.onerror = fail;
+      document.head.append(script);
+    });
+  }
+
+  function showMapFailure() {
+    ++searchVersion;
+    clearLocation();
+    mapNode.hidden = true;
+    fallback.hidden = false;
+    status.textContent = 'The delivery map is unavailable. You can still ask us on WhatsApp.';
+  }
+
+  async function initMap() {
+    const settings = window.MFB_MAPS;
+    if (!settings?.apiKey) throw new Error('Missing delivery map configuration.');
+    window.gm_authFailure = showMapFailure;
+    await loadMaps(settings.apiKey);
+    const [{ Map }, { AdvancedMarkerElement }, { Geocoder }] = await Promise.all([
+      google.maps.importLibrary('maps'),
+      google.maps.importLibrary('marker'),
+      google.maps.importLibrary('geocoding')
+    ]);
+    map = new Map(mapNode, {
+      center: { lat: 11.0168, lng: 76.9558 },
+      zoom: 12,
+      mapId: settings.mapId || 'DEMO_MAP_ID',
+      streetViewControl: false,
+      mapTypeControl: false,
+      gestureHandling: 'cooperative'
+    });
+    marker = new AdvancedMarkerElement({ title: 'Your delivery location', gmpDraggable: true });
+    geocoder = new Geocoder();
+    map.addListener('click', event => {
+      if (!dialog.open || mapNode.hidden || !event.latLng) return;
+      ++searchVersion;
+      placePin(event.latLng);
+    });
+    marker.addListener('dragend', () => {
+      if (!dialog.open || mapNode.hidden) return;
+      ++searchVersion;
+      placePin(marker.position);
+    });
+  }
+
+  function ensureMap() {
+    mapsPromise ??= initMap().catch(error => {
+      mapsPromise = null;
+      throw error;
+    });
+    return mapsPromise;
+  }
+
+  document.querySelectorAll('[data-delivery-check]').forEach(link => {
+    link.addEventListener('click', async event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (!dialog.open) {
+        event.preventDefault();
+        whatsapp = new URL(link.href);
+        dialog.showModal();
+      }
+      const request = searchVersion;
+      if (!map) {
+        mapNode.hidden = false;
+        fallback.hidden = true;
+        status.textContent = 'Loading map…';
+      }
+      try {
+        await ensureMap();
+        if (dialog.open && searchVersion === request && !mapNode.hidden) status.textContent = '';
+      } catch {
+        if (dialog.open) showMapFailure();
+      }
+    });
+  });
+
+  dialog.addEventListener('close', () => {
+    ++searchVersion;
+    if (!mapNode.hidden) status.textContent = '';
+  });
+
+  postcode.addEventListener('input', () => {
+    ++searchVersion;
+    clearLocation();
+    if (!mapNode.hidden) status.textContent = '';
+  });
+
+  document.querySelector('#delivery-search').addEventListener('submit', async event => {
+    event.preventDefault();
+    const pinCode = postcode.value;
+    const request = ++searchVersion;
+    clearLocation();
+    if (!map) mapNode.hidden = false;
+    status.textContent = 'Searching for your PIN code…';
+    try {
+      await ensureMap();
+      if (!dialog.open || searchVersion !== request || mapNode.hidden) return;
+      const { results } = await geocoder.geocode({
+        componentRestrictions: { country: 'IN', postalCode: pinCode }
+      });
+      if (!dialog.open || searchVersion !== request || mapNode.hidden) return;
+      if (!results.length) {
+        status.textContent = 'PIN code not found. Check the number or tap your location on the map.';
+        return;
+      }
+      placePin(results[0].geometry.location);
+      map.setCenter(location);
+      map.setZoom(16);
+      status.textContent = 'Move the pin to your exact delivery location.';
+    } catch (error) {
+      if (!dialog.open || searchVersion !== request) return;
+      if (!map) {
+        showMapFailure();
+      } else {
+        status.textContent = String(error).includes('ZERO_RESULTS')
+          ? 'PIN code not found. Check the number or tap your location on the map.'
+          : 'PIN code search is unavailable. Try again or tap your location on the map.';
+      }
+    }
+  });
+
+  name.addEventListener('input', () => name.setCustomValidity(''));
+  document.querySelector('#delivery-details').addEventListener('submit', event => {
+    event.preventDefault();
+    if (!location || !whatsapp || !Number.isSafeInteger(family.valueAsNumber)) return;
+    if (!name.value.trim()) {
+      name.setCustomValidity('Enter your name.');
+      name.reportValidity();
+      return;
+    }
+    const point = `${location.lat.toFixed(6)},${location.lng.toFixed(6)}`;
+    const mapLink = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(point);
+    whatsapp.searchParams.set('text', [
+      'Hi MyFarmBox, could you confirm delivery to my location?',
+      `Name: ${name.value.trim()}`,
+      `Family size: ${family.valueAsNumber}`,
+      `Latitude, longitude: ${point}`,
+      `Location: ${mapLink}`
+    ].join('\n'));
+    dialog.close();
+    window.location.assign(whatsapp.href);
+  });
+})();

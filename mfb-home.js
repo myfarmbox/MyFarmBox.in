@@ -10,7 +10,6 @@
   const issue = form.elements.namedItem('issue');
   const intentCopy = {
     general: ['Chat with MyFarmBox', 'I’d like to know more about MyFarmBox.'],
-    delivery: ['Check delivery in your area', 'Do you deliver to my area?'],
     community: ['Ask about the community', 'I’d like to know more about the MyFarmBox community.'],
     concern: ['Report an order concern', 'I need help with an order.']
   };

@@ -6,8 +6,13 @@
   <meta name="theme-color" content="#f7f7ef">
   <meta name="description" content="Shop 100% Natural Produce and everyday groceries with MyFarmBox India. Home deliveries on Wednesdays and Sundays.">
   <title>MyFarmBox India | 100% Natural Produce</title>
-  <link rel="stylesheet" href="mfb-home.css">
-  <script src="mfb-home.js" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap">
+  <link rel="stylesheet" href="mfb-home.css?v=3">
+  <script src="mfb-home.js?v=2" defer></script>
+  <script src="assets/maps-config.js" defer></script>
+  <script src="mfb-delivery.js" defer></script>
   <script src="assets/basket.js" defer></script>
 </head>
 <body>
@@ -44,7 +49,7 @@
       <div class="wrap delivery-content">
         <div>
           <h2 id="delivery-title">When your order arrives</h2>
-          <a data-chat="delivery" href="https://wa.me/919429693559?text=Hi%20MyFarmBox%2C%20do%20you%20deliver%20to%20my%20area%3F">Check delivery in your area</a>
+          <a data-delivery-check href="https://wa.me/919429693559?text=Hi%20MyFarmBox%2C%20do%20you%20deliver%20to%20my%20area%3F">Check delivery in your area</a>
         </div>
         <dl><dt>Sunday delivery</dt><dd>Order by Wednesday, 11:59 pm IST</dd></dl>
         <dl><dt>Wednesday delivery</dt><dd>Order by Sunday, 11:59 pm IST</dd></dl>
@@ -73,7 +78,7 @@
       </details>
       <details>
         <summary>Do you deliver to my area?</summary>
-        <p><a data-chat="delivery" href="https://wa.me/919429693559?text=Hi%20MyFarmBox%2C%20do%20you%20deliver%20to%20my%20area%3F">Send us your locality</a> and the team can confirm delivery coverage.</p>
+        <p><a data-delivery-check href="https://wa.me/919429693559?text=Hi%20MyFarmBox%2C%20do%20you%20deliver%20to%20my%20area%3F">Share your delivery location</a> and the team can confirm delivery coverage.</p>
       </details>
       <details>
         <summary>How do I start as a new customer?</summary>
@@ -121,6 +126,33 @@
         <p>Attach photos once WhatsApp opens.</p>
       </fieldset>
       <button class="button" type="submit">Continue to WhatsApp</button>
+    </form>
+  </dialog>
+
+  <dialog id="delivery-check" aria-labelledby="delivery-check-title">
+    <div class="dialog-heading">
+      <h2 id="delivery-check-title">Check delivery in your area</h2>
+      <form method="dialog"><button class="dialog-close" aria-label="Close delivery check">×</button></form>
+    </div>
+    <form id="delivery-search" class="delivery-fields">
+      <label for="delivery-postcode">PIN code</label>
+      <div class="delivery-search-row">
+        <input id="delivery-postcode" inputmode="numeric" autocomplete="postal-code" pattern="[1-9][0-9]{5}" maxlength="6" required title="Enter a six-digit Indian PIN code" autofocus>
+        <button class="button secondary" type="submit">Search</button>
+      </div>
+    </form>
+    <p class="delivery-hint" id="delivery-map-hint">Search by PIN code, then drag the pin or tap the map to mark your doorstep.</p>
+    <div id="delivery-map" aria-label="Delivery location map" aria-describedby="delivery-map-hint"></div>
+    <p class="delivery-hint" id="delivery-map-status" role="status"></p>
+    <p class="delivery-hint" id="delivery-coordinates"></p>
+    <form id="delivery-details" class="delivery-fields">
+      <div class="delivery-details-row">
+        <div><label for="delivery-name">Name</label><input id="delivery-name" autocomplete="name" maxlength="80" required></div>
+        <div><label for="delivery-family">Family size</label><input id="delivery-family" type="number" min="1" step="1" inputmode="numeric" required></div>
+      </div>
+      <p class="delivery-hint">Review and send your draft in WhatsApp. Our team will confirm delivery availability.</p>
+      <button class="button" id="delivery-send" type="submit" disabled>Continue to WhatsApp</button>
+      <a id="delivery-fallback" href="https://wa.me/919429693559?text=Hi%20MyFarmBox%2C%20do%20you%20deliver%20to%20my%20area%3F" hidden>Ask on WhatsApp</a>
     </form>
   </dialog>
 </body>
