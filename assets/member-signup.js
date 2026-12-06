@@ -23,25 +23,31 @@ window.createMemberSignup = refreshAccount => {
   }
   async function ensureMap(){
     const request=version;
+    if(!map)status.textContent="Loading delivery map…";
+    const finish=MFBPending.start(map?null:status);
     try{loading=loading||init().catch(e=>{loading=null;throw e;});await loading;if(active&&version===request)status.textContent='Search your address, then move the pin to your doorstep.';}
-    catch(e){if(active)status.textContent=e.message;}
+    catch(e){if(active&&version===request)status.textContent=e.message;}
+    finally{finish();}
   }
   $('signupFind').onclick=async()=>{
     if(saving)return;const text=$('signupSearch').value.trim();if(!text)return;
-    const request=++version;status.textContent='Searching…';
+    const request=++version;status.textContent='Searching for your address…';
+    const finish=MFBPending.start(status,$('signupFind'));
     try{await loading;if(!geocoder)throw Error('Map is not ready. Please refresh.');const {results}=await geocoder.geocode({address:text,region:'IN'});
       if(!active||request!==version)return;if(!results[0])throw Error('Address not found. Try a street and locality.');
       place(results[0].geometry.location);map.setCenter(pin);map.setZoom(18);status.textContent='Move the pin to your doorstep and enter your full address below.';
     }catch(e){if(active&&request===version)status.textContent=e.message;}
+    finally{finish();}
   };
   $('signupSearch').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('signupFind').click();}};
   form.onsubmit=async event=>{
     event.preventDefault();if(saving||!active)return;if(!pin){status.textContent='Select your delivery pin on the map.';return;}
     const request=++version;saving=true;$('signupSubmit').disabled=true;if(marker)marker.gmpDraggable=false;status.textContent='Creating your membership…';
+    const finish=MFBPending.start(status,$('signupSubmit'));
     try{await MFB.mutate('registerMember',{name:$('signupName').value.trim(),countryCode:$('signupCountry').value.trim(),phone:$('signupPhone').value.trim(),address:$('signupAddress').value.trim(),coordinates:pin,whatsappOptIn:document.getElementById('signupWhatsApp')?.checked===true});
       if(active&&request===version){status.textContent='Membership created.';await refreshAccount();}
     }catch(e){if(active&&request===version)status.textContent=e.message;}
-    finally{saving=false;$('signupSubmit').disabled=false;if(marker)marker.gmpDraggable=active;}
+    finally{finish();saving=false;$('signupSubmit').disabled=false;if(marker)marker.gmpDraggable=active;}
   };
   return {show(profile){
     const next=Boolean(profile?.signupRequired&&profile.signupEnabled),nextIdentity=profile?.email||profile?.phone||'';

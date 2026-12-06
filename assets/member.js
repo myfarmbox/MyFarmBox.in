@@ -8,6 +8,7 @@ const signedCoins = value => (value > 0 ? "+" : value < 0 ? "−" : "") + money(
 let member = null;
 let variants = new Map();
 let catalogueReady = false;
+let catalogueLoading = true;
 let busy = false;
 let autoOpenCoins = !isCart && new URL(location.href).searchParams.get("loadCoins") === "1";
 const deliveryEditor = isCart ? null : window.createDeliveryEditor?.(loadMember);
@@ -90,7 +91,7 @@ function render() {
     const row = el("div", undefined, "cart-line");
     const info = el("div", item?.name || line.variant);
     info.append(el("small", item ? item.label + " · " + coins(item.price * line.quantity) :
-      catalogueReady ? "Currently unavailable" : "Checking availability"));
+      catalogueLoading ? "Checking availability" : "Currently unavailable"));
     const quantity = el("input");
     quantity.type = "number";
     quantity.min = item?.min || 1;
@@ -149,6 +150,7 @@ async function loadMember() {
   const request = ++memberLoad;
   const status = $("memberStatus");
   status.textContent = "Loading your account…";
+  const finish = MFBPending.start(status);
   try {
     const profile = await api(config.mode === "demo" ? "me" : "memberAccess", { cart: isCart });
     if (request !== memberLoad) return;
@@ -168,6 +170,8 @@ async function loadMember() {
     registration?.show(null);
     $("logout").hidden = false;
     status.textContent = error.message;
+  } finally {
+    finish();
   }
   render();
   if (config.mode === "live" && !autoOpenCoins) window.MFBWelcome?.member(member);
@@ -199,11 +203,13 @@ if (isCart) {
     }
     busy = true;
     status.textContent = "Placing your order…";
+    const finish = MFBPending.start(status, $("quickBuy"));
     render();
     try {
       const order = await mutate("checkout", { address, lines: MFBBasket.read() });
       MFBBasket.write([]);
       const result = order.data || order;
+      finish();
       status.textContent = "Order " + order.id + " confirmed.";
       $("confirmationDetails").textContent = order.id;
       $("confirmationDelivery").textContent = result.deliveryDate ? (window.MFBDeliverySchedule?.formatDeliveryDate(result.deliveryDate) || walletDate.format(new Date(result.deliveryDate + "T12:00:00+05:30"))) : "To be confirmed";
@@ -218,11 +224,15 @@ if (isCart) {
     } catch (error) {
       status.textContent = error.message;
     } finally {
+      finish();
       busy = false;
       render();
     }
   };
   async function loadCatalogue() {
+    const loading = $("cartLoading");
+    loading.hidden = false;
+    const finish = MFBPending.start(loading);
     try {
       const catalog = await api("catalog");
       variants = new Map(catalog.flatMap(product => product.variants.map(variant =>
@@ -230,6 +240,10 @@ if (isCart) {
       catalogueReady = true;
     } catch (error) {
       status.textContent = error.message;
+    } finally {
+      finish();
+      catalogueLoading = false;
+      loading.hidden = true;
     }
     render();
   }

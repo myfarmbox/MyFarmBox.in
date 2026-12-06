@@ -84,6 +84,7 @@
   };
 
   async function initCoverageMap() {
+    const finish = MFBPending.start(coverageStatus);
     try {
       const response = await fetch('data/delivery-coverage.json');
       if (!response.ok) throw new Error('Coverage areas unavailable.');
@@ -118,6 +119,8 @@
       coverageStatus.hidden = true;
     } catch {
       showCoverageFailure();
+    } finally {
+      finish();
     }
   }
 
@@ -181,6 +184,7 @@
         dialog.showModal();
       }
       const request = searchVersion;
+      const finish = MFBPending.start(map ? null : status);
       if (!map) {
         mapNode.hidden = false;
         fallback.hidden = true;
@@ -191,6 +195,8 @@
         if (dialog.open && searchVersion === request && !mapNode.hidden) status.textContent = '';
       } catch {
         if (dialog.open) showMapFailure();
+      } finally {
+        finish();
       }
     });
   });
@@ -213,6 +219,7 @@
     clearLocation();
     if (!map) mapNode.hidden = false;
     status.textContent = 'Searching for your PIN code…';
+    const finish = MFBPending.start(status);
     try {
       await ensureMap();
       if (!dialog.open || searchVersion !== request || mapNode.hidden) return;
@@ -237,6 +244,8 @@
           ? 'PIN code not found. Check the number or tap your location on the map.'
           : 'PIN code search is unavailable. Try again or tap your location on the map.';
       }
+    } finally {
+      finish();
     }
   });
 

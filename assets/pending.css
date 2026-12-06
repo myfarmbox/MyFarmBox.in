@@ -1,0 +1,27 @@
+[data-mfb-pending]:not(:empty)::before {
+  content: "";
+  display: inline-block;
+  width: .85em;
+  height: .85em;
+  box-sizing: border-box;
+  margin-inline-end: .5em;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  vertical-align: -.06em;
+  animation: mfb-pending-spin .8s linear infinite;
+}
+
+#coverage-status[data-mfb-pending]:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@keyframes mfb-pending-spin {
+  to { transform: rotate(1turn); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-mfb-pending]:not(:empty)::before { animation: none; }
+}

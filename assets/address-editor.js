@@ -66,6 +66,10 @@ window.createDeliveryEditor = (refreshAccount) => {
 
   async function displayMap(expected) {
     mapNode.hidden = false;
+    const message = "Loading delivery map…";
+    const pending = !map && !status.textContent;
+    if (pending) status.textContent = message;
+    const finish = MFBPending.start(pending ? status : null);
     try {
       loading ||= initialize().catch(error => { loading = null; throw error; });
       await loading;
@@ -76,6 +80,9 @@ window.createDeliveryEditor = (refreshAccount) => {
       $("editDelivery").hidden = !form.hidden || expected.canEditDelivery === false;
     } catch {
       if (profile === expected) status.textContent = "Map unavailable. Check the Google Maps setup.";
+    } finally {
+      finish();
+      if (pending && profile === expected && status.textContent === message) status.textContent = "";
     }
   }
 
@@ -140,6 +147,7 @@ window.createDeliveryEditor = (refreshAccount) => {
     const version = ++editVersion;
     const previousPin = pin;
     status.textContent = "Searching for the address…";
+    const finish = MFBPending.start(status, $("findDelivery"));
     try {
       const { results } = await geocoder.geocode({ address, region: "IN", bounds: map.getBounds() });
       if (version !== editVersion || previousPin !== pin || saving) return;
@@ -152,6 +160,8 @@ window.createDeliveryEditor = (refreshAccount) => {
     } catch {
       if (version === editVersion && previousPin === pin && !saving)
         status.textContent = "Address search failed. Try a street and locality, or place the pin manually.";
+    } finally {
+      finish();
     }
   };
   $("deliverySearch").onkeydown = event => {
@@ -164,6 +174,7 @@ window.createDeliveryEditor = (refreshAccount) => {
     const selectedPin = pin;
     const version = editVersion;
     status.textContent = "Finding the address…";
+    const finish = MFBPending.start(status, $("lookupAddress"));
     try {
       const { results } = await geocoder.geocode({ location: selectedPin });
       if (version !== editVersion || selectedPin !== pin || saving) return;
@@ -173,6 +184,8 @@ window.createDeliveryEditor = (refreshAccount) => {
     } catch {
       if (version === editVersion && selectedPin === pin)
         status.textContent = "Address not found. Enter it manually and keep the selected pin.";
+    } finally {
+      finish();
     }
   };
   form.onsubmit = async event => {
@@ -183,7 +196,8 @@ window.createDeliveryEditor = (refreshAccount) => {
     $("saveDelivery").disabled = true;
     $("cancelDelivery").disabled = true;
     if (marker) marker.gmpDraggable = false;
-    status.textContent = "Saving…";
+    status.textContent = "Saving your delivery details…";
+    const finish = MFBPending.start(status, $("saveDelivery"));
     try {
       await MFB.mutate("saveMemberDetails", {
         countryCode: $("deliveryCountry").value, phone: $("deliveryPhone").value,
@@ -197,6 +211,7 @@ window.createDeliveryEditor = (refreshAccount) => {
     } catch (error) {
       if (version === editVersion) status.textContent = error.message;
     } finally {
+      finish();
       saving = false;
       $("saveDelivery").disabled = false;
       $("cancelDelivery").disabled = false;

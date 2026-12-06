@@ -26,9 +26,11 @@ window.enableMemberMobileLogin = (onSignIn) => {
     busy = true;
     const button = form.querySelector("button");
     button.disabled = true;
+    const finish = MFBPending.start(button, status);
     try {
       await operation();
     } finally {
+      finish();
       busy = false;
       button.disabled = false;
     }

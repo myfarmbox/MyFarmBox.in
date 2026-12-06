@@ -94,37 +94,41 @@ window.createProfileTopup = (getMember, refreshAccount) => {
     const amount = Number($("topupAmount").value), id = getMember().id, request = ++version;
     if (!Number.isInteger(amount) || amount < 500 || amount > 10000) { status.textContent = "Choose a whole-rupee amount from ₹500 to ₹10,000."; return; }
     busy(true); status.textContent = "Preparing your payment…";
+    const finish = MFBPending.start(status, $("createTopup"));
     try {
       const result = await MFB.mutate("createProfileTopup", { amount });
       if (!current(id, request)) return;
       if (result.amount !== amount) throw new Error("Payment amount changed. Please try again.");
       renderPayment(result);
     } catch (error) { if (current(id, request)) status.textContent = error.message; }
-    finally { if (current(id, request)) busy(false); }
+    finally { finish(); if (current(id, request)) busy(false); }
   };
   $("topupNotifyForm").onsubmit = async event => {
     event.preventDefault();
     if (working || !payment || !getMember()) return;
     const id = getMember().id, request = ++version;
     busy(true); status.textContent = "Submitting for verification…";
+    const finish = MFBPending.start(status, $("notifyTopup"));
     try {
       const result = await MFB.mutate("notifyProfileTopup", { topupId: payment.id,
         paymentReference: $("topupPaymentReference").value.trim() });
       if (current(id, request)) renderPayment(result);
     } catch (error) { if (current(id, request)) status.textContent = error.message; }
-    finally { if (current(id, request)) busy(false); }
+    finally { finish(); if (current(id, request)) busy(false); }
   };
   $("checkTopup").onclick = async () => {
     if (working || !payment || !getMember()) return;
     const id = getMember().id, request = ++version;
     busy(true); status.textContent = "Checking payment…";
+    const finish = MFBPending.start(status, $("checkTopup"));
     try {
       const result = await MFB.api("profileTopupStatus", { topupId: payment.id });
       if (!current(id, request)) return;
+      finish();
       renderPayment(result);
       if (result.credited || result.status === "Verified") await refreshAccount();
     } catch (error) { if (current(id, request)) status.textContent = error.message; }
-    finally { if (current(id, request)) busy(false); }
+    finally { finish(); if (current(id, request)) busy(false); }
   };
   $("newTopup").onclick = () => { if (!working) clear(); };
   $("changeTopup").onclick = () => { if (!working) clear(); };
