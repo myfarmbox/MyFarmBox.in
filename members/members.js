@@ -1,7 +1,7 @@
 "use strict";
 (() => {
  const $=id=>document.getElementById(id),{el}=MFB;
- let searchVersion=0,profileVersion=0,selected='',signedOut=false;
+ let searchVersion=0,profileVersion=0,selected='',signedOut=false,listQuery='',listOffset=0,listMore=false;
  const money=n=>typeof n==='number'&&Number.isFinite(n)?(n>0?'+':n<0?'−':'')+new Intl.NumberFormat('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Math.abs(n)/100):'Not established';
  const date=s=>s&&Number.isFinite(Date.parse(s))?new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeZone:'Asia/Kolkata'}).format(new Date(s)):'—';
  function detail(root,title,values){const box=el('section',undefined,'member-detail');box.append(el('h3',title));values.forEach(v=>box.append(el('p',v)));root.append(box);}
@@ -20,16 +20,28 @@
    (m.transactions||[]).forEach(t=>{const row=el('tr');row.append(el('td',date(t.at)),el('td',t.type+(t.reference?' · '+t.reference:'')+(t.reason?' · '+t.reason:'')),el('td',t.order||'—'),el('td',money(t.change)));body.append(row);});table.append(body);wrap.append(table);block.append(wrap);root.append(block);
   }catch(e){if(!signedOut&&version===profileVersion)$('profile').replaceChildren(el('p',e.message));}
  }
- async function search(event){
-  event?.preventDefault();const version=++searchVersion,query=$('search').value.trim();if(query.length<2){$('searchStatus').textContent='Type at least 2 characters.';return;}
-  $('searchStatus').textContent='Searching…';$('results').replaceChildren();
-  try{const result=await MFB.api('staffMemberSearch',{query});if(signedOut||version!==searchVersion)return;
-   $('searchStatus').textContent=result.members.length+' members shown.'+(result.more?' Refine your search for more matches.':'');
-   for(const m of result.members){const b=el('button',undefined,'member-result');b.type='button';b.dataset.id=m.id;b.setAttribute('aria-pressed',String(selected===m.id));b.append(el('strong',m.name),el('small',m.id+' · '+(m.active?'Active':'Inactive')),el('small',m.phone||'Phone not recorded'));b.onclick=()=>open(m.id);$('results').append(b);}
-  }catch(e){if(!signedOut&&version===searchVersion)$('searchStatus').textContent=e.message;}
+ function renderList(result){
+  listOffset=result.offset||0;listMore=Boolean(result.more);const total=result.total??result.members.length;
+  $('searchStatus').textContent=total?((listOffset+1)+'–'+(listOffset+result.members.length)+' of '+total+' members'+(listQuery?' matching your search.':'.')):(listQuery?'No members match your search.':'No members found.');
+  $('results').replaceChildren();
+  for(const m of result.members){const b=el('button',undefined,'member-result');b.type='button';b.dataset.id=m.id;b.setAttribute('aria-pressed',String(selected===m.id));b.append(el('strong',m.name),el('small',m.id+' · '+(m.active?'Active':'Inactive')),el('small',m.phone||'Phone not recorded'));b.onclick=()=>open(m.id);$('results').append(b);}
+  $('previousMembers').disabled=listOffset===0;$('nextMembers').disabled=!listMore;
  }
- async function load(){signedOut=false;$('status').textContent='Checking team access…';try{await MFB.api('staffMemberSearch',{query:''});if(signedOut)return;$('work').hidden=false;$('googleLogin').hidden=true;$('logout').hidden=false;$('status').textContent='Search to open a member account. View only.';}catch(e){$('work').hidden=true;$('status').textContent=e.message;}}
+ async function list(query='',offset=0,initial=false){
+  const version=++searchVersion;listQuery=query;
+  $('searchStatus').textContent=query?'Searching…':'Loading members…';$('previousMembers').disabled=true;$('nextMembers').disabled=true;$('results').replaceChildren();
+  try{const result=await MFB.api('staffMemberSearch',{query,browse:true,offset});if(signedOut||version!==searchVersion)return;
+   renderList(result);
+   if(initial){$('work').hidden=false;$('googleLogin').hidden=true;$('logout').hidden=false;$('status').textContent='Select a member or use search. View only.';}
+  }catch(e){if(!signedOut&&version===searchVersion){$('searchStatus').textContent=e.message;if(initial){$('work').hidden=true;$('status').textContent=e.message;}}}
+ }
+ function search(event){event?.preventDefault();const query=$('search').value.trim();if(query.length===1){$('searchStatus').textContent='Type at least 2 characters, or clear the search to see all members.';return;}return list(query);}
+ async function load(){signedOut=false;$('status').textContent='Loading team member list…';await list('',0,true);}
  $('searchForm').onsubmit=search;$('demoLogin').onclick=load;
+ $('showAll').onclick=()=>{$('search').value='';list('');};
+ $('search').addEventListener('search',()=>{if(!$('search').value.trim())list('');});
+ $('previousMembers').onclick=()=>list(listQuery,Math.max(0,listOffset-30));
+ $('nextMembers').onclick=()=>{if(listMore)list(listQuery,listOffset+30);};
  $('logout').onclick=()=>{signedOut=true;searchVersion++;profileVersion++;selected='';$('work').hidden=true;$('results').replaceChildren();$('profile').replaceChildren();$('search').value='';MFB.signout();location.reload();};
  MFB.auth(load);
 })();
