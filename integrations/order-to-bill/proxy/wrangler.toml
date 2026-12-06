@@ -2,8 +2,8 @@ name = "myfarmbox-sheets-proxy"
 main = "worker.js"
 compatibility_date = "2026-01-01"
 [vars]
-ALLOWED_ORIGINS = "https://myfarmbox.github.io"
+ALLOWED_ORIGINS = "https://myfarmbox.github.io,https://myfarmbox.in"
 GOOGLE_CLIENT_ID = "323354268212-uk3ql0ahsvbh9fq0j4arcdmodvgkiavn.apps.googleusercontent.com"
 APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzg5w4RCU44n4Gg5JX-Oy7evx3zpj-yYWZrhhIiYM3SWFUKA66W1p38I29M816Pw8SM/exec"
-FIREBASE_PROJECT_ID = ""
+FIREBASE_PROJECT_ID = "project-5798657427231561704"
 # Set PROXY_SECRET using wrangler secret put PROXY_SECRET.
