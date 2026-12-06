@@ -4,6 +4,11 @@ const googleKeys = createRemoteJWKSet(
 );
 const firebaseCertificateUrl =
   "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com";
+const memberActions = new Set([
+  "memberAccess", "checkout", "registerMember", "saveMemberDetails",
+  "memberWhatsAppConsent", "createProfileTopup", "notifyProfileTopup", "profileTopupStatus",
+  "me", "memberProfile", "saveDeliveryAddress", "requestMembership",
+]);
 let certificates;
 let certificatesExpireAt = 0;
 
@@ -20,8 +25,8 @@ async function firebaseKey(header) {
   return importX509(certificates[header.kid], "RS256");
 }
 
-async function verifiedPhone(token, projectId) {
-  if (!projectId) throw new Error("Phone sign-in is unavailable");
+async function verifiedMember(token, projectId, phoneOnly) {
+  if (!projectId) throw new Error("Member sign-in is unavailable");
   const { payload } = await jwtVerify(token, firebaseKey, {
     algorithms: ["RS256"],
     issuer: "https://securetoken.google.com/" + projectId,
@@ -31,11 +36,16 @@ async function verifiedPhone(token, projectId) {
     clockTolerance: 5,
   });
   if (typeof payload.sub !== "string" || !payload.sub ||
-      typeof payload.auth_time !== "number" || payload.auth_time > Date.now() / 1000 + 5 ||
-      payload.firebase?.sign_in_provider !== "phone" ||
-      !/^\+[1-9]\d{9,14}$/.test(payload.phone_number || ""))
-    throw new Error("Verified mobile number required");
-  return payload.phone_number;
+      typeof payload.auth_time !== "number" || payload.auth_time > Date.now() / 1000 + 5)
+    throw new Error("Invalid member identity");
+  const provider = payload.firebase?.sign_in_provider;
+  if (provider === "phone" && /^\+[1-9]\d{9,14}$/.test(payload.phone_number || ""))
+    return "phone:" + payload.phone_number;
+  if (!phoneOnly && ["google.com", "password"].includes(provider) &&
+      payload.email_verified === true && typeof payload.email === "string" &&
+      /^[^\s@]+@[^\s@]+$/.test(payload.email))
+    return payload.email.toLowerCase();
+  throw new Error("Verified member identity required");
 }
 export default {
   async fetch(request, env) {
@@ -71,8 +81,9 @@ export default {
         const token = request.headers
           .get("Authorization")
           ?.replace(/^Bearer /, "");
-        if (body.signInMethod === "phone") {
-          identity = "phone:" + await verifiedPhone(token || "", env.FIREBASE_PROJECT_ID);
+        if (["phone", "firebase-member"].includes(body.signInMethod)) {
+          if (!memberActions.has(body.action)) throw new Error("Member sign-in is required for a member action");
+          identity = await verifiedMember(token || "", env.FIREBASE_PROJECT_ID, body.signInMethod === "phone");
         } else {
           const { payload } = await jwtVerify(token || "", googleKeys, {
             issuer: ["https://accounts.google.com", "accounts.google.com"],
