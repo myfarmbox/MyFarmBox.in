@@ -35,3 +35,8 @@
 .product-preparation-dialog::backdrop{background:#14251b66}
 .product-preparation-dialog h2{margin:0 0 7px;font-size:1.2rem}.product-preparation-dialog .preparation-pack{font-size:.85rem;color:#65735e}.product-preparation-dialog .preparation-options{font-size:.9rem}.product-preparation-dialog .preparation-options label{padding:12px 0;min-height:44px}.preparation-dialog-total{font-size:.86rem;line-height:1.5;background:#edf2e5;padding:12px;border-radius:10px}.preparation-done{display:block;width:100%;min-height:44px;border:0;border-radius:10px;background:#315b3e;color:white;font:600 .9rem 'DM Sans',sans-serif}
 @media(max-width:600px){#grid .card .content{height:350px;min-height:350px}.preparation-trigger{font-size:.67rem}.product-preparation-dialog{margin:auto auto 14px;max-height:80dvh}.product-preparation-dialog .preparation-options{font-size:.85rem}}
+
+/* Use the bundled Indian rupee glyph in rates, totals and price breakdowns.
+   The subset covers U+20B9 only, leaving other text in the normal brand font. */
+@font-face{font-family:'MFB Rupee';src:url('fonts/mfb-rupee.woff') format('woff');font-style:normal;font-weight:400;font-display:swap;unicode-range:U+20B9}
+.preparation-options label span,.preparation-dialog-total,.card .preparation-breakdown{font-family:'MFB Rupee','DM Sans',Arial,sans-serif}
