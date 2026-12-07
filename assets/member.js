@@ -81,17 +81,25 @@ function render() {
   const lines = MFBBasket.read();
   const target = $("lines");
   let total = 0;
+  const packTotals=new Map();for(const l of lines)packTotals.set(l.variant,(packTotals.get(l.variant)||0)+l.quantity);
   let valid = catalogueReady && lines.length > 0;
   target.replaceChildren();
   for (const [index, line] of lines.entries()) {
     const item = variants.get(line.variant);
-    const inRange = item && line.quantity >= item.min && line.quantity <= item.max;
+    const inRange = item && packTotals.get(line.variant) >= item.min && packTotals.get(line.variant) <= item.max;
+    let quote=null,prepError='';try{if(item)quote=MFBPreparation.quote(item,line.quantity,line.preparation,item.preparation);}catch(error){prepError=error.message;valid=false;}
     valid = valid && Boolean(inRange);
-    total += item ? item.price * line.quantity : 0;
+    total += quote?.total||0;
     const row = el("div", undefined, "cart-line");
     const info = el("div", item?.name || line.variant);
-    info.append(el("small", item ? item.label + " · " + coins(item.price * line.quantity) :
+    info.append(el("small", item ? item.label + ' · ' + (quote?coins(quote.total):prepError) :
       catalogueLoading ? "Checking availability" : "Currently unavailable"));
+    if(item){
+      if(quote?.preparation)info.append(el('small','Produce '+coins(quote.produce)+' + Preparation '+coins(quote.preparation)+' = '+coins(quote.total)+' (₹'+(quote.total/100).toFixed(2)+')','preparation-breakdown'));
+      const controls=MFBPreparation.controls(item,item.preparation,line.preparation,value=>{line.preparation=value;MFBBasket.write(lines);render();});
+      controls.disabled=busy;info.append(controls);
+      if(prepError){const clear=el('button','Remove preparation');clear.type='button';clear.disabled=busy;clear.onclick=()=>{line.preparation={peeled:false,chopped:false};MFBBasket.write(lines);render();};info.append(clear);}
+    }
     const quantity = el("input");
     quantity.type = "number";
     quantity.min = item?.min || 1;
@@ -221,7 +229,8 @@ if (isCart) {
     const finish = MFBPending.start(status, $("quickBuy"));
     render();
     try {
-      const order = await mutate("checkout", { address, lines: MFBBasket.read() });
+      const basket=MFBBasket.read(),quote=basket.reduce((sum,l)=>sum+MFBPreparation.quote(variants.get(l.variant),l.quantity,l.preparation,variants.get(l.variant).preparation).total,0);
+      const order = await mutate("checkout", { address, lines: basket, quote });
       MFBBasket.write([]);
       const result = order.data || order;
       finish();
@@ -251,7 +260,7 @@ if (isCart) {
     try {
       const catalog = await api("catalog");
       variants = new Map(catalog.flatMap(product => product.variants.map(variant =>
-        [variant.id, { ...variant, name: product.name }])));
+        [variant.id, { ...variant, name: product.name, preparation:product.preparation }])));
       catalogueReady = true;
     } catch (error) {
       status.textContent = error.message;

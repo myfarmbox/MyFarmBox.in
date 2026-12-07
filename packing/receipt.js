@@ -63,6 +63,8 @@ footer { border-top:1px dashed #000; padding-top:10px; margin-top:12px; font-siz
     const tbody=make('tbody');
     for(const line of order.lines){
       const actual=(order.bill?.lines||order.packed||[]).find(p=>p.lineId===line.lineId),row=make('tr'),name=make('td',line.name);
+      if(line.preparation&&line.preparation!=='None')name.append(make('small',line.preparation+(line.preparation==='Chopped'?' (includes peeling)':''),'skipped'));
+      if(bill&&actual?.preparationValue)name.append(make('small','Produce '+number(actual.produceValue)+' + Prep '+number(actual.preparationValue),'skipped'));
       if(actual?.skipped)name.append(make('small','Skipped','skipped'));
       row.append(name,make('td',qty(line.ordered,line.unit)),make('td',actual?qty(actual.actual,line.unit):'—'));
       if(bill)row.append(make('td',actual&&Number.isSafeInteger(actual.value)?number(actual.value):'—'));

@@ -3,8 +3,9 @@ window.MFBBasket = (() => {
   function read() {
     try {
       const lines = JSON.parse(localStorage.getItem(key) || "[]");
-      return Array.isArray(lines) ? lines.filter(line =>
+      const clean = Array.isArray(lines) ? lines.filter(line =>
         typeof line?.variant === "string" && Number.isInteger(line.quantity) && line.quantity > 0) : [];
+      try { return window.MFBPreparation ? MFBPreparation.group(clean) : clean; } catch { return clean; }
     } catch {
       return [];
     }

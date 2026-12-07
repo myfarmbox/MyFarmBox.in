@@ -27,7 +27,7 @@
     $('orderTitle').textContent=order.name+' · '+order.state;$('orderInfo').textContent=order.id+' · Delivery '+order.deliveryDate+' · '+order.address+(order.orderChannel==='Phone'?' · Phone order':'')+(order.staffNote?' · Team note: '+order.staffNote:'');
     $('itemList').replaceChildren();status('',true);
     order.lines.forEach((l,i)=>{
-      const row=el('div',undefined,'pack-item');row.append(el('strong',l.name),el('small','Ordered '+l.ordered+' '+l.unit+' · '+amount(l.value)));
+      const row=el('div',undefined,'pack-item');row.append(el('strong',l.name+(l.preparation&&l.preparation!=='None'?' · '+l.preparation+(l.preparation==='Chopped'?' (includes peeling)':''):'')),el('small','Ordered '+l.ordered+' '+l.unit+' · '+amount(l.value)));
       const label=el('label','Actual '+l.unit),input=el('input');input.type='number';input.dataset.line=i;input.min='0.001';input.max='1000000';input.step=['pcs','bunch'].includes(l.unit)?'1':'0.001';input.value=draft[i].actual??'';
       input.setAttribute('aria-label','Actual '+l.name+' in '+l.unit);input.disabled=!['Confirmed','Opened'].includes(order.state)||draft[i].skipped;
       label.append(input);row.append(label);
@@ -45,7 +45,7 @@
   }
   function summary(){
     const complete=draft.every((p,i)=>p.skipped||(Number.isFinite(p.actual)&&p.actual>0&&(!['pcs','bunch'].includes(selected.lines[i].unit)||Number.isInteger(p.actual))));
-    const actual=draft.reduce((sum,p,i)=>sum+(p.skipped?0:Number.isFinite(p.actual)?Math.round(selected.lines[i].price*p.actual/selected.lines[i].net):0),0);
+    const actual=draft.reduce((sum,p,i)=>sum+(p.skipped?0:Number.isFinite(p.actual)?MFBPreparation.actual(selected.lines[i],p.actual).value:0),0);
     const delta=actual-selected.total;
     $('billSummary').textContent='Estimated '+amount(selected.total)+(complete?' · Actual '+amount(actual)+' · '+(delta>0?'Additional debit '+amount(delta):delta<0?'Refund '+amount(-delta):'No Coins adjustment'):' · Enter each actual quantity or select Skip item.');
     $('savePacked').disabled=!complete||working;
@@ -126,7 +126,7 @@
     const doc=frame.contentDocument;if(!doc.body)return;
     const bill=$('previewKind').value==='bill'&&Boolean(selected.bill);
     try {
-      const preview={...selected,packed:['Confirmed','Opened'].includes(selected.state)?draft.map((p,i)=>({...p,actual:p.skipped?0:p.actual,value:p.skipped?0:Number.isFinite(p.actual)?Math.round(selected.lines[i].price*p.actual/selected.lines[i].net):0})):selected.packed};
+      const preview={...selected,packed:['Confirmed','Opened'].includes(selected.state)?draft.map((p,i)=>({...p,actual:p.skipped?0:p.actual,value:p.skipped?0:Number.isFinite(p.actual)?MFBPreparation.actual(selected.lines[i],p.actual).value:0})):selected.packed};
       // Do not imply an unmeasured item has been packed.
       if(['Confirmed','Opened'].includes(selected.state))preview.packed=preview.packed.filter(p=>p.skipped||Number.isFinite(p.actual));
       doc.head.replaceChildren();
