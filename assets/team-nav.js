@@ -4,7 +4,8 @@
  const logout=nav.querySelector('#logout');
  const pages=[['team','Team Desk'],['members','Members'],['phone-orders','Phone orders'],['availability','Availability'],['preparation','Preparation'],['packing','Packing & billing'],['payments','Coins payments'],['consolidation','Farm consolidation']];
  function render(access){
-  nav.replaceChildren();nav.hidden=!access?.allowed;if(!access?.allowed)return;
+  // Keep the hidden logout node in the DOM so workspace scripts can bind it before sign-in.
+  nav.replaceChildren(...(logout?[logout]:[]));nav.hidden=!access?.allowed;if(!access?.allowed)return;
   for(const [path,label] of pages){if(path!=='team'&&!access.menus.includes(path))continue;const a=document.createElement('a');a.href=new URL(path+'/',root).href;a.textContent=label;if(location.pathname.replace(/index\.html$/,'').replace(/\/$/,'')===new URL(a.href).pathname.replace(/\/$/,''))a.setAttribute('aria-current','page');nav.append(a);}
   if(access.owner&&access.setupUrl){const a=document.createElement('a');a.href=access.setupUrl;a.textContent='Setup team access';a.target='_blank';a.rel='noopener noreferrer';nav.append(a);}
   if(logout)nav.append(logout);
