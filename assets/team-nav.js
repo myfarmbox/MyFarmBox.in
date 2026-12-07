@@ -1,13 +1,13 @@
-"use strict";
+'use strict';
 (() => {
- const script=document.currentScript;
- const root=new URL('../',script.src);
- const pages=[['team','Team Desk'],['members','Members'],['phone-orders','Phone orders'],['availability','Availability'],['packing','Packing & billing'],['payments','Coins payments'],['consolidation','Farm consolidation']];
- const nav=document.querySelector('.team-header nav');if(!nav)return;
+ const root=new URL('../',document.currentScript.src),nav=document.querySelector('.team-header nav');if(!nav)return;
  const logout=nav.querySelector('#logout');
- const items=pages.map(([path,label])=>{const a=document.createElement('a');a.href=new URL(path+'/',root).href;a.textContent=label;
-  const current=location.pathname.replace(/index\.html$/,'').replace(/\/$/,'');
-  if(current===new URL(a.href).pathname.replace(/\/$/,''))a.setAttribute('aria-current','page');
-  return a;});
- nav.replaceChildren(...items,...(logout?[logout]:[]));
+ const pages=[['team','Team Desk'],['members','Members'],['phone-orders','Phone orders'],['availability','Availability'],['preparation','Preparation'],['packing','Packing & billing'],['payments','Coins payments'],['consolidation','Farm consolidation']];
+ function render(access){
+  nav.replaceChildren();nav.hidden=!access?.allowed;if(!access?.allowed)return;
+  for(const [path,label] of pages){if(path!=='team'&&!access.menus.includes(path))continue;const a=document.createElement('a');a.href=new URL(path+'/',root).href;a.textContent=label;if(location.pathname.replace(/index\.html$/,'').replace(/\/$/,'')===new URL(a.href).pathname.replace(/\/$/,''))a.setAttribute('aria-current','page');nav.append(a);}
+  if(access.owner&&access.setupUrl){const a=document.createElement('a');a.href=access.setupUrl;a.textContent='Setup team access';a.target='_blank';a.rel='noopener noreferrer';nav.append(a);}
+  if(logout)nav.append(logout);
+ }
+ document.addEventListener('mfb:team-access',event=>render(event.detail));render(window.MFBTeamAccess?.current);
 })();

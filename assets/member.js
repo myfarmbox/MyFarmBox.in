@@ -96,9 +96,9 @@ function render() {
       catalogueLoading ? "Checking availability" : "Currently unavailable"));
     if(item){
       if(quote?.preparation)info.append(el('small','Produce '+coins(quote.produce)+' + Preparation '+coins(quote.preparation)+' = '+coins(quote.total)+' (₹'+(quote.total/100).toFixed(2)+')','preparation-breakdown'));
-      const controls=MFBPreparation.controls(item,item.preparation,line.preparation,value=>{line.preparation=value;MFBBasket.write(lines);render();});
-      controls.disabled=busy;info.append(controls);
-      if(prepError){const clear=el('button','Remove preparation');clear.type='button';clear.disabled=busy;clear.onclick=()=>{line.preparation={peeled:false,chopped:false};MFBBasket.write(lines);render();};info.append(clear);}
+      let selectedPreparation='';try{selectedPreparation=MFBPreparation.name(line.preparation);}catch{}
+      if(selectedPreparation&&selectedPreparation!=='None')info.append(el('small','Preparation: '+selectedPreparation,'preparation-selected'));
+      if(prepError)info.append(el('small','Remove this item and choose it again from Products to update preparation.','preparation-breakdown'));
     }
     const quantity = el("input");
     quantity.type = "number";
