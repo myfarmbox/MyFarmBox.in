@@ -24,7 +24,7 @@
   function editable(){return selected&&['Confirmed','Opened'].includes(selected.state);}
   function open(order){
     selected=order;render();if($('selectionEmpty'))$('selectionEmpty').hidden=true;draft=order.lines.map(l=>{const p=(order.packed||order.draft)?.find(p=>p.lineId===l.lineId);return {lineId:l.lineId,actual:p?p.actual:null,skipped:p?p.skipped:false};});
-    $('orderTitle').textContent=order.name+' · '+order.state;$('orderInfo').textContent=order.id+' · Delivery '+order.deliveryDate+' · '+order.address;
+    $('orderTitle').textContent=order.name+' · '+order.state;$('orderInfo').textContent=order.id+' · Delivery '+order.deliveryDate+' · '+order.address+(order.orderChannel==='Phone'?' · Phone order':'')+(order.staffNote?' · Team note: '+order.staffNote:'');
     $('itemList').replaceChildren();status('',true);
     order.lines.forEach((l,i)=>{
       const row=el('div',undefined,'pack-item');row.append(el('strong',l.name),el('small','Ordered '+l.ordered+' '+l.unit+' · '+amount(l.value)));
