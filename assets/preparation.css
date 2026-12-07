@@ -11,3 +11,10 @@
 .card .buy{height:auto;min-height:44px;flex:none;margin-top:auto;padding-top:3px}
 .card .buy .add{height:auto;min-height:44px!important;line-height:1.35}
 @media(max-width:600px){.card .content{height:auto;min-height:0;padding:10px;gap:6px}.card .preparation-options{font-size:.66rem}.card .preparation-options label{align-items:flex-start;gap:5px}.card .preparation-breakdown{font-size:.65rem}.card .price-row{height:auto;min-height:0}.card .buy,.card .buy .add{height:auto;min-height:44px!important}}
+
+/* Mixed preparation cards keep their own natural height. */
+#grid{align-items:start}
+#grid .card{align-self:start;height:auto;min-height:0}
+#grid .card .content{flex:0 0 auto;height:auto;min-height:0}
+#grid .card .buy{margin-top:0}
+#grid .card .preparation-slot:has(>.preparation-options[hidden]){display:none}
