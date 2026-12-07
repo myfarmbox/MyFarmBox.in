@@ -12,9 +12,26 @@
 .card .buy .add{height:auto;min-height:44px!important;line-height:1.35}
 @media(max-width:600px){.card .content{height:auto;min-height:0;padding:10px;gap:6px}.card .preparation-options{font-size:.66rem}.card .preparation-options label{align-items:flex-start;gap:5px}.card .preparation-breakdown{font-size:.65rem}.card .price-row{height:auto;min-height:0}.card .buy,.card .buy .add{height:auto;min-height:44px!important}}
 
-/* Mixed preparation cards keep their own natural height. */
-#grid{align-items:start}
-#grid .card{align-self:start;height:auto;min-height:0}
-#grid .card .content{flex:0 0 auto;height:auto;min-height:0}
-#grid .card .buy{margin-top:0}
-#grid .card .preparation-slot:has(>.preparation-options[hidden]){display:none}
+/* Equal compact cards: one small picker row, full options outside the grid. */
+#grid{align-items:stretch}
+#grid .card{align-self:stretch;height:auto;min-height:0}
+#grid .card .image{aspect-ratio:1.65}
+#grid .card .content{display:grid;grid-template-rows:12px 36px 16px 68px 36px 88px 44px;gap:5px;padding:10px;flex:none;height:350px;min-height:350px;overflow:hidden}
+#grid .card .collection{line-height:12px}
+#grid .card h3{line-height:18px;min-height:0;max-height:36px;-webkit-line-clamp:2}
+#grid .card .tanglish{line-height:16px;margin:0}
+#grid .card .options{height:68px;min-height:0;overflow-y:auto;align-content:start;margin:0}
+#grid .card .preparation-slot{display:flex;align-items:center;min-height:0;height:36px}
+.preparation-trigger{border:1px solid #d5dfca;border-radius:8px;background:#eef3e7;color:#315b3e;width:100%;height:36px;padding:5px 8px;font:600 .74rem/1.2 'DM Sans',sans-serif;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.preparation-unavailable{font-size:.65rem;color:#87927d}
+#grid .card .price-row{height:88px;min-height:0;display:grid;grid-template-rows:64px 20px;gap:4px;margin:0;overflow:hidden}
+#grid .card .price{line-height:18px}
+#grid .card .price .rupee-value{line-height:14px;margin:0}
+#grid .card .preparation-breakdown{margin:3px 0 0;font-size:.64rem;line-height:12px;white-space:pre-line;text-align:right;overflow:hidden;max-height:24px}
+#grid .card .in-cart{font-size:.6rem;line-height:14px;padding:3px 5px;margin:0;height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#grid .card .buy{margin:0;padding:0;height:44px;min-height:44px}
+#grid .card .buy .add{height:44px;min-height:44px!important}
+.product-preparation-dialog{width:min(420px,calc(100% - 28px));max-height:80dvh;overflow:auto;padding:22px;border:1px solid #dce4d3;border-radius:18px;background:#fffefa;color:#203c2b;box-shadow:0 14px 60px #203c2b33}
+.product-preparation-dialog::backdrop{background:#14251b66}
+.product-preparation-dialog h2{margin:0 0 7px;font-size:1.2rem}.product-preparation-dialog .preparation-pack{font-size:.85rem;color:#65735e}.product-preparation-dialog .preparation-options{font-size:.9rem}.product-preparation-dialog .preparation-options label{padding:12px 0;min-height:44px}.preparation-dialog-total{font-size:.86rem;line-height:1.5;background:#edf2e5;padding:12px;border-radius:10px}.preparation-done{display:block;width:100%;min-height:44px;border:0;border-radius:10px;background:#315b3e;color:white;font:600 .9rem 'DM Sans',sans-serif}
+@media(max-width:600px){#grid .card .content{height:350px;min-height:350px}.preparation-trigger{font-size:.67rem}.product-preparation-dialog{margin:auto auto 14px;max-height:80dvh}.product-preparation-dialog .preparation-options{font-size:.85rem}}
