@@ -24,6 +24,7 @@
  function message(data,includeDelivered=false){
   const lines=['*MyFarmBox | Warehouse*','Consolidation from: '+day(data.from),'To: '+day(data.to),'Total orders: '+data.orderCount+(includeDelivered?' · Includes delivered orders':''),''];
   lines.push('*Orders included*');for(const order of data.orders)lines.push(clean(order.id)+' | '+clean(order.name)+' | '+day(order.deliveryDate));lines.push('');
+  lines.push('*Group totals*');for(const group of data.groups)lines.push(clean(group.name)+' | '+groupTotal(group));lines.push('');
   for(const group of data.groups){if(!group.items.length)continue;lines.push('------------------------','*'+clean(group.name)+' | '+groupTotal(group)+'*');for(const item of group.items){lines.push('*'+clean(item.name)+' | '+qty(item.quantity)+' '+clean(item.unit)+'*');for(const pack of item.breakdown)lines.push(packLine(pack));lines.push('Orders: '+item.orderIds.map(clean).join(', '),'');}}
   lines.push('Ordered demand; unchecked orders and skipped items excluded.','Chopped includes peeling; do not count it again.');return lines.join('\n');
  }

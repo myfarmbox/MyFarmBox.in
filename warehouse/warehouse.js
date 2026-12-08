@@ -4,7 +4,7 @@
  let version=0,message='',source=null,selected=new Set(),includeDelivered=false;
  const now=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());$('from').value=$('to').value=now;
  function resetCopy(){message='';$('copyWhatsApp').disabled=true;$('copyStatus').textContent='';$('copyFallback').hidden=true;$('whatsappMessage').value='';}
- function clear(){version++;source=null;selected.clear();resetCopy();$('orderRoster').replaceChildren();$('orderRoster').hidden=true;$('groups').replaceChildren();$('summary').textContent='Load the work list for these dates.';$('print').disabled=true;}
+ function clear(){version++;$('groupSummary').replaceChildren();$('groupSummary').hidden=true;source=null;selected.clear();resetCopy();$('orderRoster').replaceChildren();$('orderRoster').hidden=true;$('groups').replaceChildren();$('summary').textContent='Load the work list for these dates.';$('print').disabled=true;}
  for(const id of ['from','to','delivered'])$(id).onchange=clear;
  function draw(){
   resetCopy();const d=select(source,selected),days=[...new Set(d.orders.map(o=>o.deliveryDate))].sort();
@@ -12,6 +12,7 @@
   $('rosterTitle').textContent='Orders included · '+d.orderCount;
   $('selectAllOrders').checked=source.orders.length>0&&selected.size===source.orders.length;$('selectAllOrders').indeterminate=selected.size>0&&selected.size<source.orders.length;
   for(const row of $('orderRoster').querySelectorAll('[data-order]')){const checked=selected.has(row.dataset.order);row.classList.toggle('excluded-order',!checked);row.querySelector('input').checked=checked;}
+  const overview=$('groupSummary');overview.replaceChildren(el('h2','Group totals'));for(const group of d.groups){const row=el('div',undefined,'group-summary-row');row.append(el('span',group.name),el('strong',MFBWarehouseShare.groupTotal(group)));overview.append(row);}overview.hidden=false;
   $('groups').replaceChildren();
   for(const group of d.groups){const card=el('section',undefined,'panel');card.classList.toggle('empty-group',!group.items.length);const groupHeading=el('h2',undefined,'group-total');groupHeading.append(el('span',group.name),el('span','| '+MFBWarehouseShare.groupTotal(group)));card.append(groupHeading);if(!group.items.length)card.append(el('p','No work for this group.'));
    for(const item of group.items){const row=el('div',undefined,'work-row'),heading=el('div',undefined,'product-total');heading.append(el('strong',item.name),el('strong',new Intl.NumberFormat('en-IN',{maximumFractionDigits:6}).format(item.quantity)+' '+item.unit));row.append(heading);for(const pack of item.breakdown)row.append(el('p',packLine(pack)));row.append(el('small',item.orderIds.join(', ')));card.append(row);}$('groups').append(card);
