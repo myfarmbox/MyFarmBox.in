@@ -3,13 +3,25 @@
  const clean=value=>String(value??'').replace(/[\r\n]+/g,' ').trim();
  const qty=n=>new Intl.NumberFormat('en-IN',{maximumFractionDigits:6}).format(n);
  function day(value){const at=new Date(String(value)+'T12:00:00+05:30');return Number.isFinite(at.getTime())?new Intl.DateTimeFormat('en-IN',{weekday:'long',day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}).format(at):clean(value);}
+ function select(data,selectedIds){
+  const orders=data.orders.filter(o=>selectedIds.has(o.id)),allowed=new Set(orders.map(o=>o.id));
+  const groups=data.groups.map(group=>{const products=new Map();
+   for(const item of group.items){const allocations=item.allocations.filter(a=>allowed.has(a.orderId));if(!allocations.length)continue;
+    const key=JSON.stringify([item.product,item.unit]);
+    if(!products.has(key))products.set(key,{name:item.name,product:item.product,unit:item.unit,micro:0,breakdown:[],orders:new Set()});
+    const product=products.get(key),micro=allocations.reduce((sum,a)=>sum+Math.round(a.quantity*1000000),0),packs=allocations.reduce((sum,a)=>sum+a.packs,0),ids=[...new Set(allocations.map(a=>a.orderId))];
+    product.micro+=micro;ids.forEach(id=>product.orders.add(id));product.breakdown.push({label:item.label||'Standard pack',packs,orderCount:ids.length,orderIds:ids});
+   }
+   return {name:group.name,items:[...products.values()].map(p=>({name:p.name,unit:p.unit,quantity:p.micro/1000000,breakdown:p.breakdown,orderIds:[...p.orders].sort(),orderCount:p.orders.size}))};
+  });return {...data,orders,orderCount:orders.length,groups};
+ }
+ function packLine(pack){return clean(pack.label)+' × '+qty(pack.packs)+' '+(pack.packs===1?'pack':'packs')+' in '+pack.orderCount+' '+(pack.orderCount===1?'order':'orders');}
  function message(data,includeDelivered=false){
   const lines=['*MyFarmBox | Warehouse*','Consolidation from: '+day(data.from),'To: '+day(data.to),'Total orders: '+data.orderCount+(includeDelivered?' · Includes delivered orders':''),''];
-  if(Array.isArray(data.orders)){lines.push('*Orders included*');for(const order of data.orders)lines.push(clean(order.id)+' | '+clean(order.name)+' | '+day(order.deliveryDate));lines.push('');}else lines.push('Order names unavailable: update Warehouse backend.','');
-  for(const group of data.groups||[]){if(!group.items?.length)continue;lines.push('------------------------','*'+clean(group.name)+'*');for(const item of group.items){lines.push('- '+clean(item.name)+(item.label?' ('+clean(item.label)+')':'')+': '+qty(item.quantity)+' '+clean(item.unit)+' | '+qty(item.packs)+' packs | '+item.orderCount+' orders');if(item.orderIds?.length)lines.push('  Orders: '+item.orderIds.map(clean).join(', '));}lines.push('');}
-  lines.push('Ordered demand; skipped items excluded.','Chopped includes peeling; do not count it again.');
-  return lines.join('\n');
+  lines.push('*Orders included*');for(const order of data.orders)lines.push(clean(order.id)+' | '+clean(order.name)+' | '+day(order.deliveryDate));lines.push('');
+  for(const group of data.groups){if(!group.items.length)continue;lines.push('------------------------','*'+clean(group.name)+'*');for(const item of group.items){lines.push('*'+clean(item.name)+' | '+qty(item.quantity)+' '+clean(item.unit)+'*');for(const pack of item.breakdown)lines.push(packLine(pack));lines.push('Orders: '+item.orderIds.map(clean).join(', '),'');}}
+  lines.push('Ordered demand; unchecked orders and skipped items excluded.','Chopped includes peeling; do not count it again.');return lines.join('\n');
  }
- if(typeof module!=='undefined')module.exports={message,day};
- if(typeof window!=='undefined')window.MFBWarehouseShare={message,day};
+ if(typeof module!=='undefined')module.exports={message,day,select,packLine};
+ if(typeof window!=='undefined')window.MFBWarehouseShare={message,day,select,packLine};
 })();
