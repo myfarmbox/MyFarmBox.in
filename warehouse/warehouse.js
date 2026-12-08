@@ -13,7 +13,7 @@
   $('selectAllOrders').checked=source.orders.length>0&&selected.size===source.orders.length;$('selectAllOrders').indeterminate=selected.size>0&&selected.size<source.orders.length;
   for(const row of $('orderRoster').querySelectorAll('[data-order]')){const checked=selected.has(row.dataset.order);row.classList.toggle('excluded-order',!checked);row.querySelector('input').checked=checked;}
   $('groups').replaceChildren();
-  for(const group of d.groups){const card=el('section',undefined,'panel');card.classList.toggle('empty-group',!group.items.length);card.append(el('h2',group.name+' · '+group.items.length+' products'));if(!group.items.length)card.append(el('p','No work for this group.'));
+  for(const group of d.groups){const card=el('section',undefined,'panel');card.classList.toggle('empty-group',!group.items.length);card.append(el('h2',group.name+' · '+group.items.length+(group.items.length===1?' product':' products')));if(!group.items.length)card.append(el('p','No work for this group.'));
    for(const item of group.items){const row=el('div',undefined,'work-row'),heading=el('div',undefined,'product-total');heading.append(el('strong',item.name),el('strong',new Intl.NumberFormat('en-IN',{maximumFractionDigits:6}).format(item.quantity)+' '+item.unit));row.append(heading);for(const pack of item.breakdown)row.append(el('p',packLine(pack)));row.append(el('small',item.orderIds.join(', ')));card.append(row);}$('groups').append(card);
   }
   message=MFBWarehouseShare.message(d,includeDelivered);$('print').disabled=$('copyWhatsApp').disabled=!d.orderCount;$('status').textContent=d.orderCount?'Work list updated for selected orders.':'No orders selected. Tick an order to include it.';
