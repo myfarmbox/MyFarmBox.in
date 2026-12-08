@@ -3,6 +3,7 @@
  const clean=value=>String(value??'').replace(/[\r\n]+/g,' ').trim();
  const qty=n=>new Intl.NumberFormat('en-IN',{maximumFractionDigits:6}).format(n);
  function day(value){const at=new Date(String(value)+'T12:00:00+05:30');return Number.isFinite(at.getTime())?new Intl.DateTimeFormat('en-IN',{weekday:'long',day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}).format(at):clean(value);}
+ function timestamp(value){const at=new Date(value);return Number.isFinite(at.getTime())?new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true,timeZone:'Asia/Kolkata'}).format(at)+' IST':'';}
  function select(data,selectedIds){
   const orders=data.orders.filter(o=>selectedIds.has(o.id)),allowed=new Set(orders.map(o=>o.id));
   const groups=data.groups.map(group=>{const products=new Map();
@@ -23,11 +24,12 @@
  function packLine(pack){return (pack.cleaning?cleaningLabel(pack.label):clean(pack.label))+' × '+qty(pack.packs)+' '+(pack.packs===1?'pack':'packs')+' in '+pack.orderCount+' '+(pack.orderCount===1?'order':'orders');}
  function message(data,includeDelivered=false){
   const lines=['*MyFarmBox | Warehouse*','Consolidation from: '+day(data.from),'To: '+day(data.to),'Total orders: '+data.orderCount+(includeDelivered?' · Includes delivered orders':''),''];
+  if(data.generatedAt)lines.splice(1,0,'Consolidated on: '+timestamp(data.generatedAt));
   lines.push('*Orders included*');for(const order of data.orders)lines.push(clean(order.id)+' | '+clean(order.name)+' | '+day(order.deliveryDate));lines.push('');
   lines.push('*Group totals*');for(const group of data.groups)lines.push(clean(group.name)+' | '+groupTotal(group));lines.push('');
   for(const group of data.groups){if(!group.items.length)continue;lines.push('------------------------','*'+clean(group.name)+' | '+groupTotal(group)+'*');for(const item of group.items){lines.push('*'+clean(item.name)+' | '+qty(item.quantity)+' '+clean(item.unit)+'*');for(const pack of item.breakdown)lines.push(packLine(pack));lines.push('Orders: '+item.orderIds.map(clean).join(', '),'');}}
   lines.push('Ordered demand; unchecked orders and skipped items excluded.','Chopped includes peeling; do not count it again.');return lines.join('\n');
  }
- if(typeof module!=='undefined')module.exports={message,day,select,packLine,cleaningLabel,groupTotal};
- if(typeof window!=='undefined')window.MFBWarehouseShare={message,day,select,packLine,cleaningLabel,groupTotal};
+ if(typeof module!=='undefined')module.exports={message,day,select,packLine,cleaningLabel,groupTotal,timestamp};
+ if(typeof window!=='undefined')window.MFBWarehouseShare={message,day,select,packLine,cleaningLabel,groupTotal,timestamp};
 })();

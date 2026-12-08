@@ -4,10 +4,10 @@
  let version=0,message='',source=null,selected=new Set(),includeDelivered=false;
  const now=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());$('from').value=$('to').value=now;
  function resetCopy(){message='';$('copyWhatsApp').disabled=true;$('copyStatus').textContent='';$('copyFallback').hidden=true;$('whatsappMessage').value='';}
- function clear(){version++;$('groupSummary').replaceChildren();$('groupSummary').hidden=true;source=null;selected.clear();resetCopy();$('orderRoster').replaceChildren();$('orderRoster').hidden=true;$('groups').replaceChildren();$('summary').textContent='Load the work list for these dates.';$('print').disabled=true;}
+ function clear(){version++;$('reportBrand').hidden=true;$('consolidatedAt').textContent='';$('groupSummary').replaceChildren();$('groupSummary').hidden=true;source=null;selected.clear();resetCopy();$('orderRoster').replaceChildren();$('orderRoster').hidden=true;$('groups').replaceChildren();$('summary').textContent='Load the work list for these dates.';$('print').disabled=true;}
  for(const id of ['from','to','delivered'])$(id).onchange=clear;
  function draw(){
-  resetCopy();const d=select(source,selected),days=[...new Set(d.orders.map(o=>o.deliveryDate))].sort();
+  resetCopy();const d=select(source,selected);d.generatedAt=new Date().toISOString();$('consolidatedAt').textContent='Consolidated on: '+MFBWarehouseShare.timestamp(d.generatedAt);$('reportBrand').hidden=false;const days=[...new Set(d.orders.map(o=>o.deliveryDate))].sort();
   $('summary').textContent='Consolidation from '+day(d.from)+' to '+day(d.to)+'\nDelivery: '+(days.length?days.map(day).join('; '):'No orders selected')+'\nTotal orders: '+d.orderCount+' selected of '+source.orderCount+(includeDelivered?' · Includes delivered orders':'');
   $('rosterTitle').textContent='Orders included · '+d.orderCount;
   $('selectAllOrders').checked=source.orders.length>0&&selected.size===source.orders.length;$('selectAllOrders').indeterminate=selected.size>0&&selected.size<source.orders.length;
