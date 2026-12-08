@@ -55,9 +55,11 @@ window.MFBHistory = (() => {
     const summary = MFB.el("summary", undefined, "order-summary");
     const shortDate = order.at && Number.isFinite(Date.parse(order.at))
       ? new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }).format(new Date(order.at)) : "—";
-    const state = order.liveOrder || source !== "members_sheet" ? order.state
+    const state = order.paymentSource === "Orders" ? order.paymentState
+      : order.liveOrder || source !== "members_sheet" ? order.state
       : order.paymentState || (order.paymentVerified ? "Paid" : "Verification pending");
-    const paid = order.coinsSettled || order.paymentVerified || state === "No amount due";
+    const paid = order.paymentSource === "Orders" ? order.paymentRecordedPaid
+      : order.coinsSettled || order.paymentVerified || state === "No amount due";
     const id = MFB.el("strong", order.id, "order-summary-id"); id.title = order.id;
     summary.append(MFB.el("span", shortDate, "order-summary-date"), id,
       MFB.el("span", state || "Pending", "payment-badge " + (paid ? "payment-paid" : "payment-pending")),
@@ -78,7 +80,7 @@ window.MFBHistory = (() => {
         ["Verified paid", amount(order.verifiedPaid)],
         ["Pending verification", order.billUnderReview ? "Under review" : amount(order.pendingVerification)],
       ];
-      if (order.liveOrder) values.splice(3, 2);
+      if (order.liveOrder || order.paymentSource === "Orders") values.splice(3, 2);
       for(const refund of order.refunds||[]) {
         const names=refund.items.map(item=>{const line=order.lines.find(l=>l.lineId===item.lineId);return (line?.name||'Item')+' · '+item.percent+'% total refund · +'+MFB.money(item.amount)+' Coins';}).join('; ');
         body.append(MFB.el('p','Wallet refund '+new Date(refund.at).toLocaleDateString('en-IN')+': '+names,'history-note'));
@@ -90,8 +92,8 @@ window.MFBHistory = (() => {
       }
       body.append(figures);
       if (order.billId) body.append(MFB.el("p", "Bill " + order.billId + " · " + date(order.billDate)));
-      if (order.paymentVerified) body.append(MFB.el("p", "Bank verified" + (order.paymentVerifiedAt ? " on " + date(order.paymentVerifiedAt) : ""), "history-note"));
-      else if (!order.liveOrder && /^paid$/i.test(order.paymentStatus || ""))
+      if (order.paymentSource !== "Orders" && order.paymentVerified) body.append(MFB.el("p", "Bank verified" + (order.paymentVerifiedAt ? " on " + date(order.paymentVerifiedAt) : ""), "history-note"));
+      else if (order.paymentSource !== "Orders" && !order.liveOrder && /^paid$/i.test(order.paymentStatus || ""))
         body.append(MFB.el("p", "Recorded as paid; bank matching is pending.", "history-note"));
       if (order.state && order.state !== "Not recorded" && !/^(paid|unpaid|pending)$/i.test(order.state))
         body.append(MFB.el("p", "Order status: " + order.state));
