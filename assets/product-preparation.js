@@ -8,7 +8,7 @@
   if(!usable)return make('span','No preparation options','preparation-unavailable');
   const button=make('button',undefined,'preparation-trigger');button.type='button';button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-controls','productPreparationDialog');button.setAttribute('aria-label','Choose preparation for '+productName);
   let selected=P.choice(input);function label(){const name=P.name(selected);button.textContent=(name==='None'?'Preparation':name)+' ▾';}label();
-  button.onclick=()=>{init();title.textContent=productName;pack.textContent=packLabel+' · Preparation is optional. Chopped includes skin peeling.';
+  button.onclick=()=>{init();title.textContent=productName;pack.textContent=packLabel+' · Preparation is optional.'+(config.peeled&&config.chopped?' Chopped includes skin peeling.':'');
    const update=()=>{const q=P.quote(v,1,selected,config);total.textContent='Produce '+(q.produce/100).toFixed(2)+' + Preparation '+(q.preparation/100).toFixed(2)+' = '+(q.total/100).toFixed(2)+' MFB Coins (₹'+(q.total/100).toFixed(2)+')';};
    slot.replaceChildren(P.controls(v,config,selected,value=>{selected=P.choice(value);label();onchange(selected);update();}));update();dialog.showModal();
   };return button;
