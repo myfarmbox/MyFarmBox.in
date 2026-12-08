@@ -11,12 +11,12 @@
    const controls=[];
    for(const [market,currency,config,enabled] of [['IN','₹',p.preparation,p.inEnabled],['SG','S$',p.preparationSG,p.sgEnabled]]){
     const field=el('fieldset',undefined,'prep-market'),legend=el('legend',market==='IN'?'India · INR':'Singapore · SGD'),switchLabel=el('label',undefined,'market-toggle'),toggle=el('input');toggle.type='checkbox';toggle.checked=Boolean(enabled);toggle.setAttribute('aria-label',market+' preparation available');switchLabel.append(toggle,el('span','Preparation available'));
-    const grid=el('div',undefined,'prep-fields'),peel=el('input'),chop=el('input');for(const input of [peel,chop]){input.type='number';input.min='0';input.max='100000';input.step='0.01';}
+    const grid=el('div',undefined,'prep-fields'),peel=el('input'),chop=el('input');for(const input of [peel,chop]){input.type='number';input.inputMode='decimal';input.min='0';input.max='100000';input.step='0.01';}
     peel.value=String((config?.peelRate||0)/100);chop.value=String((config?.chopRate||0)/100);
-    for(const [text,input] of [['Skin Peeled · '+currency+'/kg',peel],['Chopped · '+currency+'/kg',chop]]){const label=el('label',text);label.append(input);grid.append(label);}field.append(legend,switchLabel,grid);card.append(field);controls.push({market,toggle,peel,chop});
+    for(const [text,input] of [['Skin Peeled · '+currency+'/kg',peel],['Chopped · '+currency+'/kg',chop]]){const label=el('label',text);input.setAttribute('aria-label',p.name+' '+market+' '+text);label.append(input);grid.append(label);}field.append(legend,switchLabel,grid);card.append(field);controls.push({market,toggle,peel,chop});
    }
-   const save=el('button','Save product settings'),note=el('span','','save-note');note.setAttribute('role','status');card.append(save,note);
-   function state(){mode.disabled=save.disabled=working;for(const c of controls){c.toggle.disabled=working;c.peel.disabled=working||!c.toggle.checked||mode.value==='None';c.chop.disabled=working||!c.toggle.checked||mode.value!=='Skin Peeled, Chopped';}}
+   const save=el('button','Save product settings'),note=el('span','','save-note');note.setAttribute('role','status');card.append(el('p','Enter rates first, choose preparation options, then enable IN or SG when ready. Rates can be saved while a market is off.','prep-edit-hint'),save,note);
+   function state(){mode.disabled=save.disabled=working;for(const c of controls){c.toggle.disabled=working;c.peel.disabled=working;c.chop.disabled=working;}}
    mode.onchange=state;controls.forEach(c=>c.toggle.onchange=state);states.push(state);state();
    save.onclick=async()=>{
     if(working)return;const a=controls[0],b=controls[1];
