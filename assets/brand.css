@@ -1,0 +1,5 @@
+/* One original logo asset and consistent header sizing across the site. */
+header a.brand,header a.home-brand{flex-shrink:0;align-self:center}
+header a.brand img,header a.home-brand img{display:block!important;width:78px!important;height:78px!important;min-width:78px!important;max-width:none!important;object-fit:contain!important;border-radius:0!important;clip-path:none!important;background:transparent!important;box-shadow:none!important;flex-shrink:0}
+#mfb-site-footer .mfb-footer-intro img{border-radius:0;object-fit:contain}
+@media(max-width:650px){header a.brand img,header a.home-brand img{width:52px!important;height:52px!important;min-width:52px!important}}
