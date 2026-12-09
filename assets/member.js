@@ -74,7 +74,8 @@ function render() {
   if (!isCart) {
     renderProfile();
     deliveryEditor?.show(member);
-    MFBHistory.render($("orders"), member?.orders || [], member?.source);
+    if(member?.historyPending){$('orders').replaceChildren(el('p','Loading your order history…','history-note'));}
+    else {MFBHistory.render($("orders"), member?.orders || [], member?.source);if(member?.historyError){const retry=el('button','Retry order history');retry.type='button';retry.onclick=()=>loadMemberHistory(memberLoad,member.id);$('orders').append(el('p','Your account is ready. Order history could not load.','history-note'),retry);}}
     return;
   }
 
@@ -160,7 +161,7 @@ async function loadMember() {
   status.textContent = "Loading your account…";
   const finish = MFBPending.start(status);
   try {
-    const profile = await api(config.mode === "demo" ? "me" : "memberAccess", { cart: isCart });
+    const profile = await api(config.mode === "demo" ? "me" : "memberAccess", { cart: isCart,summaryOnly: true });
     if (request !== memberLoad) return;
     member = profile.staff || profile.signupRequired ? null : profile;
     $("logout").hidden = false;
@@ -182,8 +183,20 @@ async function loadMember() {
     finish();
   }
   render();
+  if(!isCart&&member?.historyPending)loadMemberHistory(request,member.id);
   if (config.mode === "live" && !autoOpenCoins) window.MFBWelcome?.member(member);
   if (autoOpenCoins && member?.topupEnabled && topupUI) { autoOpenCoins = false; $("walletTopUpLink").click(); }
+}
+
+async function loadMemberHistory(request,id){
+  if(request!==memberLoad||member?.id!==id)return;
+  member.historyPending=true;member.historyError=false;render();
+  try{
+    const full=await api('memberProfile');
+    if(request!==memberLoad||member?.id!==id||full.id!==id)return;
+    member=full;
+  }catch(error){if(request!==memberLoad||member?.id!==id)return;member={...member,historyPending:false,historyError:true};}
+  if(request===memberLoad&&member?.id===id)render();
 }
 
 $("demoLogin").onclick = loadMember;

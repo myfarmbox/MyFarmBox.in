@@ -2,6 +2,7 @@
 (() => {
   const $=id=>document.getElementById(id),{el,money}=MFB;
   const desktop=globalThis.matchMedia?.('(min-width:1100px)');
+  let catalogReady=false,catalogPromise=null;
   let catalog=[],orders=[],billPayment=null,selected=null,working=false,draft=[],loadVersion=0;
   const status=(text,desk=false)=>$(desk?'deskStatus':'status').textContent=text;
   const amount=n=>money(n)+' Coins';
@@ -54,7 +55,7 @@
   }
   async function load(){
     const request=++loadVersion;
-    try{if(config.mode!=='live')throw Error('This desk requires the connected Sheets service.');const data=await MFB.api('packingOrders');if(request!==loadVersion)return;catalog=data.catalog||[];orders=data.orders;billPayment=data.billPayment||null;globalThis.MFBBillEdit?.configure(data.billEdit);$('work').hidden=false;$('logout').hidden=false;$('googleLogin').hidden=true;render();status(orders.length+' orders loaded.');}
+    try{if(config.mode!=='live')throw Error('This desk requires the connected Sheets service.');const boot=globalThis.MFBTeamAccess?.current;const data=boot?.initialPacking||await MFB.api('packingOrders',{omitCatalog:true});if(boot?.initialPacking)delete boot.initialPacking;if(request!==loadVersion)return;if(!data.catalogOmitted){catalog=data.catalog||[];catalogReady=true;}orders=data.orders;billPayment=data.billPayment||null;globalThis.MFBBillEdit?.configure(data.billEdit);$('work').hidden=false;$('logout').hidden=false;$('googleLogin').hidden=true;render();status(orders.length+' orders loaded.');}
     catch(e){status(e.message);throw e;}
   }
   async function save(action,data){
@@ -71,7 +72,7 @@
   function extraTools(order){
     $('saveProgress').hidden=!editable();$('draftTools').hidden=!editable();$('refundTools').hidden=order.state!=='Delivered'||!order.bill;
     $('addItemSearch').value='';$('addVariant').value='';$('selectedAddItem').textContent='';$('addItemResults').replaceChildren();$('addDraftItem').disabled=true;$('addQuantity').value='1';$('addSearchHint').textContent='Type the first 3 characters of the product name.';
-    $('addItemSearch').oninput=()=>{
+    const renderAddSearch=()=>{
       const query=$('addItemSearch').value.trim().toLocaleLowerCase();
       $('addVariant').value='';$('selectedAddItem').textContent='';$('addDraftItem').disabled=true;$('addItemResults').replaceChildren();
       if(query.length<3){$('addSearchHint').textContent='Type at least 3 characters to search.';return;}
@@ -83,6 +84,16 @@
         $('addItemResults').append(button);
       }
       $('addSearchHint').textContent=count?count+' matching pack options. Select one below.':'No products start with “'+$('addItemSearch').value.trim()+'”.';
+    };
+    $('addItemSearch').oninput=async()=>{
+      const query=$('addItemSearch').value.trim().toLocaleLowerCase();
+      if(query.length<3){renderAddSearch();return;}
+      if(!catalogReady){
+        $('addSearchHint').textContent='Loading products…';
+        try{catalogPromise=catalogPromise||MFB.api('catalog').then(value=>{catalog=value;catalogReady=true;}).finally(()=>{catalogPromise=null;});await catalogPromise;}
+        catch(error){$('addSearchHint').textContent='Products could not load. Type again to retry.';return;}
+      }
+      if($('addItemSearch').value.trim().toLocaleLowerCase()===query)renderAddSearch();
     };
     $('refundItems').replaceChildren();const selections=[];
     for(const billed of order.state==='Delivered'?(order.bill?.lines||[]):[]){
@@ -110,7 +121,7 @@
   if($('previewKind'))$('previewKind').onchange=renderReceiptPreview;
   if($('receiptPreview'))$('receiptPreview').onload=renderReceiptPreview;
   $('includePaymentQr').onchange=renderReceiptPreview;
-  $('logout').onclick=()=>{globalThis.MFBBillEdit?.clear();loadVersion++;MFB.signout();orders=[];billPayment=null;selected=null;draft=[];$('orderDialog').close();$('work').hidden=true;$('googleLogin').hidden=false;$('logout').hidden=true;status('Signed out.');};
+  $('logout').onclick=()=>{globalThis.MFBBillEdit?.clear();loadVersion++;MFB.signout();catalogReady=false;catalog=[];orders=[];billPayment=null;selected=null;draft=[];$('orderDialog').close();$('work').hidden=true;$('googleLogin').hidden=false;$('logout').hidden=true;status('Signed out.');};
   function makePaymentQr(bill){
     if(!bill||!$('includePaymentQr').checked)return undefined;
     const link=MFBReceipt.paymentLink(selected,billPayment);

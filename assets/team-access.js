@@ -14,7 +14,7 @@
  M.signout=(...args)=>{generation++;locked('Signed out. Sign in with an authorised team account.');return originalSignout(...args);};
  M.auth=(callback,onSignout)=>originalAuth(async(...args)=>{
   const request=++generation;hideWork();if(nav())nav().hidden=true;const n=status();if(n)n.textContent='Checking Team Desk access…';let access;
-  try{access=await M.api('teamAccess');}catch(error){if(request===generation)locked(error.message||'Could not verify Team Desk access. Refresh to try again.');return;}
+  try{access=await M.api('teamAccess',{workspace:page,fastBoot:page==='packing'});}catch(error){if(request===generation)locked(error.message||'Could not verify Team Desk access. Refresh to try again.');return;}
   if(request!==generation)return;
   if(!access?.allowed||!Array.isArray(access.menus)){locked('This Google account does not have Team Desk access.');return;}
   const allowed=page==='team'||access.menus.includes(page);announce(access);if(nav())nav().hidden=false;
