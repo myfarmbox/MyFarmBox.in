@@ -23,4 +23,3 @@
 
 .add-item-results{display:grid;gap:8px;max-height:260px;overflow-y:auto;margin:10px 0}.add-item-results .add-item-result{width:100%;min-height:44px;text-align:left;white-space:normal;padding:12px;background:#fffdf5;color:#315b3e;border:1px solid #dce4d4;border-radius:10px}#addItemSearch{width:100%;font-size:16px}#selectedAddItem:not(:empty){background:#e8efde;color:#315b3e;padding:10px;border-radius:9px;font-weight:600}
 
-#billPayments{border:1px solid #dce3d5;border-radius:14px;padding:16px;margin-bottom:20px;background:#f5f7ef}#billPayments form{display:grid;gap:12px;margin-top:12px}#billPayments label{display:grid;gap:6px}#billPayments label:has(input[type=checkbox]){display:flex;align-items:flex-start;gap:10px}#billPayments input[type=checkbox]{width:auto;margin-top:4px}#billPayments summary{cursor:pointer;font-weight:600}
