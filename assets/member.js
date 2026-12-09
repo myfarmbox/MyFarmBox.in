@@ -1,6 +1,7 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const { api, mutate, auth, money, el } = MFB;
+const startMemberPending = (...elements) => globalThis.MFBPending?.start?.(...elements) || (() => {});
 const isCart = document.body.dataset.page === "cart";
 const preciseCoins = value => new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value / 100);
 const coins = value => money(value) + " MFB Coins";
@@ -159,7 +160,7 @@ async function loadMember() {
   const request = ++memberLoad;
   const status = $("memberStatus");
   status.textContent = "Loading your account…";
-  const finish = MFBPending.start(status);
+  const finish = startMemberPending(status);
   try {
     const profile = await api(config.mode === "demo" ? "me" : "memberAccess", { cart: isCart,summaryOnly: true });
     if (request !== memberLoad) return;
@@ -213,7 +214,7 @@ function clearMemberSession() {
 $("logout").onclick = async () => {
   const button = $("logout");
   button.disabled = true;
-  const finish = MFBPending.start(button);
+  const finish = startMemberPending(button);
   try {
     await MFB.signout();
     clearMemberSession();
@@ -239,7 +240,7 @@ if (isCart) {
     }
     busy = true;
     status.textContent = "Placing your order…";
-    const finish = MFBPending.start(status, $("quickBuy"));
+    const finish = startMemberPending(status, $("quickBuy"));
     render();
     try {
       const basket=MFBBasket.read(),quote=basket.reduce((sum,l)=>sum+MFBPreparation.quote(variants.get(l.variant),l.quantity,l.preparation,variants.get(l.variant).preparation).total,0);
@@ -269,7 +270,7 @@ if (isCart) {
   async function loadCatalogue() {
     const loading = $("cartLoading");
     loading.hidden = false;
-    const finish = MFBPending.start(loading);
+    const finish = startMemberPending(loading);
     try {
       const catalog = await api("catalog");
       variants = new Map(catalog.flatMap(product => product.variants.map(variant =>
