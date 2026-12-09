@@ -43,7 +43,9 @@ footer { border-top:1px dashed #000; padding-top:10px; margin-top:12px; font-siz
   function paymentLink(order,config) {
     if(!order.bill||!Number.isSafeInteger(order.bill.total)||order.bill.total<=0)throw new Error('A positive final bill is required for payment QR');
     if(!config||!/^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+$/.test(config.upiId)||!config.payee)throw new Error('The bill payment UPI details are unavailable. Refresh the desk after updating Apps Script.');
-    const params={pa:config.upiId,pn:config.payee,am:(order.bill.total/100).toFixed(2),cu:'INR',tn:'MFB bill '+order.id,tr:'BILL-'+order.id};
+    const due=order.payment?order.payment.due:order.bill.total;
+    if(!Number.isSafeInteger(due)||due<=0)throw Error('This bill has no remaining payment amount');
+    const params={pa:config.upiId,pn:config.payee,am:(due/100).toFixed(2),cu:'INR',tn:'MFB bill '+order.id,tr:'BILL-'+order.id};
     return 'upi://pay?'+Object.entries(params).map(([key,value])=>key+'='+encodeURIComponent(value)).join('&');
   }
   function render(doc,order,{bill=true,logoUrl,paymentQr}={}) {
@@ -81,11 +83,12 @@ footer { border-top:1px dashed #000; padding-top:10px; margin-top:12px; font-siz
       add('Total Coins paid',number(order.bill.total),'total-final');
       add('Balance Coins',Number.isSafeInteger(order.bill.coinsAfter)?signed(order.bill.coinsAfter):'—','balance');
       totals.append(make('p',Number.isSafeInteger(order.bill.coinsAfter)?'Balance at billing':'Historical balance not recorded','balance-note'));
+      if(order.payment?.paid>0){add('Payment received (₹)',number(order.payment.paid));add('Bill payment remaining (₹)',number(order.payment.due));totals.append(make('p',order.payment.status,'payment-note'));}
       doc.body.append(totals);
     }
     if(bill&&paymentQr&&order.bill.total>0) {
       const section=make('section',undefined,'payment-section');
-      section.append(make('p','Scan to pay ₹'+number(order.bill.total)));
+      section.append(make('p','Scan to pay ₹'+number(order.payment?order.payment.due:order.bill.total)));
       const qr=make('img',undefined,'payment-qr');qr.src=paymentQr;qr.alt='UPI payment QR for the final billed amount';section.append(qr);
       section.append(make('p','Order '+order.id,'payment-note'),make('p','Payment subject to verification','payment-note'));doc.body.append(section);
     }
