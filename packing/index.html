@@ -8,8 +8,10 @@
 <script src="../staging/order-to-bill/config.js" defer></script>
 <script src="../staging/order-to-bill/api.js?v=teamaccess1" defer></script><script src="../assets/team-access.js?v=1" defer></script>
 <script src="../assets/vendor/qrcode.min.js?v=1" defer></script>
-<script src="receipt.js?v=prep1" defer></script>
-<script src="packing.js?v=prep1" defer></script>
+<script src="receipt.js?v=billedit1" defer></script>
+<script src="bill-edit.js?v=1" defer></script>
+<script src="packing.js?v=billedit1" defer></script>
+<link rel="stylesheet" href="bill-edit.css?v=1">
   <link rel="stylesheet" href="../assets/interface.css?v=studio1">
 <link rel="stylesheet" href="packing.css?v=search1">
 <link rel="stylesheet" href="../assets/team-nav.css?v=1"><script src="../assets/team-nav.js?v=access2" defer></script><link rel="stylesheet" href="../assets/preparation.css?v=prep1"><script src="../assets/preparation.js?v=price4"></script><script src="../assets/site-footer.js?v=clean2" defer></script><link rel="stylesheet" href="../assets/brand.css?v=logo1"></head>
@@ -20,7 +22,7 @@
 <p id="stage" hidden></p><div id="googleLogin"></div><button id="demoLogin" hidden>Sign in</button>
 <p id="status" role="status" aria-live="polite">Sign in with an authorised team Google account.</p>
 <section id="work" hidden>
-<div class="desk-metrics"><div><span>Confirmed</span><strong id="countConfirmed">0</strong></div><div><span>Opened</span><strong id="countOpened">0</strong></div><div><span>Packed</span><strong id="countPacked">0</strong></div><div><span>Delivered</span><strong id="countDelivered">0</strong></div></div>
+<button id="configureBillPin" type="button" hidden>Set Super Admin PIN</button><div class="desk-metrics"><div><span>Confirmed</span><strong id="countConfirmed">0</strong></div><div><span>Opened</span><strong id="countOpened">0</strong></div><div><span>Packed</span><strong id="countPacked">0</strong></div><div><span>Delivered</span><strong id="countDelivered">0</strong></div></div>
 <div class="desk-layout">
 <aside class="order-browser panel"><div class="panel-heading"><div><p class="eyebrow">01 / SELECT</p><h2>Orders</h2></div><button id="reload">Refresh</button></div>
 <label class="visually-hidden" for="orderSearch">Search order or member</label><input id="orderSearch" type="search" placeholder="Order number or member name">
@@ -28,10 +30,23 @@
 <div id="orderList"></div></aside>
 <section id="selectionEmpty" class="selection-empty panel"><p class="eyebrow">02 / PREPARE</p><h2>Every order, carefully packed.</h2><p>Select an order to check quantities, prepare the bill and preview your receipt.</p><span class="selection-symbol" aria-hidden="true">↗</span></section>
 <dialog id="orderDialog" aria-labelledby="orderTitle"><div class="desk-heading"><div><p class="eyebrow">02 / PREPARE</p><h2 id="orderTitle"></h2></div><button id="closeOrder">Close</button></div><p id="orderInfo" class="order-meta"></p>
-<div class="editor-layout"><section class="packing-editor"><div id="itemList"></div><section id="draftTools" hidden><h3>Add an item</h3><label for="addItemSearch">Search product</label><input id="addItemSearch" type="search" placeholder="Type at least 3 characters, e.g. tom" autocomplete="off" aria-describedby="addSearchHint"><p id="addSearchHint" class="history-note" role="status">Type the first 3 characters of the product name.</p><div id="addItemResults" class="add-item-results" aria-label="Matching products"></div><input id="addVariant" type="hidden"><p id="selectedAddItem" class="history-note"></p><label>Number of packs<input id="addQuantity" type="number" min="1" max="99" step="1" value="1"></label><button id="addDraftItem" type="button">Add to saved progress</button><p class="history-note">Use Skip / remove to remove an item. Save progress before marking Packed. Coins are adjusted at final billing.</p></section><section id="refundTools" hidden><h3>Return / Refund to wallet</h3><p>Choose the total refund percentage for each billed item. Previous refunds are deducted automatically.</p><div id="refundItems"></div><p id="refundSummary" role="status"></p><button id="confirmRefund" type="button">Confirm refund to MFB Coins</button></section><div class="bill-summary-box"><p class="eyebrow">COINS ADJUSTMENT</p><p id="billSummary"></p></div><div class="desk-actions"><button id="saveProgress" class="button" hidden>Save progress</button><button id="savePacked" class="button">Mark Packed</button><button id="finalizeBill" class="button">Finalise bill &amp; adjust Coins</button><button id="markDelivered" class="button" hidden>Mark delivered</button></div><p id="deskStatus" role="status" aria-live="polite"></p></section>
+<div class="editor-layout"><section class="packing-editor"><button id="editFinalBill" type="button" hidden>Edit finalised bill</button><p id="editBillHint" class="history-note" hidden></p><div id="itemList"></div><section id="draftTools" hidden><h3>Add an item</h3><label for="addItemSearch">Search product</label><input id="addItemSearch" type="search" placeholder="Type at least 3 characters, e.g. tom" autocomplete="off" aria-describedby="addSearchHint"><p id="addSearchHint" class="history-note" role="status">Type the first 3 characters of the product name.</p><div id="addItemResults" class="add-item-results" aria-label="Matching products"></div><input id="addVariant" type="hidden"><p id="selectedAddItem" class="history-note"></p><label>Number of packs<input id="addQuantity" type="number" min="1" max="99" step="1" value="1"></label><button id="addDraftItem" type="button">Add to saved progress</button><p class="history-note">Use Skip / remove to remove an item. Save progress before marking Packed. Coins are adjusted at final billing.</p></section><section id="refundTools" hidden><h3>Return / Refund to wallet</h3><p>Choose the total refund percentage for each billed item. Previous refunds are deducted automatically.</p><div id="refundItems"></div><p id="refundSummary" role="status"></p><button id="confirmRefund" type="button">Confirm refund to MFB Coins</button></section><div class="bill-summary-box"><p class="eyebrow">COINS ADJUSTMENT</p><p id="billSummary"></p></div><div class="desk-actions"><button id="saveProgress" class="button" hidden>Save progress</button><button id="savePacked" class="button">Mark Packed</button><button id="finalizeBill" class="button">Finalise bill &amp; adjust Coins</button><button id="markDelivered" class="button" hidden>Mark delivered</button></div><p id="deskStatus" role="status" aria-live="polite"></p></section>
 <details id="previewPanel" class="receipt-preview-panel"><summary>03 / Preview &amp; print</summary><div class="preview-controls"><label for="previewKind">Receipt</label><select id="previewKind"><option value="slip">Packing slip</option><option value="bill">Final bill</option></select></div>
 <div class="receipt-stage"><iframe id="receiptPreview" title="Packing slip or bill preview" sandbox="allow-same-origin"></iframe></div><p id="previewStatus" class="history-note"></p>
 <label id="billQrOption" class="bill-qr-option" hidden><input id="includePaymentQr" type="checkbox"> Include payment QR</label><div class="preview-print-actions"><button id="printSlip">Print packing slip</button><button id="printBill" class="button">Print bill</button></div><p class="history-note print-note">58 mm roll · 100% scale · Headers and footers off</p></details></div>
 </dialog>
 </div></section>
-</main></body></html>
+</main>
+<dialog id="billEditDialog" aria-labelledby="billEditTitle">
+<form id="billEditForm"><div class="bill-edit-heading"><h2 id="billEditTitle">Edit finalised bill</h2><button id="cancelBillEdit" type="button">Cancel</button></div>
+<p id="billEditOrder"></p><p class="history-note">Check each quantity and unit. Original prices are retained. Saving adjusts only the difference in MFB Coins.</p>
+<div id="billEditLines"></div><div id="billEditTotals" role="status" aria-live="polite"></div>
+<label id="billEditLargeLabel" hidden><input id="billEditLarge" type="checkbox"> I checked the units and confirm quantities over 10 times the ordered amount.</label>
+<label>Reason for correction<textarea id="billEditReason" required minlength="3" maxlength="500" rows="2"></textarea></label>
+<label>Super Admin PIN<input id="billEditPin" type="password" inputmode="numeric" pattern="[0-9]{6,12}" minlength="6" maxlength="12" autocomplete="off" required></label>
+<p id="billEditStatus" role="status" aria-live="polite"></p><button id="saveBillEdit" type="submit">Save corrected bill &amp; adjust Coins</button></form></dialog>
+<dialog id="billPinDialog" aria-labelledby="billPinTitle"><form id="billPinForm"><h2 id="billPinTitle">Super Admin PIN</h2><p>Choose 6–12 digits. Share this PIN only with people allowed to approve bill corrections.</p>
+<label>New PIN<input id="newBillPin" type="password" inputmode="numeric" pattern="[0-9]{6,12}" minlength="6" maxlength="12" autocomplete="new-password" required></label>
+<label>Confirm PIN<input id="confirmBillPin" type="password" inputmode="numeric" pattern="[0-9]{6,12}" minlength="6" maxlength="12" autocomplete="new-password" required></label>
+<p id="billPinStatus" role="status" aria-live="polite"></p><div class="bill-edit-actions"><button id="cancelBillPin" type="button">Cancel</button><button id="saveBillPin" type="submit">Save PIN</button></div></form></dialog>
+</body></html>

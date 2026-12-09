@@ -54,6 +54,7 @@ footer { border-top:1px dashed #000; padding-top:10px; margin-top:12px; font-siz
     if(logoUrl){logo=make('img',undefined,'logo');logo.alt='MyFarmBox logo';logo.src=logoUrl;header.append(logo);}
     header.append(make('h1','MyFarmBox'),make('h2',bill?'Final bill':'Packing slip'),make('p',order.id,'order-id'),make('p',order.name,'member-name'));
     if(bill){const delivery=make('section',undefined,'delivery-address');delivery.append(make('p','Delivery address','address-label'),make('p',String(order.address||'').trim()||'Address not recorded'));if(order.deliveryDate)delivery.append(make('p','Delivery '+order.deliveryDate));header.append(delivery);}
+    if(bill&&(order.bill?.version||1)>1)header.append(make('p','Corrected bill · Revision '+order.bill.version,'date'));
     if(order.bill?.at&&bill)header.append(make('p',new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}).format(new Date(order.bill.at)),'date'));
     doc.body.append(header);
     if(!bill){doc.body.append(make('p',order.address),make('p','Delivery '+order.deliveryDate));}

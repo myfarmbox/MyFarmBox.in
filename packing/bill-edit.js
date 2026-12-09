@@ -1,0 +1,52 @@
+'use strict';
+(() => {
+ const $=id=>document.getElementById(id),money=n=>'₹'+MFB.money(n)+' · '+MFB.money(n)+' MFB Coins';
+ let settings={},order=null,onSaved=null,rows=[],saving=false,pending=null,generation=0;
+ const editDialog=$('billEditDialog'),pinDialog=$('billPinDialog');
+ function clear(){generation++;order=null;onSaved=null;rows=[];pending=null;for(const id of ['billEditPin','newBillPin','confirmBillPin'])$(id).value='';if(editDialog.open)editDialog.close();if(pinDialog.open)pinDialog.close();}
+ function configure(value){settings=value||{};$('configureBillPin').hidden=!settings.owner;$('configureBillPin').textContent=settings.configured?'Reset Super Admin PIN':'Set Super Admin PIN';}
+ function open(value,callback){clear();order=value;onSaved=callback;const canEdit=Boolean(order.bill)&&['Packed','Delivered'].includes(order.state);$('editFinalBill').hidden=!canEdit;$('editBillHint').hidden=!canEdit;$('editFinalBill').disabled=!settings.configured||Boolean(order.refunds?.length);$('editBillHint').textContent=order.refunds?.length?'This bill has return refunds. Ask the owner to reconcile them before editing.':!settings.configured?'The owner needs to set the Super Admin PIN first.':'Super Admin PIN required to save corrections. Bill revision '+(order.bill?.version||1)+'.';}
+ function preview(){
+  let total=0,valid=true,changed=false,large=false;
+  for(const row of rows){const qty=row.skip.checked?0:row.qty.valueAsNumber,integer=['pcs','bunch'].includes(row.source.unit);if(!Number.isFinite(qty)||(!row.skip.checked&&qty<=0)||(integer&&!Number.isInteger(qty))||qty>1000000){valid=false;row.value.textContent='Check quantity';continue;}const value=MFBPreparation.actual(row.source,qty).value;total+=value;row.value.textContent=money(value);if(qty!==row.billed.actual||row.skip.checked!==row.billed.skipped)changed=true;if(qty>Math.max(row.source.ordered,row.source.net)*10)large=true;}
+  $('billEditLargeLabel').hidden=!large;const delta=order.bill.total-total;
+  $('billEditTotals').textContent=valid?'Previous bill: '+money(order.bill.total)+'\nCorrected bill: '+money(total)+'\n'+(delta>0?'Credit back: '+money(delta):delta<0?'Additional deduction: '+money(-delta):'No Coins adjustment'):'Enter a valid quantity for every item, or select Skip.';
+  $('saveBillEdit').disabled=saving||!valid||!changed||(large&&!$('billEditLarge').checked);
+ }
+ $('editFinalBill').onclick=()=>{
+  if(!order?.bill||saving)return;$('billEditOrder').textContent=order.bill.id+' · '+order.name;$('billEditLines').replaceChildren();$('billEditReason').value='';$('billEditPin').value='';$('billEditLarge').checked=false;$('billEditStatus').textContent='';pending=null;rows=[];
+  for(const billed of order.bill.lines){const source=order.lines.find(l=>l.lineId===billed.lineId);if(!source)continue;const box=MFB.el('div',undefined,'bill-edit-line');box.append(MFB.el('strong',source.name),MFB.el('small','Previously '+billed.actual+' '+source.unit));const label=MFB.el('label','Correct quantity ('+source.unit+')'),qty=MFB.el('input');qty.type='number';qty.step=['pcs','bunch'].includes(source.unit)?'1':'0.001';qty.min='0.001';qty.max='1000000';qty.value=String(billed.actual);qty.disabled=billed.skipped;label.append(qty);const skipLabel=MFB.el('label'),skip=MFB.el('input');skip.type='checkbox';skip.checked=billed.skipped;skipLabel.append(skip,MFB.el('span','Skip / remove item'));const value=MFB.el('output');box.append(label,skipLabel,value);$('billEditLines').append(box);rows.push({source,billed,qty,skip,value});qty.oninput=preview;skip.onchange=()=>{qty.disabled=skip.checked;preview();};}
+  editDialog.showModal();preview();
+ };
+ editDialog.addEventListener('close',()=>{$('billEditPin').value='';});
+ pinDialog.addEventListener('close',()=>{$('newBillPin').value='';$('confirmBillPin').value='';});
+ $('billEditLarge').onchange=preview;
+ $('cancelBillEdit').onclick=()=>{if(!saving){$('billEditPin').value='';pending=null;editDialog.close();}};
+ editDialog.addEventListener('cancel',e=>{if(saving)e.preventDefault();else{$('billEditPin').value='';pending=null;}});
+ $('billEditForm').onsubmit=async e=>{
+  e.preventDefault();if(saving||!order)return;
+  const data={order:order.id,version:order.bill.version||1,previousTotal:order.bill.total,reason:$('billEditReason').value.trim(),confirmLarge:$('billEditLarge').checked,lines:rows.map(r=>({lineId:r.source.lineId,actual:r.skip.checked?0:r.qty.valueAsNumber,skipped:r.skip.checked}))};
+  if(data.reason.length<3){$('billEditStatus').textContent='Enter a correction reason.';return;}
+  const pin=$('billEditPin').value;$('billEditPin').value='';if(!/^\d{6,12}$/.test(pin)){$('billEditStatus').textContent='Enter the 6–12 digit Super Admin PIN.';return;}
+  const signature=JSON.stringify(data);if(pending?.signature!==signature)pending={signature,id:crypto.randomUUID()};const requestId=pending.id,request=++generation;
+  saving=true;editDialog.querySelectorAll('input,textarea,button').forEach(n=>n.disabled=true);$('billEditStatus').textContent='Saving corrected bill…';
+  try{
+   // Never use MFB.mutate here: it persists request data in sessionStorage.
+   await MFB.api('correctFinalBill',{...data,requestId,pin});
+   if(request!==generation)return;pending=null;editDialog.close();await onSaved?.();
+  }catch(error){if(request===generation)$('billEditStatus').textContent=error.message+' Re-enter the PIN to retry.';}
+  finally{saving=false;editDialog.querySelectorAll('input,textarea,button').forEach(n=>n.disabled=false);rows.forEach(r=>r.qty.disabled=r.skip.checked);if(order&&rows.length)preview();}
+ };
+ $('configureBillPin').onclick=()=>{if(!settings.owner||saving)return;$('newBillPin').value='';$('confirmBillPin').value='';$('billPinStatus').textContent='';pinDialog.showModal();};
+ $('cancelBillPin').onclick=()=>{if(!saving){$('newBillPin').value='';$('confirmBillPin').value='';pinDialog.close();}};
+ pinDialog.addEventListener('cancel',e=>{if(saving)e.preventDefault();else{$('newBillPin').value='';$('confirmBillPin').value='';}});
+ $('billPinForm').onsubmit=async e=>{
+  e.preventDefault();if(saving)return;const pin=$('newBillPin').value,confirmPin=$('confirmBillPin').value;
+  if(!/^\d{6,12}$/.test(pin)||pin!==confirmPin){$('billPinStatus').textContent='Enter the same 6–12 digit PIN twice.';return;}
+  $('newBillPin').value='';$('confirmBillPin').value='';saving=true;const request=++generation;pinDialog.querySelectorAll('button,input').forEach(n=>n.disabled=true);
+  try{await MFB.api('configureBillEditPin',{pin,confirmPin});if(request!==generation)return;configure({...settings,configured:true});pinDialog.close();if(order)open(order,onSaved);}
+  catch(error){if(request===generation)$('billPinStatus').textContent=error.message;}
+  finally{saving=false;pinDialog.querySelectorAll('button,input').forEach(n=>n.disabled=false);}
+ };
+ globalThis.MFBBillEdit={configure,open,clear};
+})();
