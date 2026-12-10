@@ -4,7 +4,7 @@ window.MFB = (() => {
   let token = "";
   let phoneToken = null;
   const memberAuth = window.MFBMemberAuth;
-  const memberPage = ["account", "cart", "team", "packing", "members", "phone-orders", "availability", "consolidation", "payments"].includes(document.body?.dataset.page);
+  const memberPage = ["dashboard", "bill-payments", "account", "cart", "team", "packing", "members", "phone-orders", "availability", "consolidation", "payments"].includes(document.body?.dataset.page);
   const sessionKey = "mfb-google-session:" + config.googleClientId;
   function savedGoogleToken(value) {
     if (!memberPage) return "";
