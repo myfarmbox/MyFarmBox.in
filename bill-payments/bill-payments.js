@@ -4,7 +4,7 @@
  let orders=[],busy=false,generation=0;
  const rupees=n=>'₹'+money(n),coins=n=>n===null?'Needs reconciliation':(n>0?'+':'')+money(n);
  function controls(disabled){busy=disabled;document.querySelectorAll('#work input,#work select,#work button,#logout').forEach(n=>n.disabled=disabled||n.dataset.locked==='true');}
- function clear(){generation++;orders=[];$('bills').replaceChildren();$('work').hidden=true;}
+ function clear(){globalThis.MFBBankStatements?.clear();generation++;orders=[];$('bills').replaceChildren();$('work').hidden=true;}
  function render(){
   $('bills').replaceChildren();const query=$('search').value.trim().toLowerCase(),filter=$('paymentFilter').value,date=$('delivery').value;
   const visible=orders.filter(o=>(!query||(o.id+' '+o.name).toLowerCase().includes(query))&&(!date||o.deliveryDate===date)&&(filter==='all'||filter==='pending'&&o.canRecord||filter==='part'&&o.payment.status==='Part paid'||filter==='paid'&&o.payment.status.startsWith('Paid')));
@@ -35,6 +35,7 @@
     };
    }else entry.append(el('p',o.currentCoins===null?'Reconcile opening Coins before receiving a payment here.':o.payment.status.startsWith('Paid')?'Payment already recorded.':'No payment to collect.'));
    if(o.payment.receipts?.length){const history=el('details'),summary=el('summary','Receipts');history.append(summary);for(const p of o.payment.receipts)history.append(el('p',rupees(p.amount)+' · '+p.method+' · '+p.reference+' · '+new Date(p.at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}),'receipt-history'));entry.append(history);}
+   if(o.canRecord){const match=el('button','Match bank receipts');match.type='button';match.className='match-bank-button';match.onclick=()=>globalThis.MFBBankStatements?.open(o,load,()=>busy,controls);entry.prepend(match);}
    tr.append(identity,bill,wallet,entry);$('bills').append(tr);
   }
  }
@@ -42,5 +43,6 @@
  for(const id of ['search','delivery','paymentFilter'])$(id).addEventListener(id==='search'?'input':'change',()=>{if(!busy)render();});
  $('reload').onclick=async()=>{if(busy)return;controls(true);try{await load();}catch(e){$('status').textContent=e.message;}finally{controls(false);}};
  $('logout').onclick=()=>{if(busy)return;clear();MFB.signout();$('logout').hidden=true;$('googleLogin').hidden=false;};
+ globalThis.MFBBankStatements?.configure(load,()=>busy,controls);
  MFB.auth(()=>load().catch(e=>$('status').textContent=e.message),clear);
 })();
