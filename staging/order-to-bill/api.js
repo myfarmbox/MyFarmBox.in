@@ -4,7 +4,17 @@ window.MFB = (() => {
   let token = "";
   let phoneToken = null;
   const memberAuth = window.MFBMemberAuth;
-  const memberPage = ["bill-payments", "account", "cart", "team", "packing", "members", "phone-orders", "availability", "consolidation", "payments"].includes(document.body?.dataset.page);
+  const memberPage = ["dashboard", "bill-payments", "account", "cart", "team", "packing", "members", "phone-orders", "availability", "consolidation", "payments"].includes(document.body?.dataset.page);
+  const persistentMemberPage = ['account','cart'].includes(document.body?.dataset.page);
+  const persistentKey = 'mfb-member-session:v1:' + config.googleClientId;
+  let memberSession='';
+  function storedMemberSession(value){try{if(value===null)localStorage.removeItem(persistentKey);else if(value)localStorage.setItem(persistentKey,value);return localStorage.getItem(persistentKey)||'';}catch{return '';}}
+  function validMemberSession(value){try{const parts=value.split('.'),p=JSON.parse(atob(parts[1].replace(/-/g,'+').replace(/_/g,'/')));return parts.length===3&&parts[0]==='mfbs1'&&p.aud===config.googleClientId&&Number(p.exp)>Date.now()/1000;}catch{return false;}}
+  async function rememberMember(googleToken){
+    const response=await fetch(config.apiUrl,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+googleToken},body:JSON.stringify({action:'memberSession',data:{}})});
+    const result=await response.json();if(!result.ok||!validMemberSession(result.result?.token))throw Error('Persistent member sign-in needs the updated Cloudflare Worker.');
+    memberSession=result.result.token;storedMemberSession(memberSession);token='';savedGoogleToken(null);
+  }
   const sessionKey = "mfb-google-session:" + config.googleClientId;
   function savedGoogleToken(value) {
     if (!memberPage) return "";
@@ -212,14 +222,15 @@ window.MFB = (() => {
     if (config.mode === "demo") return demo(action, data);
     if (!config.apiUrl || !config.googleClientId)
       throw Error("Live connection is awaiting configuration");
-    if (memberPage && token && !validGoogleToken(token)) {
+    if(persistentMemberPage&&memberSession&&!validMemberSession(memberSession)){memberSession='';storedMemberSession(null);throw Error('Your member session expired. Sign in again.');}
+    if (memberPage && token && !memberSession && !validGoogleToken(token)) {
       token = "";
       savedGoogleToken(null);
       if (action !== "catalog") throw Error("Your Google session expired. Sign in again.");
     }
     const firebaseCredential = action !== "catalog" && memberAuth ? await memberAuth.credential() : "";
-    const credential = firebaseCredential || (phoneToken ? await phoneToken() : token);
-    const signInMethod = firebaseCredential ? "firebase-member" : phoneToken ? "phone" : "";
+    const credential = memberSession || firebaseCredential || (phoneToken ? await phoneToken() : token);
+    const signInMethod = memberSession ? 'member-session' : firebaseCredential ? "firebase-member" : phoneToken ? "phone" : "";
     const response = await fetch(config.apiUrl, {
       method: "POST",
       headers: {
@@ -249,6 +260,7 @@ window.MFB = (() => {
       "STAGING · Connected service";
     document.getElementById("demoLogin").hidden = true;
     const saved = savedGoogleToken();
+    if(persistentMemberPage)window.addEventListener('storage',event=>{if(event.key===persistentKey&&event.newValue===null){memberSession='';token='';savedGoogleToken(null);onSignOut?.();}});
     if (memberAuth) {
       let previousUid;
       const status = document.getElementById("memberStatus");
@@ -269,9 +281,11 @@ window.MFB = (() => {
         finish();
         status.textContent = "Member sign-in could not load. Please refresh and try again.";
       });
+    } else if (persistentMemberPage && validMemberSession(storedMemberSession())) {
+      memberSession=storedMemberSession();callback();
     } else if (validGoogleToken(saved)) {
       token = saved;
-      callback();
+      if(persistentMemberPage)rememberMember(saved).then(callback).catch(()=>{token=saved;callback();});else callback();
     } else if (saved) savedGoogleToken(null);
     const poll = setInterval(() => {
       if (!window.google?.accounts?.id) return;
@@ -294,7 +308,8 @@ window.MFB = (() => {
           }
           phoneToken = null;
           token = response.credential;
-          savedGoogleToken(token);
+          if(persistentMemberPage){try{await rememberMember(token);}catch(error){document.getElementById('memberStatus').textContent=error.message;return;}}
+          else savedGoogleToken(token);
           await callback();
         },
       });
@@ -314,6 +329,7 @@ window.MFB = (() => {
     usePhoneCredential: (getToken) => { savedGoogleToken(null); token = ""; phoneToken = getToken; },
     signout: () => {
       savedGoogleToken(null);
+      storedMemberSession(null);memberSession='';
       phoneToken = null;
       token = "";
       return memberAuth?.signOut();
