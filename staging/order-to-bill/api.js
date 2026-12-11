@@ -8,7 +8,7 @@ window.MFB = (() => {
   const persistentMemberPage = ['account','cart'].includes(document.body?.dataset.page);
   const persistentKey = 'mfb-member-session:v1:' + config.googleClientId;
   let memberSession='';
-  function storedMemberSession(value){try{if(value===null)localStorage.removeItem(persistentKey);else if(value)localStorage.setItem(persistentKey,value);return localStorage.getItem(persistentKey)||'';}catch{return '';}}
+  function storedMemberSession(value){try{if(value===null)localStorage.removeItem(persistentKey);else if(value)localStorage.setItem(persistentKey,value);if(value!==undefined&&typeof CustomEvent==='function')window.dispatchEvent?.(new CustomEvent('mfb-member-session-change'));return localStorage.getItem(persistentKey)||'';}catch{return '';}}
   function validMemberSession(value){try{const parts=value.split('.'),p=JSON.parse(atob(parts[1].replace(/-/g,'+').replace(/_/g,'/')));return parts.length===3&&parts[0]==='mfbs1'&&p.aud===config.googleClientId&&Number(p.exp)>Date.now()/1000;}catch{return false;}}
   async function rememberMember(googleToken){
     const response=await fetch(config.apiUrl,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+googleToken},body:JSON.stringify({action:'memberSession',data:{}})});
