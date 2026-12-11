@@ -20,7 +20,7 @@
   if(!visible.length)list.append(el('p',mode==='pending'?'No payments awaiting approval.':'No payments in this view.','history-note'));
  }
  function open(r){selected=r;$('approvalMember').textContent=r.name+' · '+r.memberId;$('approvalRequest').textContent=r.id;$('approvalAmount').textContent=amount(r.amount);$('merchantReference').value=r.paymentReference||'';$('approvalNote').value=r.note||'';$('received').checked=false;$('approvalStatus').textContent='';$('approvalDialog').showModal();}
- async function load(){const request=++version;try{if(config.mode!=='live')throw Error('Use the connected service to approve payments.');const data=await MFB.api('topupApprovals');if(request!==version)return;requests=data.requests;$('work').hidden=false;$('googleLogin').hidden=true;$('logout').hidden=false;render();$('status').textContent=requests.filter(r=>['Requested','Awaiting verification','Approval processing'].includes(r.status)).length+' requests awaiting approval.';}catch(e){if(request===version)$('status').textContent=e.message;throw e;}}
+ async function load(){const request=++version;try{if(config.mode!=='live')throw Error('Use the connected service to approve payments.');const data=await MFB.api('topupApprovals');if(request!==version)return;requests=data.requests;$('work').hidden=false;$('googleLogin').hidden=true;$('logout').hidden=false;render();globalThis.MFBManualCoins?.refresh();$('status').textContent=requests.filter(r=>['Requested','Awaiting verification','Approval processing'].includes(r.status)).length+' requests awaiting approval.';}catch(e){if(request===version)$('status').textContent=e.message;throw e;}}
  $('approvalForm').onsubmit=async event=>{
   event.preventDefault();if(working||!selected)return;if(!$('received').checked){$('approvalStatus').textContent='Confirm receipt before approving.';return;}
   working=true;for(const id of ['approve','cancel','logout','reload'])$(id).disabled=true;$('approvalStatus').textContent='Adding Coins…';
@@ -31,6 +31,6 @@
  };
  $('approvalDialog').oncancel=event=>{if(working)event.preventDefault();};
  $('cancel').onclick=()=>$('approvalDialog').close();$('filter').onchange=render;$('reload').onclick=()=>load().catch(()=>{});
- $('logout').onclick=()=>{version++;MFB.signout();requests=[];selected=null;$('approvalDialog').close();$('work').hidden=true;$('googleLogin').hidden=false;$('logout').hidden=true;$('requests').replaceChildren();$('status').textContent='Signed out.';};
+ $('logout').onclick=()=>{version++;MFB.signout();globalThis.MFBManualCoins?.clear();requests=[];selected=null;$('approvalDialog').close();$('work').hidden=true;$('googleLogin').hidden=false;$('logout').hidden=true;$('requests').replaceChildren();$('status').textContent='Signed out.';};
  MFB.auth(()=>load().catch(()=>{}));
 })();
