@@ -218,7 +218,79 @@ window.MFB = (() => {
     };
     return navigator.locks ? navigator.locks.request(storage, run) : run();
   }
+  // Shared Team Desk process indicator. It never changes credentials, requests or retries.
+  const teamProcesses = new Map();
+  let processHost, processTitle, processDetail, processObserver, processTimer;
+  const processLabels = {
+    teamAccess:['Checking team access','Opening your workspace…'],
+    manualCoinsBoot:['Loading member balances','Finding members and payment records…'],
+    recordManualCoins:['Adding Coins','Saving the verified payment. Please keep this page open.'],
+    finishManualCoins:['Completing payment','Checking the saved receipt and Coins credit…'],
+    approveProfileTopup:['Adding Coins','Saving the payment approval. Please keep this page open.'],
+    topupApprovals:['Loading payments','Checking Coins load requests…'],
+    billPaymentsBoot:['Loading bills','Checking bills and member balances…'],
+    recordBillPayment:['Recording payment','Updating the bill and Coins ledger…'],
+    statementMatches:['Finding bank receipts','Comparing available receipts with this bill…'],
+    importBankStatement:['Importing statement','Checking receipts and duplicate transactions…'],
+    captureStatementPayments:['Capturing payment','Linking the bank receipt and updating the balance…'],
+    staffMemberSearch:['Finding members','Loading member records…'],
+    staffMemberProfile:['Loading member account','Checking orders, payments and balances…'],
+    packingOrders:['Loading orders','Preparing the packing and billing list…'],
+    packOrder:['Saving packing','Recording the quantities entered…'],
+    saveOrderProgress:['Saving progress','Recording the packing changes…'],
+    finalizeOrderBill:['Finalising bill','Saving the bill and updating Coins…'],
+    correctFinalBill:['Updating bill','Saving the authorised correction…'],
+    refundOrderItems:['Recording refund','Updating the bill and member balance…'],
+    warehouseConsolidation:['Preparing warehouse list','Combining the selected orders…'],
+    farmConsolidation:['Preparing farm list','Combining the selected orders…'],
+    teamPhoneSubmit:['Confirming phone order','Checking availability and recording the order…'],
+    teamPhoneSave:['Saving phone order','Saving this draft…'],
+    teamAvailabilitySubmit:['Updating availability','Applying the reviewed product changes…'],
+    teamAvailabilitySave:['Saving changes','Recording the product draft…'],
+    catalog:['Loading products','Preparing the product list…']
+  };
+  function processPlace(){
+    const parent=document.querySelector('dialog[open]')||document.body;
+    if(processHost.parentNode!==parent)parent.append(processHost);
+  }
+  function processCreate(){
+    if(processHost)return;
+    const style=document.createElement('style');style.textContent=`
+      #mfbTeamProcess{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:20px;background:rgb(20 42 29 / 23%);pointer-events:none;color:#203c2b;font:16px/1.5 system-ui,sans-serif;box-sizing:border-box}
+      #mfbTeamProcess[hidden]{display:none!important}
+      #mfbTeamProcess .mfb-process-card{box-sizing:border-box;width:min(420px,100%);padding:30px 26px;border-radius:20px;background:#fffef9;box-shadow:0 18px 65px #132e2440;border:1px solid #dce5d8;text-align:center}
+      #mfbTeamProcess .mfb-process-spinner{display:block;width:44px;height:44px;margin:0 auto 18px;border:4px solid #e1e9dc;border-top-color:#315c3f;border-radius:50%;animation:mfb-process-spin .9s linear infinite}
+      #mfbTeamProcess .mfb-process-title{display:block;font-size:22px;font-weight:700;color:#203c2b;margin:0 0 9px}
+      #mfbTeamProcess .mfb-process-detail{display:block;font-size:15px;color:#52654f;margin:0;overflow-wrap:anywhere}
+      @keyframes mfb-process-spin{to{transform:rotate(360deg)}}
+      @media(prefers-reduced-motion:reduce){#mfbTeamProcess .mfb-process-spinner{animation:none;border-top-color:#315c3f;border-right-color:#315c3f}}`;
+    document.head.append(style);
+    processHost=el('div');processHost.id='mfbTeamProcess';processHost.hidden=true;
+    processHost.setAttribute('role','status');processHost.setAttribute('aria-live','polite');processHost.setAttribute('aria-atomic','true');
+    const card=el('div',undefined,'mfb-process-card'),spinner=el('span',undefined,'mfb-process-spinner');spinner.setAttribute('aria-hidden','true');
+    processTitle=el('strong',undefined,'mfb-process-title');processDetail=el('p',undefined,'mfb-process-detail');card.append(spinner,processTitle,processDetail);processHost.append(card);processPlace();
+  }
+  function processRender(){
+    const requests=[...teamProcesses.values()];if(!requests.length){processHost.hidden=true;processHost.setAttribute('aria-busy','false');processObserver?.disconnect();return;}
+    processPlace();const current=requests.slice().reverse().find(r=>r.saving)||requests[requests.length-1];
+    processTitle.textContent=current.label[0];processDetail.textContent=current.label[1];processHost.hidden=false;processHost.setAttribute('aria-busy','true');
+  }
+  function processStart(action){
+    // Customer pages keep their existing loading states.
+    if(!document.querySelector?.('.team-header'))return ()=>{};
+    processCreate();const key=Symbol(action),saving=/^(record|approve|finish|save|finalize|correct|refund|capture|import|configure|mark|openOrder|packOrder|credit|dispatch|cancel)|Submit$|Save$/.test(action);
+    teamProcesses.set(key,{saving,label:processLabels[action]||[saving?'Saving changes':'Loading workspace',saving?'Please wait while your changes are saved.':'Please wait while the records load.']});
+    processRender();
+    if(!processObserver&&typeof MutationObserver==='function')processObserver=new MutationObserver(()=>{if(teamProcesses.size)processPlace();});
+    processObserver?.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
+    clearTimeout(processTimer);processTimer=setTimeout(()=>{if(teamProcesses.size)processDetail.textContent='Still working. Please keep this page open.';},15000);
+    return ()=>{teamProcesses.delete(key);clearTimeout(processTimer);processRender();};
+  }
   async function api(action, data = {}) {
+    let finish=()=>{};try{finish=processStart(action);}catch{/* A display failure must not prevent the request. */}
+    try{return await apiImpl(action,data);}finally{try{finish();}catch{/* Existing page handlers still receive the response/error. */}}
+  }
+  async function apiImpl(action, data = {}) {
     if (config.mode === "demo") return demo(action, data);
     if (!config.apiUrl || !config.googleClientId)
       throw Error("Live connection is awaiting configuration");
