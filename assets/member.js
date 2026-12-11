@@ -139,7 +139,10 @@ function render() {
   wallet.classList.toggle("is-negative", Boolean(member?.openingReady && member.coins < 0));
   wallet.textContent = member?.openingReady ? (member.coins > 0 ? "+" : member.coins < 0 ? "−" : "") + preciseCoins(Math.abs(member.coins)) : member ? "Balance pending" : "Sign in to view";
   $("total").textContent = catalogueReady ? coins(total) : "—";
-  if (member?.openingReady && member.coins < 0) {
+  const orderingGrace = Date.now() >= Date.parse('2026-12-11T00:00:00+05:30') && Date.now() < Date.parse('2026-12-25T00:00:00+05:30');
+  if (member?.openingReady && orderingGrace && total > member.coins) {
+    if ($('cartWalletHint')) $('cartWalletHint').textContent = 'You can place your order during the transition. Please load Coins to settle your balance.';
+  } else if (member?.openingReady && member.coins < 0) {
     if ($("cartWalletHint")) $("cartWalletHint").textContent = "Load " + preciseCoins(-member.coins) + " Coins to clear your balance.";
     valid = false;
   } else if (member?.openingReady && total > member.coins) {
@@ -254,7 +257,7 @@ if (isCart) {
       $("confirmationTotal").textContent = preciseCoins(result.total) + " Coins";
       $("confirmationBalance").textContent = (result.coinsAfter > 0 ? "+" : result.coinsAfter < 0 ? "−" : "") + preciseCoins(Math.abs(result.coinsAfter));
       $("confirmationHint").textContent = result.coinsAfter < 0
-        ? "Load " + preciseCoins(-result.coinsAfter) + " Coins before your next order. Final weights are adjusted after packing."
+        ? "Load " + preciseCoins(-result.coinsAfter) + " Coins to settle your balance. Final weights are adjusted after packing."
         : "We’ll adjust your Coins for final weights and any skipped items after packing.";
       $("confirmationLoadCoins").hidden = result.coinsAfter > 0;
       $("confirmation").showModal();
