@@ -2,7 +2,7 @@
 (() => {
  const root=new URL('../',document.currentScript.src),nav=document.querySelector('.team-header nav');if(!nav)return;
  const logout=nav.querySelector('#logout');
- const pages=[['team','Team Desk'],['members','Members'],['phone-orders','Phone orders'],['availability','Availability'],['preparation','Preparation'],['packing','Packing & billing'],['payments','Coins payments'],['bill-payments','Bill payments'],['consolidation','Farm consolidation'],['warehouse','Warehouse']];
+ const pages=[['team','Team Desk'],['dashboard','Dashboard'],['members','Members'],['phone-orders','Phone orders'],['availability','Availability'],['preparation','Preparation'],['packing','Packing & billing'],['payments','Coins payments'],['bill-payments','Bill payments'],['finance','Finance overview'],['consolidation','Farm consolidation'],['warehouse','Warehouse']];
  function render(access){
   // Keep the hidden logout node in the DOM so workspace scripts can bind it before sign-in.
   nav.replaceChildren(...(logout?[logout]:[]));nav.hidden=!access?.allowed;if(!access?.allowed)return;

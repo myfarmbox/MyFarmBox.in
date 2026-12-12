@@ -4,7 +4,7 @@ window.MFB = (() => {
   let token = "";
   let phoneToken = null;
   const memberAuth = window.MFBMemberAuth;
-  const memberPage = ["dashboard", "bill-payments", "account", "cart", "team", "packing", "members", "phone-orders", "availability", "consolidation", "payments"].includes(document.body?.dataset.page);
+  const memberPage = ["finance", "dashboard", "bill-payments", "account", "cart", "team", "packing", "members", "phone-orders", "availability", "consolidation", "payments"].includes(document.body?.dataset.page);
   const persistentMemberPage = ['account','cart'].includes(document.body?.dataset.page);
   const persistentKey = 'mfb-member-session:v1:' + config.googleClientId;
   let memberSession='';
@@ -235,6 +235,7 @@ window.MFB = (() => {
   const teamProcesses = new Map();
   let processHost, processTitle, processDetail, processObserver, processTimer;
   const processLabels = {
+    financeOverview:['Preparing finance overview','Checking bills, receipts and outstanding amounts…'],
     teamAccess:['Checking team access','Opening your workspace…'],
     manualCoinsBoot:['Loading member balances','Finding members and payment records…'],
     recordManualCoins:['Adding Coins','Saving the verified payment. Please keep this page open.'],
