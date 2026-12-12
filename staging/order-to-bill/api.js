@@ -11,6 +11,10 @@ window.MFB = (() => {
   function storedMemberSession(value){try{if(value===null)localStorage.removeItem(persistentKey);else if(value)localStorage.setItem(persistentKey,value);if(value!==undefined&&typeof CustomEvent==='function')window.dispatchEvent?.(new CustomEvent('mfb-member-session-change'));return localStorage.getItem(persistentKey)||'';}catch{return '';}}
   function validMemberSession(value){try{const parts=value.split('.'),p=JSON.parse(atob(parts[1].replace(/-/g,'+').replace(/_/g,'/')));return parts.length===3&&parts[0]==='mfbs1'&&p.aud===config.googleClientId&&Number(p.exp)>Date.now()/1000;}catch{return false;}}
   async function rememberMember(googleToken){
+    let finish=()=>{};try{finish=memberProcessStart('signin');}catch{}
+    try{return await rememberMemberImpl(googleToken);}finally{try{finish();}catch{}}
+  }
+  async function rememberMemberImpl(googleToken){
     const response=await fetch(config.apiUrl,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+googleToken},body:JSON.stringify({action:'memberSession',data:{}})});
     const result=await response.json();if(!result.ok||!validMemberSession(result.result?.token))throw Error('Persistent member sign-in needs the updated Cloudflare Worker.');
     memberSession=result.result.token;storedMemberSession(memberSession);token='';savedGoogleToken(null);
@@ -218,6 +222,15 @@ window.MFB = (() => {
     };
     return navigator.locks ? navigator.locks.request(storage, run) : run();
   }
+  const memberLoaderSource = document.currentScript?.src || '';
+  function memberProcessStart(action){
+    const state=window.MFBMemberProcessState||(window.MFBMemberProcessState={requests:new Map(),render:null});
+    if(!window.MFBMemberProcessLoading){
+      const script=document.createElement('script');script.src=new URL('../../assets/member-process.js?v=memberloader1',memberLoaderSource).href;script.async=true;script.onerror=()=>{window.MFBMemberProcessLoading=false;};window.MFBMemberProcessLoading=true;document.head.append(script);
+    }
+    const key=Symbol(action);state.requests.set(key,{action,saving:/^(checkout|register|save|create|notify)|Consent$/.test(action)});try{state.render?.();}catch{}let ended=false;
+    return ()=>{if(ended)return;ended=true;state.requests.delete(key);try{state.render?.();}catch{}};
+  }
   // Shared Team Desk process indicator. It never changes credentials, requests or retries.
   const teamProcesses = new Map();
   let processHost, processTitle, processDetail, processObserver, processTimer;
@@ -287,7 +300,7 @@ window.MFB = (() => {
     return ()=>{teamProcesses.delete(key);clearTimeout(processTimer);processRender();};
   }
   async function api(action, data = {}) {
-    let finish=()=>{};try{finish=processStart(action);}catch{/* A display failure must not prevent the request. */}
+    let finish=()=>{};try{finish=document.querySelector?.('.team-header')?processStart(action):memberProcessStart(action);}catch{/* A display failure must not prevent the request. */}
     try{return await apiImpl(action,data);}finally{try{finish();}catch{/* Existing page handlers still receive the response/error. */}}
   }
   async function apiImpl(action, data = {}) {

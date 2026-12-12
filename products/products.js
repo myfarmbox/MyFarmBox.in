@@ -76,7 +76,16 @@
  }
  function apply(data){if(!data?.ok||!Array.isArray(data.products))return false;$('status').removeAttribute('data-mfb-pending');products=data.products.filter(available);if(category!=='All'&&!products.some(p=>p.collection===category))category='All';if(type!=='All'&&!products.some(p=>harvestType(p)===type))type='All';controls();render();return true;}
  $('search').oninput=()=>{search=$('search').value.trim().toLowerCase();render();};window.addEventListener('pageshow',refresh);window.addEventListener('storage',refresh);
+ const memberLoaderSource=document.currentScript?.src||'';
+ function productProcessStart(){
+  try{
+   const state=window.MFBMemberProcessState||(window.MFBMemberProcessState={requests:new Map(),render:null});
+   if(!window.MFBMemberProcessLoading){const script=document.createElement('script');script.src=new URL('../assets/member-process.js?v=memberloader1',memberLoaderSource).href;script.async=true;script.onerror=()=>{window.MFBMemberProcessLoading=false;};window.MFBMemberProcessLoading=true;document.head.append(script);}
+   const key=Symbol('catalog');state.requests.set(key,{action:'catalog',saving:false});try{state.render?.();}catch{}return ()=>{state.requests.delete(key);try{state.render?.();}catch{}};
+  }catch{return ()=>{};}
+ }
  async function load(){
+  const finish=productProcessStart();
   let presentation={products:[]},catalog=null;
   try{const saved=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(saved?.products)presentation=saved;}catch{}
   // The canonical catalogue now contains images; use the old photo feed only as a fallback.
@@ -96,7 +105,7 @@
   }catch{
    $('status').textContent='We could not check current availability. Please refresh to try again.';
    $('productCount').textContent='Availability unavailable';
-  }finally{$('status').removeAttribute('data-mfb-pending');}
+  }finally{finish();$('status').removeAttribute('data-mfb-pending');}
  }
  load();
 })();
