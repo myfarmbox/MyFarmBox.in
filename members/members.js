@@ -6,7 +6,7 @@
  const date=s=>s&&Number.isFinite(Date.parse(s))?new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeZone:'Asia/Kolkata'}).format(new Date(s)):'—';
  function detail(root,title,values){const box=el('section',undefined,'member-detail');box.append(el('h3',title));values.forEach(v=>box.append(el('p',v)));root.append(box);}
  async function open(id){
-  const version=++profileVersion;selected=id;$('profile').replaceChildren(el('p','Loading member…'));
+  window.MFBCoinsReminder?.close();const version=++profileVersion;selected=id;$('profile').replaceChildren(el('p','Loading member…'));
   document.querySelectorAll('.member-result').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id===id)));
   try{
    const m=await MFB.api('staffMemberProfile',{memberId:id});if(signedOut||version!==profileVersion)return;
@@ -15,6 +15,7 @@
    detail(root,'Contact & delivery',[m.memberEmail||'Email not recorded',m.phone||'Phone not recorded',m.alternateNumber?'Alternate: '+m.alternateNumber:'Alternate number not recorded',m.address||'Address not recorded',m.landmark?'Landmark: '+m.landmark:'Landmark not recorded']);
    if(m.coordinates){const a=el('a','Open delivery pin in Google Maps');a.href='https://www.google.com/maps?q='+encodeURIComponent(m.coordinates.lat+','+m.coordinates.lng);a.target='_blank';a.rel='noopener noreferrer';root.append(a);}
    detail(root,'WhatsApp updates',[m.whatsapp?.enabled?'Opted in for the saved contact number':'Not opted in for the saved contact number']);
+   window.MFBCoinsReminder?.render(root,m,()=>!signedOut&&selected===id&&version===profileVersion);
    const history=el('div');root.append(history);MFBHistory.render(history,m.orders||[],m.source);
    const block=el('details');block.append(el('summary','Coins transactions ('+(m.transactions||[]).length+')'));const wrap=el('div',undefined,'table-scroll'),table=el('table'),head=el('thead'),tr=el('tr');['Date','Type / reference','Order','Coins change'].forEach(t=>tr.append(el('th',t)));head.append(tr);table.append(head);const body=el('tbody');
    (m.transactions||[]).forEach(t=>{const row=el('tr');row.append(el('td',date(t.at)),el('td',t.type+(t.reference?' · '+t.reference:'')+(t.reason?' · '+t.reason:'')),el('td',t.order||'—'),el('td',money(t.change)));body.append(row);});table.append(body);wrap.append(table);block.append(wrap);root.append(block);
@@ -46,6 +47,6 @@
  $('nextMembers').onclick=()=>{if(listMore)list(listQuery,listOffset+30,false,listFilters);};
  for(const id of ['filterActive','filterInactive','filterBags','filterBalance','filterActivity'])$(id).onchange=()=>list(listQuery);
  $('resetFilters').onclick=()=>{$('filterActive').checked=true;$('filterInactive').checked=false;$('filterBags').value='name';$('filterBalance').value='all';$('filterActivity').value='all';$('search').value='';list('');};
- $('logout').onclick=()=>{signedOut=true;searchVersion++;profileVersion++;selected='';$('work').hidden=true;$('results').replaceChildren();$('profile').replaceChildren();$('search').value='';MFB.signout();location.reload();};
+ $('logout').onclick=()=>{window.MFBCoinsReminder?.close();signedOut=true;searchVersion++;profileVersion++;selected='';$('work').hidden=true;$('results').replaceChildren();$('profile').replaceChildren();$('search').value='';MFB.signout();location.reload();};
  MFB.auth(load);
 })();
