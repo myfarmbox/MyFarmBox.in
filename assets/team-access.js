@@ -17,7 +17,7 @@
   try{access=await M.api('teamAccess',{workspace:page,fastBoot:page==='packing'});}catch(error){if(request===generation)locked(error.message||'Could not verify Team Desk access. Refresh to try again.');return;}
   if(request!==generation)return;
   if(!access?.allowed||!Array.isArray(access.menus)){locked('This Google account does not have Team Desk access.');return;}
-  const allowed=page==='team'||access.menus.includes(page);announce(access);if(nav())nav().hidden=false;
+  const permission=page==='dashboard'?'packing':page;const allowed=page==='team'||access.menus.includes(permission);announce(access);if(nav())nav().hidden=false;
   if(!allowed){locked('Your account does not have access to this workspace. Choose an authorised menu above.',access);return;}
   switchButton(false);await callback(...args);
  },()=>{generation++;locked('Signed out. Sign in with an authorised team account.');onSignout?.();});

@@ -1,10 +1,10 @@
 'use strict';
 (()=>{
- const $=id=>document.getElementById(id),{el,money}=MFB;
- let snapshot=null,loading=false,generation=0,timer=null,wake=null;
+ const $=id=>document.getElementById(id),{el}=MFB;
+ let snapshot=null,loading=false,generation=0,timer=null,wake=null,authorised=false;
  const dateLabel=value=>new Intl.DateTimeFormat('en-IN',{weekday:'long',day:'numeric',month:'short',timeZone:'Asia/Kolkata'}).format(new Date(value+'T12:00:00+05:30'));
  const dateShort=value=>new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'}).format(new Date(value+'T12:00:00+05:30'));
- const rupees=n=>'₹'+money(n);
+ const rupees=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(n/100);
  const apps=[['packing','Packing & billing'],['warehouse','Warehouse'],['bill-payments','Bill payments'],['phone-orders','Phone orders'],['availability','Availability'],['preparation','Preparation'],['consolidation','Farm consolidation'],['payments','Coins payments']];
  function clock(){const now=new Date();$('clock').textContent=new Intl.DateTimeFormat('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'}).format(now);$('today').textContent=new Intl.DateTimeFormat('en-IN',{weekday:'short',day:'numeric',month:'short',timeZone:'Asia/Kolkata'}).format(now);}
  function state(text,stale=false){$('connection').textContent=text;$('connection').classList.toggle('stale',stale);}
@@ -22,17 +22,18 @@
  }
  function shortcuts(){const menus=globalThis.MFBTeamAccess?.current?.menus||[];$('shortcuts').replaceChildren();for(const [path,label]of apps){if(!menus.includes(path))continue;const link=el('a',label);link.href='../'+path+'/';$('shortcuts').append(link);}if(snapshot?.deliveryConsoleUrl){const link=el('a','Delivery Console');link.href=snapshot.deliveryConsoleUrl;link.target='_blank';link.rel='noopener noreferrer';$('shortcuts').append(link);}}
  async function releaseWake(){if(wake){const old=wake;wake=null;await old.release().catch(()=>{});}}
- function clear(){generation++;snapshot=null;loading=false;clearInterval(timer);timer=null;$('work').hidden=true;$('cycle').replaceChildren();$('history').replaceChildren();$('shortcuts').replaceChildren();$('stayAwake').checked=false;releaseWake();}
+ function clear(){authorised=false;generation++;snapshot=null;loading=false;clearInterval(timer);timer=null;$('work').hidden=true;$('refresh').disabled=false;$('cycle').replaceChildren();$('history').replaceChildren();$('shortcuts').replaceChildren();$('stayAwake').checked=false;releaseWake();}
  async function refresh(){
   if(loading||document.hidden)return;loading=true;const version=generation;$('refresh').disabled=true;$('status').textContent='Updating operations…';
   try{
    const data=await MFB.api('operationsDashboard');if(version!==generation)return;
+   if(!data||!Array.isArray(data.cycles)||!data.today||!Number.isFinite(Date.parse(data.generatedAt)))throw Error('The Dashboard backend returned an incomplete response. Deploy the Dashboard fix.');
    snapshot=data;const previous=$('cycle').value;$('cycle').replaceChildren(...snapshot.cycles.map(c=>new Option(dateLabel(c.date),c.date)));$('cycle').value=snapshot.cycles.some(c=>c.date===previous)?previous:snapshot.defaultDate||'';$('cycle').disabled=!snapshot.cycles.length;
    render();shortcuts();$('work').hidden=false;$('googleLogin').hidden=true;$('logout').hidden=false;$('status').textContent='';state('Up to date');
   }catch(error){
    if(version!==generation)return;
    if(/access|authori[sz]|sign.?in|token|session|permission|expired/i.test(error.message)){clear();$('status').textContent=error.message+' Sign in again with an authorised account.';}
-   else{$('status').textContent=error.message+' Use Refresh to try again.';state('Update failed · showing last received data',true);}
+   else{const message=/Missing or invalid text field|operationsDashboard_ is not defined|OperationsDashboard.gs/i.test(error.message)?'Dashboard backend needs updating. Install Code.gs and OperationsDashboard.gs from the Dashboard fix package, then deploy a new version of the existing web app.':error.message+' Use Refresh to try again.';$('status').textContent=message;state(snapshot?'Update failed · showing last received data':'Dashboard not loaded',true);}
   }finally{if(version===generation){loading=false;$('refresh').disabled=false;}}
  }
  async function acquireWake(){
@@ -47,9 +48,9 @@
  document.addEventListener('fullscreenchange',()=>{$('fullscreen').textContent=document.fullscreenElement?'Exit full screen':'Full screen';});
  $('refresh').onclick=refresh;$('cycle').onchange=()=>{if(snapshot)render();};
  $('logout').onclick=()=>{clear();MFB.signout();$('logout').hidden=true;$('googleLogin').hidden=false;$('status').textContent='Signed out.';};
- document.addEventListener('visibilitychange',()=>{if(!document.hidden){acquireWake();if(snapshot&&Date.now()-new Date(snapshot.generatedAt).getTime()>=60000)refresh();}});
- window.addEventListener('offline',()=>state('Offline · showing last received data',true));window.addEventListener('online',()=>{if(snapshot)refresh();});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){acquireWake();if(authorised&&(!snapshot||Date.now()-new Date(snapshot.generatedAt).getTime()>=60000))refresh();}});
+ window.addEventListener('offline',()=>state('Offline · showing last received data',true));window.addEventListener('online',()=>{if(authorised)refresh();});
  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});
  clock();setInterval(clock,1000);
- MFB.auth(async()=>{generation++;await refresh();if(snapshot){clearInterval(timer);timer=setInterval(()=>{if(!document.hidden&&navigator.onLine!==false)refresh();},60000);}},clear);
+ MFB.auth(async()=>{generation++;authorised=true;clearInterval(timer);timer=setInterval(()=>{if(authorised&&!document.hidden&&navigator.onLine!==false)refresh();},60000);await refresh();},clear);
 })();
