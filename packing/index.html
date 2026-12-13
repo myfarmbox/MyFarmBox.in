@@ -8,12 +8,12 @@
 <script src="../staging/order-to-bill/config.js" defer></script>
 <script src="../staging/order-to-bill/api.js?v=teamaccess1" defer></script><script src="../assets/team-access.js?v=fast1" defer></script>
 <script src="../assets/vendor/qrcode.min.js?v=1" defer></script>
-<script src="receipt.js?v=cleanlabel1" defer></script>
+<script src="receipt.js?v=manual1" defer></script>
 <script src="bill-edit.js?v=1" defer></script>
-<script src="packing.js?v=cleanlabel1" defer></script>
+<script src="packing.js?v=manual1" defer></script><script src="manual-billing.js?v=1" defer></script>
 <link rel="stylesheet" href="bill-edit.css?v=1">
   <link rel="stylesheet" href="../assets/interface.css?v=studio1">
-<link rel="stylesheet" href="packing.css?v=cleanlabel1">
+<link rel="stylesheet" href="packing.css?v=manual1">
 <link rel="stylesheet" href="../assets/team-nav.css?v=1"><script src="../assets/team-nav.js?v=billpayments2" defer></script><link rel="stylesheet" href="../assets/preparation.css?v=prep1"><script src="../assets/preparation.js?v=price4"></script><script src="../assets/site-footer.js?v=clean2" defer></script><link rel="stylesheet" href="../assets/brand.css?v=logo1"></head>
 <body data-page="packing">
 <header class="header team-header"><a class="brand" href="../team/"><img src="../assets/myfarmbox-logo.webp" alt="MyFarmBox"><span>Team Desk</span></a><nav aria-label="Team Desk" hidden><a href="../team/">Team Desk</a><a href="../members/">Members</a><a href="../packing/">Packing &amp; billing</a><a href="../payments/">Coins payments</a><a href="../consolidation/">Farm consolidation</a><button id="logout" hidden>Sign out</button></nav></header>
@@ -21,7 +21,7 @@
 <div class="page-intro"><p class="eyebrow">MYFARMBOX OPERATIONS</p><h1>Packing &amp; billing</h1><p class="page-lead">A considered workspace for every family’s harvest.</p></div>
 <p id="stage" hidden></p><div id="googleLogin"></div><button id="demoLogin" hidden>Sign in</button>
 <p id="status" role="status" aria-live="polite">Sign in with an authorised team Google account.</p>
-<section id="work" hidden>
+<section id="work" hidden><div class="billing-tabs" role="tablist" aria-label="Billing mode"><button id="ordersBillTab" type="button" role="tab" aria-selected="true" aria-controls="packingOrdersPane">Order bills</button><button id="manualBillTab" type="button" role="tab" aria-selected="false" aria-controls="manualBillPane">Manual bill</button></div><div id="packingOrdersPane" role="tabpanel" aria-labelledby="ordersBillTab">
 <button id="configureBillPin" type="button" hidden>Set Super Admin PIN</button><div class="desk-metrics"><div><span>Confirmed</span><strong id="countConfirmed">0</strong></div><div><span>Opened</span><strong id="countOpened">0</strong></div><div><span>Packed</span><strong id="countPacked">0</strong></div><div><span>Delivered</span><strong id="countDelivered">0</strong></div></div>
 <div class="desk-layout">
 <aside class="order-browser panel"><div class="panel-heading"><div><p class="eyebrow">01 / SELECT</p><h2>Orders</h2></div><button id="reload">Refresh</button></div>
@@ -35,7 +35,13 @@
 <div class="receipt-stage"><iframe id="receiptPreview" title="Packing slip or bill preview" sandbox="allow-same-origin"></iframe></div><p id="previewStatus" class="history-note"></p>
 <label id="billQrOption" class="bill-qr-option" hidden><input id="includePaymentQr" type="checkbox"> Include payment QR</label><div class="preview-print-actions"><button id="printSlip">Print packing slip</button><button id="printBill" class="button">Print bill</button></div><p class="history-note print-note">58 mm roll · 100% scale · Headers and footers off</p></details></div>
 </dialog>
-</div></section>
+</div></div><section id="manualBillPane" role="tabpanel" aria-labelledby="manualBillTab" hidden>
+<div class="panel"><h2>Manual bill</h2><p>Select a member or enter a new name. A new member gets a Member ID and a negative Coins balance for this bill; details can be completed later.</p><p id="manualStatus" role="status" aria-live="polite"></p>
+<form id="manualBillForm"><div class="fields"><label>Member / bill name<input id="manualName" type="search" maxlength="120" placeholder="Type a member name or phone" autocomplete="off" required></label><label>Phone (optional)<input id="manualPhone" type="tel" maxlength="25" placeholder="Mobile number"></label></div><div id="manualMatches" class="manual-results" aria-label="Matching members"></div><p id="manualMemberHint" role="status"></p><label>Address (optional)<textarea id="manualAddress" maxlength="1500" rows="2"></textarea></label>
+<h3>Items</h3><label>Find a product<input id="manualProductSearch" type="search" autocomplete="off" placeholder="Type a product name"></label><div id="manualProducts" class="manual-results" aria-label="Matching products"></div><div id="manualLines"></div><p id="manualTotal"></p><button id="manualReview" type="submit">Review bill</button></form>
+<section id="manualReviewPanel" hidden><h3>Review before saving</h3><p id="manualReviewText"></p><p>Generating this bill deducts Coins. A negative balance means the member owes this amount. This does not record a cash or UPI payment.</p><button id="manualConfirm" type="button">Generate bill &amp; deduct Coins</button><button id="manualBack" type="button">Edit bill</button></section>
+<section id="manualSaved" hidden><h3>Bill saved</h3><p id="manualSavedText"></p><iframe id="manualReceipt" title="Manual bill preview" sandbox="allow-same-origin"></iframe><button id="manualPrint" type="button">Print bill</button><button id="manualAnother" type="button">Create another bill</button></section>
+<button id="manualDiscard" type="button" hidden>Discard pending request after checking bills</button></div></section></section>
 </main>
 <dialog id="billEditDialog" aria-labelledby="billEditTitle">
 <form id="billEditForm"><div class="bill-edit-heading"><h2 id="billEditTitle">Edit finalised bill</h2><button id="cancelBillEdit" type="button">Cancel</button></div>

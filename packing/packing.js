@@ -160,5 +160,6 @@
     } catch(e){status('Could not prepare the receipt. '+e.message,true);}
   }
   $('printSlip').onclick=()=>print(false);$('printBill').onclick=()=>print(true);
+  document.addEventListener?.('mfb:manual-bill-saved',()=>load().catch(()=>{}));
   MFB.auth(()=>load().catch(()=>{}));
 })();
