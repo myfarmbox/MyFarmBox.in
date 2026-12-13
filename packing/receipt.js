@@ -3,6 +3,12 @@ window.MFBReceipt = (() => {
   const number = value => new Intl.NumberFormat('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}).format(value/100);
   const signed = value => (value>0?'+':value<0?'−':'')+number(Math.abs(value));
   const qty = (value,unit) => new Intl.NumberFormat('en-IN',{maximumFractionDigits:6}).format(value)+' '+unit;
+  function lineDetails(line){
+    const rawVariant=String(line.label||line.variantLabel||'').trim(),legacy=rawVariant.match(/^(?:cleaned\s+)?(with|without)\s+stem$/i),variant=legacy?'Cleaned '+legacy[1].toLowerCase()+' stem':rawVariant,prep=typeof line.preparation==='string'?line.preparation.trim():'';
+    const result=[];if(variant)result.push(variant);
+    if(prep&&prep!=='None'&&!variant.toLowerCase().includes(prep.toLowerCase()))result.push(prep+(prep==='Chopped'?' (includes peeling)':''));
+    return result;
+  }
   const css = `
 @page { size:auto; margin:3mm; }
 * { box-sizing:border-box; }
@@ -18,6 +24,7 @@ p { margin:4px 0; overflow-wrap:anywhere; }
 .delivery-address p { font-size:12px; line-height:1.45; white-space:pre-line; margin:3px 0; }
 .delivery-address .address-label { font-size:9px; font-weight:700; text-transform:uppercase; }
 .date { font-size:9px; margin-bottom:10px; }
+.item-detail { display:block; font-size:10px; font-weight:700; margin-top:2px; }
 table { border-collapse:collapse; width:100%; table-layout:fixed; margin-top:10px; }
 th { font-size:9px; text-align:right; vertical-align:bottom; padding:4px 1px 6px; border-top:1px solid #000; border-bottom:1px solid #000; }
 th:first-child,td:first-child { text-align:left; }
@@ -66,7 +73,7 @@ footer { border-top:1px dashed #000; padding-top:10px; margin-top:12px; font-siz
     const tbody=make('tbody');
     for(const line of order.lines){
       const actual=(order.bill?.lines||order.packed||[]).find(p=>p.lineId===line.lineId),row=make('tr'),name=make('td',line.name);
-      if(line.preparation&&line.preparation!=='None')name.append(make('small',line.preparation+(line.preparation==='Chopped'?' (includes peeling)':''),'skipped'));
+      for(const detail of lineDetails(line))name.append(make('small',detail,'item-detail'));
       if(bill&&actual?.preparationValue)name.append(make('small','Produce '+number(actual.produceValue)+' + Prep '+number(actual.preparationValue),'skipped'));
       if(actual?.skipped)name.append(make('small','Skipped','skipped'));
       row.append(name,make('td',qty(line.ordered,line.unit)),make('td',actual?qty(actual.actual,line.unit):'—'));
@@ -95,5 +102,5 @@ footer { border-top:1px dashed #000; padding-top:10px; margin-top:12px; font-siz
     const footer=make('footer');footer.append(make('p','We Harvest For Families, Not For Shelves.','tagline'),make('p','100% Natural Produce'),make('p','myfarmbox.in | +91 94296 93559','contact'));doc.body.append(footer);
     return logo;
   }
-  return {render,css,number,signed,paymentLink};
+  return {render,css,number,signed,paymentLink,lineDetails};
 })();

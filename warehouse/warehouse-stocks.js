@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
  const $=id=>document.getElementById(id),{el}=MFB,nf=new Intl.NumberFormat('en-IN',{maximumFractionDigits:6});let report=null,version=0,busy=false,pending=null,actor='';
- const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());$('stockFrom').value=$('stockDate').value=today;$('stockTo').value=MFBWarehousePrint.nextDelivery(today);$('stockDate').max=today;
+ const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());const range=MFBWarehousePrint.warehouseRange();$('stockFrom').value=range.from;$('stockDate').value=today;$('stockTo').value=range.to;$('stockDate').max=today;
  const num=n=>n===null?'Not established':nf.format(n),date=d=>MFBWarehouseShare.day(d);
  function tab(stocks){document.body.dataset.warehouseTab=stocks?'stocks':'work';$('stocksPanel').hidden=!stocks;$('workList').hidden=stocks;$('workTab').setAttribute('aria-selected',String(!stocks));$('stocksTab').setAttribute('aria-selected',String(stocks));$('reportBrand').hidden=stocks;document.body.dataset.reportActor=stocks?(report?.preparedBy||''):actor;}
  $('workTab').onclick=()=>{tab(false);if($('summary').textContent.includes('Total orders:'))$('reportBrand').hidden=false;};$('stocksTab').onclick=()=>{actor=document.body.dataset.reportActor||actor;tab(true);if(!report)load();};

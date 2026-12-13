@@ -2,9 +2,9 @@
 (()=>{
  const $=id=>document.getElementById(id),{el}=MFB,{day,select,packLine}=MFBWarehouseShare;
  let version=0,message='',source=null,selected=new Set(),includeDelivered=false;
- const now=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());const defaultTo=MFBWarehousePrint.nextDelivery(now);$('from').value=now;$('to').value=defaultTo;
- function dateLabel(){$('dateRangeLabel').textContent=day($('from').value)+' → '+day($('to').value);}
- dateLabel();$('changeDates').onclick=()=>{const open=$('dateFields').hidden;$('dateFields').hidden=!open;$('changeDates').setAttribute('aria-expanded',String(open));};$('resetDates').onclick=()=>{$('from').value=now;$('to').value=defaultTo;dateLabel();load();};
+ let defaultRange=MFBWarehousePrint.warehouseRange();$('from').value=defaultRange.from;$('to').value=defaultRange.to;
+ function dateLabel(){const cycle=$('from').value===defaultRange.from&&$('to').value===defaultRange.to;$('dateRangeLabel').textContent=day($('from').value)+(cycle?' · 5 pm IST cutoff':'')+' → '+day($('to').value)+' delivery';}
+ dateLabel();$('changeDates').onclick=()=>{const open=$('dateFields').hidden;$('dateFields').hidden=!open;$('changeDates').setAttribute('aria-expanded',String(open));};$('resetDates').onclick=()=>{defaultRange=MFBWarehousePrint.warehouseRange();$('from').value=defaultRange.from;$('to').value=defaultRange.to;dateLabel();load();};
  function resetCopy(){message='';$('copyWhatsApp').disabled=true;$('copyStatus').textContent='';$('copyFallback').hidden=true;$('whatsappMessage').value='';}
  function clear(){version++;$('reportBrand').hidden=true;$('consolidatedAt').textContent='';$('groupSummary').replaceChildren();$('groupSummary').hidden=true;source=null;selected.clear();resetCopy();$('orderRoster').replaceChildren();$('orderRoster').hidden=true;$('groups').replaceChildren();$('summary').textContent='Load the work list for these dates.';$('print').disabled=true;}
  for(const id of ['from','to','delivered'])$(id).onchange=()=>{clear();dateLabel();};

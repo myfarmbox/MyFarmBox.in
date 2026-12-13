@@ -28,9 +28,9 @@
     $('orderTitle').textContent=order.name+' · '+order.state;$('orderInfo').textContent=order.id+' · Delivery '+order.deliveryDate+' · '+order.address+(order.orderChannel==='Phone'?' · Phone order':'')+(order.staffNote?' · Team note: '+order.staffNote:'');
     $('itemList').replaceChildren();status('',true);
     order.lines.forEach((l,i)=>{
-      const row=el('div',undefined,'pack-item');row.append(el('strong',l.name+(l.preparation&&l.preparation!=='None'?' · '+l.preparation+(l.preparation==='Chopped'?' (includes peeling)':''):'')),el('small','Ordered '+l.ordered+' '+l.unit+' · '+amount(l.value)));
+      const details=MFBReceipt.lineDetails?MFBReceipt.lineDetails(l):[l.label,l.preparation&&l.preparation!=='None'?l.preparation:''].filter(Boolean);const row=el('div',undefined,'pack-item');row.append(el('strong',l.name));if(details.length)row.append(el('span',details.join(' · '),'pack-variant-label'));row.append(el('small','Ordered '+l.ordered+' '+l.unit+' · '+amount(l.value)));
       const label=el('label','Actual '+l.unit),input=el('input');input.type='number';input.dataset.line=i;input.min='0.001';input.max='1000000';input.step=['pcs','bunch'].includes(l.unit)?'1':'0.001';input.value=draft[i].actual??'';
-      input.setAttribute('aria-label','Actual '+l.name+' in '+l.unit);input.disabled=!['Confirmed','Opened'].includes(order.state)||draft[i].skipped;
+      input.setAttribute('aria-label','Actual '+l.name+(details.length?' · '+details.join(' · '):'')+' in '+l.unit);input.disabled=!['Confirmed','Opened'].includes(order.state)||draft[i].skipped;
       label.append(input);row.append(label);
       const skipLabel=el('label'),skip=el('input');skip.type='checkbox';skip.checked=draft[i].skipped;skip.disabled=!['Confirmed','Opened'].includes(order.state);skipLabel.append(skip,el('span','Skip / remove item'));row.append(skipLabel);
       input.oninput=()=>{draft[i].actual=input.value===''?null:input.valueAsNumber;summary();};
