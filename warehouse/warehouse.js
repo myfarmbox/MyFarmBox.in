@@ -2,12 +2,14 @@
 (()=>{
  const $=id=>document.getElementById(id),{el}=MFB,{day,select,packLine}=MFBWarehouseShare;
  let version=0,message='',source=null,selected=new Set(),includeDelivered=false;
- const now=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());$('from').value=$('to').value=now;
+ const now=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());const defaultTo=MFBWarehousePrint.nextDelivery(now);$('from').value=now;$('to').value=defaultTo;
+ function dateLabel(){$('dateRangeLabel').textContent=day($('from').value)+' → '+day($('to').value);}
+ dateLabel();$('changeDates').onclick=()=>{const open=$('dateFields').hidden;$('dateFields').hidden=!open;$('changeDates').setAttribute('aria-expanded',String(open));};$('resetDates').onclick=()=>{$('from').value=now;$('to').value=defaultTo;dateLabel();load();};
  function resetCopy(){message='';$('copyWhatsApp').disabled=true;$('copyStatus').textContent='';$('copyFallback').hidden=true;$('whatsappMessage').value='';}
  function clear(){version++;$('reportBrand').hidden=true;$('consolidatedAt').textContent='';$('groupSummary').replaceChildren();$('groupSummary').hidden=true;source=null;selected.clear();resetCopy();$('orderRoster').replaceChildren();$('orderRoster').hidden=true;$('groups').replaceChildren();$('summary').textContent='Load the work list for these dates.';$('print').disabled=true;}
- for(const id of ['from','to','delivered'])$(id).onchange=clear;
+ for(const id of ['from','to','delivered'])$(id).onchange=()=>{clear();dateLabel();};
  function draw(){
-  resetCopy();const d=select(source,selected);d.generatedAt=new Date().toISOString();$('consolidatedAt').textContent='Consolidated on: '+MFBWarehouseShare.timestamp(d.generatedAt);$('reportBrand').hidden=false;const days=[...new Set(d.orders.map(o=>o.deliveryDate))].sort();
+  resetCopy();const d=select(source,selected);d.generatedAt=new Date().toISOString();$('consolidatedAt').textContent='Consolidated on: '+MFBWarehouseShare.timestamp(d.generatedAt);$('reportBrand').hidden=document.body.dataset.warehouseTab==='stocks';document.body.dataset.reportActor=d.preparedBy||'';const days=[...new Set(d.orders.map(o=>o.deliveryDate))].sort();
   $('summary').textContent='Consolidation from '+day(d.from)+' to '+day(d.to)+'\nDelivery: '+(days.length?days.map(day).join('; '):'No orders selected')+'\nTotal orders: '+d.orderCount+' selected of '+source.orderCount+(includeDelivered?' · Includes delivered orders':'');
   $('rosterTitle').textContent='Orders included · '+d.orderCount;
   $('selectAllOrders').checked=source.orders.length>0&&selected.size===source.orders.length;$('selectAllOrders').indeterminate=selected.size>0&&selected.size<source.orders.length;
@@ -26,8 +28,8 @@
  async function load(autoDate=false){clear();const request=version,delivered=$('delivered').checked;$('load').disabled=true;$('status').textContent='Loading warehouse demand…';try{
   const d=await MFB.api('warehouseConsolidation',{from:$('from').value,to:$('to').value,includeDelivered:delivered,autoDate});if(request!==version)return;
   if(d.warehouseVersion!==2||!Array.isArray(d.orders))throw Error('Deploy the updated Warehouse.gs in Members 3.0, then reload this list.');
-  source=d;includeDelivered=delivered;selected=new Set(d.orders.map(o=>o.id));$('from').value=d.from;$('to').value=d.to;roster();draw();
+  source=d;includeDelivered=delivered;selected=new Set(d.orders.map(o=>o.id));$('from').value=d.from;$('to').value=d.to;dateLabel();roster();draw();
  }catch(e){if(request===version){source=null;$('status').textContent=e.message;}}finally{$('load').disabled=false;}}
  $('copyWhatsApp').onclick=async()=>{if(!message)return;const request=version,text=message;try{await navigator.clipboard.writeText(text);if(request!==version)return;$('copyStatus').textContent='Copied. Paste into your team’s WhatsApp chat.';$('copyFallback').hidden=true;}catch{if(request!==version)return;$('copyFallback').hidden=false;$('whatsappMessage').value=text;$('whatsappMessage').focus();$('whatsappMessage').select();$('copyStatus').textContent='Automatic copy is unavailable. Select and copy the message below.';}};
- $('dates').onsubmit=e=>{e.preventDefault();load();};$('print').onclick=()=>{if(source&&selected.size)window.print();};$('logout').onclick=()=>{clear();MFB.signout();$('work').hidden=true;$('googleLogin').hidden=false;$('logout').hidden=true;};MFB.auth(()=>{$('work').hidden=false;$('googleLogin').hidden=true;$('logout').hidden=false;return load(true);});
+ $('dates').onsubmit=e=>{e.preventDefault();load();};$('print').onclick=()=>{if(source&&selected.size)window.print();};$('logout').onclick=()=>{clear();MFB.signout();$('work').hidden=true;$('googleLogin').hidden=false;$('logout').hidden=true;};MFB.auth(()=>{$('work').hidden=false;$('googleLogin').hidden=true;$('logout').hidden=false;return load();});
 })();
