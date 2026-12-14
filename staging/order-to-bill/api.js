@@ -57,11 +57,11 @@ window.MFB = (() => {
   function demoDeliveryDate() {
     const now = new Date(Date.now() + 330 * 60000);
     const cutoff = new Date(now);
-    cutoff.setUTCHours(23, 59, 0, 0);
+    cutoff.setUTCHours(17, 0, 0, 0);
     if (cutoff <= now) cutoff.setUTCDate(cutoff.getUTCDate() + 1);
-    while (![0, 3].includes(cutoff.getUTCDay()))
+    while (![1, 4].includes(cutoff.getUTCDay()))
       cutoff.setUTCDate(cutoff.getUTCDate() + 1);
-    cutoff.setUTCDate(cutoff.getUTCDate() + (cutoff.getUTCDay() === 0 ? 3 : 4));
+    cutoff.setUTCDate(cutoff.getUTCDate() + (cutoff.getUTCDay() === 1 ? 2 : 3));
     return cutoff.toISOString().slice(0, 10);
   }
   async function demo(action, data) {
@@ -422,3 +422,4 @@ window.MFB = (() => {
     },
   };
 })();
+
