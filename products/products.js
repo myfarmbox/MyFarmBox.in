@@ -35,7 +35,43 @@
   if(unit.toLowerCase()==='ml'&&total>=1000){total/=1000;unit='L';}
   return `In cart: ${count} ${count===1?'pack':'packs'} · ${new Intl.NumberFormat('en-IN',{maximumFractionDigits:3}).format(total)} ${unit}`;
  }
- if(typeof module!=='undefined')module.exports={catalogToStorefront,harvestType,bounds,addition,variantLabel,cartQuantityLabel,resolveImage,categoryNames};
+ // Only numerical size variants share a ladder; service variants stay separate.
+ function measure(v){
+  const unit=String(v.uom||'').trim().toLowerCase(),scale={g:1,kg:1000,ml:1,l:1000}[unit],net=Number(v.netQty);
+  if(!scale||!Number.isFinite(net)||net<=0||!/^\d+(?:\.\d+)?\s*(?:g|kg|ml|l)$/i.test(String(v.option1Value||'').trim()))return null;
+  return {family:['g','kg'].includes(unit)?'weight':'volume',size:Math.round(net*scale*1000)/1000};
+ }
+ function sizeLadder(variants,selected){
+  const current=measure(selected);if(!current)return [selected];
+  const eligible=variants.filter(v=>measure(v)?.family===current.family),sizes=eligible.map(v=>measure(v).size);
+  if(new Set(sizes).size!==sizes.length)return [selected];
+  return eligible.sort((a,b)=>measure(a).size-measure(b).size);
+ }
+ function quantityText(v,count=1){
+  const m=measure(v);if(!m)return count+' '+(count===1?'pack':'packs');
+  let n=m.size*count,unit=m.family==='weight'?'g':'ml';if(n>=1000){n/=1000;unit=m.family==='weight'?'kg':'L';}
+  return new Intl.NumberFormat('en-IN',{maximumFractionDigits:3}).format(n)+' '+unit;
+ }
+ function stepBasket(basket,variants,selected,preparation,direction){
+  if(![1,-1].includes(direction))throw Error('Invalid quantity step');
+  const prepKey=MFBPreparation.key(preparation),ladder=sizeLadder(variants,selected),ids=new Set(ladder.map(v=>v.variantId));
+  const same=l=>ids.has(l.variant)&&MFBPreparation.key(l.preparation)===prepKey;
+  const group=basket.filter(same);if(!group.length)throw Error('Add the selected quantity first.');
+  const numeric=ladder.length>1,base=v=>numeric?measure(v).size:1;
+  const total=group.reduce((n,l)=>n+base(ladder.find(v=>v.variantId===l.variant))*l.quantity,0);
+  const largest=ladder.at(-1);let target,quantity;
+  if(numeric){
+   if(direction>0){target=ladder.find(v=>measure(v).size>total+0.000001)||largest;quantity=measure(target).size>total?1:Math.floor(total/measure(largest).size)+1;}
+   else if(total>measure(largest).size+0.000001){target=largest;quantity=Math.ceil(total/measure(largest).size)-1;}
+   else{target=[...ladder].reverse().find(v=>measure(v).size<total-0.000001);quantity=target?1:0;}
+  }else{target=selected;quantity=total+direction;}
+  const remaining=basket.filter(l=>!same(l));
+  if(!quantity)return {basket:remaining,variant:selected,quantity:0};
+  const {min,max}=bounds(target),other=remaining.filter(l=>l.variant===target.variantId).reduce((n,l)=>n+l.quantity,0);
+  if(other+quantity>max||other+quantity<min)throw Error('This size allows '+min+'–'+max+' packs. Adjust it in your cart.');
+  return {basket:[...remaining,{variant:target.variantId,quantity,preparation:MFBPreparation.choice(preparation)}],variant:target,quantity};
+ }
+ if(typeof module!=='undefined')module.exports={catalogToStorefront,harvestType,bounds,addition,variantLabel,cartQuantityLabel,resolveImage,categoryNames,measure,sizeLadder,quantityText,stepBasket};
  if(typeof document==='undefined')return;
  const prepPicker=window.createCompactProductPreparationPicker(document,MFBPreparation);
  const $=id=>document.getElementById(id),grid=$('grid'),template=$('card-template');let products=[],category='All',type='All',search='',updates=[],timer;
@@ -67,16 +103,12 @@
    const image=node.querySelector('img'),imageBox=node.querySelector('.image'),options=node.querySelector('.options'),add=node.querySelector('.add'),inCart=node.querySelector('.in-cart'),price=node.querySelector('.price');
    node.querySelector('h3').textContent=p.name;node.querySelector('.collection').textContent=p.collection||'Fresh harvest';node.querySelector('.tanglish').textContent=p.tanglish||'';image.alt=p.name;
    function setImage(){const src=resolveImage(selected.imageUrl||p.imageUrl,document.baseURI||location.href);imageBox.classList.toggle('no-image',!src);if(src)image.src=src;else image.removeAttribute('src');}image.onerror=()=>imageBox.classList.add('no-image');image.onload=()=>imageBox.classList.toggle('no-image',false);
-   function update(q){const count=q.get(selected.variantId)||0,{min,max}=bounds(selected),remaining=max-count;const matching=MFBBasket.read().filter(l=>l.variant===selected.variantId&&MFBPreparation.key(l.preparation)===MFBPreparation.key(preparation)).reduce((n,l)=>n+l.quantity,0);stepper.hidden=!matching;add.hidden=Boolean(matching);packCount.textContent=matching+' '+(matching===1?'pack':'packs');plus.disabled=remaining<1;minus.setAttribute('aria-label','Remove one pack of '+p.name+' · '+variantLabel(selected)+' · '+MFBPreparation.name(preparation));plus.setAttribute('aria-label','Add one pack of '+p.name+' · '+variantLabel(selected)+' · '+MFBPreparation.name(preparation));const other=variants.reduce((sum,v)=>sum+(v.variantId===selected.variantId?0:(q.get(v.variantId)||0)),0);inCart.textContent=count?cartQuantityLabel(selected,count):other?`Other sizes: ${other} ${other===1?'pack':'packs'} in cart`:'Not in cart';inCart.classList.toggle('is-empty',!count&&!other);inCart.hidden=!count&&!other;const v={price:Math.round(Number(selected.price)*100),net:Number(selected.netQty),unit:selected.uom};const quote=MFBPreparation.quote(v,1,preparation,preparationCatalog[p.handleId]);price.textContent=number(quote.total/100)+' Coins';const rupees=document.createElement('small');rupees.className='rupee-value';rupees.textContent='= ₹'+number(quote.total/100);price.append(rupees);if(quote.preparation){const breakdown=document.createElement('small');breakdown.className='preparation-breakdown';breakdown.textContent='Includes ₹'+number(quote.preparation/100)+' preparation';breakdown.setAttribute('aria-label','Produce '+number(quote.produce/100)+' plus preparation '+number(quote.preparation/100)+' equals '+number(quote.total/100)+' MFB Coins');price.append(breakdown);}add.disabled=remaining<1;add.textContent=remaining<1?'Maximum added':'Add to Cart';}
-   function select(v){selected=v;preparation={peeled:false,chopped:false};const prepControl=prepPicker.control({price:Math.round(Number(v.price)*100),net:Number(v.netQty),unit:v.uom},preparationCatalog[p.handleId],preparation,value=>{preparation=value;update(quantities());},p.name,variantLabel(v));if(p.description&&prepControl.className==='preparation-unavailable'){const info=button('Plan details',false,()=>showDetails(p));info.className='preparation-trigger';info.setAttribute('aria-haspopup','dialog');prepBox.replaceChildren(info);}else prepBox.replaceChildren(prepControl);for(const b of options.children){const active=b.dataset.variant===v.variantId;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));}setImage();update(quantities());}
-   for(const v of variants){const b=button(variantLabel(v),false,()=>select(v));b.dataset.variant=v.variantId;options.append(b);}select(selected);updates.push(update);
+   function update(q){const count=q.get(selected.variantId)||0,{min,max}=bounds(selected),remaining=max-count;const matching=MFBBasket.read().filter(l=>l.variant===selected.variantId&&MFBPreparation.key(l.preparation)===MFBPreparation.key(preparation)).reduce((n,l)=>n+l.quantity,0);stepper.hidden=!matching;add.hidden=Boolean(matching);packCount.textContent=quantityText(selected,matching);try{stepBasket(MFBBasket.read(),variants,selected,preparation,1);plus.disabled=false;}catch{plus.disabled=true;}minus.setAttribute('aria-label','Decrease quantity of '+p.name+' · '+variantLabel(selected)+' · '+MFBPreparation.name(preparation));plus.setAttribute('aria-label','Increase quantity of '+p.name+' · '+variantLabel(selected)+' · '+MFBPreparation.name(preparation));const other=variants.reduce((sum,v)=>sum+(v.variantId===selected.variantId?0:(q.get(v.variantId)||0)),0);inCart.textContent=matching?'Added: '+quantityText(selected,matching):count?cartQuantityLabel(selected,count):other?`Other sizes: ${other} ${other===1?'pack':'packs'} in cart`:'Not in cart';inCart.classList.toggle('is-empty',!count&&!other);inCart.hidden=!count&&!other;const v={price:Math.round(Number(selected.price)*100),net:Number(selected.netQty),unit:selected.uom};const quote=MFBPreparation.quote(v,matching||1,preparation,preparationCatalog[p.handleId]);price.textContent=number(quote.total/100)+' Coins';const rupees=document.createElement('small');rupees.className='rupee-value';rupees.textContent='= ₹'+number(quote.total/100);price.append(rupees);if(quote.preparation){const breakdown=document.createElement('small');breakdown.className='preparation-breakdown';breakdown.textContent='Includes ₹'+number(quote.preparation/100)+' preparation';breakdown.setAttribute('aria-label','Produce '+number(quote.produce/100)+' plus preparation '+number(quote.preparation/100)+' equals '+number(quote.total/100)+' MFB Coins');price.append(breakdown);}add.disabled=remaining<1;add.textContent=remaining<1?'Maximum added':'Add '+(measure(selected)?quantityText(selected,bounds(selected).min):'to cart');}
+   function select(v,keepPreparation=false){selected=v;if(!keepPreparation)preparation={peeled:false,chopped:false};const prepControl=prepPicker.control({price:Math.round(Number(v.price)*100),net:Number(v.netQty),unit:v.uom},preparationCatalog[p.handleId],preparation,value=>{preparation=value;update(quantities());},p.name,variantLabel(v));if(p.description&&prepControl.className==='preparation-unavailable'){const info=button('Plan details',false,()=>showDetails(p));info.className='preparation-trigger';info.setAttribute('aria-haspopup','dialog');prepBox.replaceChildren(info);}else prepBox.replaceChildren(prepControl);for(const b of options.children){const active=b.dataset.variant===v.variantId;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));}setImage();update(quantities());}
+   for(const v of variants){const b=button(variantLabel(v),false,()=>select(v));b.dataset.variant=v.variantId;options.append(b);}const savedLine=MFBBasket.read().find(l=>variants.some(v=>v.variantId===l.variant));if(savedLine){selected=variants.find(v=>v.variantId===savedLine.variant);preparation=MFBPreparation.choice(savedLine.preparation);}select(selected,true);updates.push(update);
    add.onclick=()=>{try{const basket=MFBBasket.read(),all=quantities().get(selected.variantId)||0,line=basket.find(l=>l.variant===selected.variantId&&MFBPreparation.key(l.preparation)===MFBPreparation.key(preparation)),increment=all?1:bounds(selected).min,next=addition(all,increment,selected);if(line)line.quantity+=increment;else basket.push({variant:selected.variantId,quantity:increment,preparation:MFBPreparation.choice(preparation)});MFBBasket.write(basket);refresh();pulseCart();toast(p.name+' added · '+next+' packs in cart');}catch(e){toast(e.message);}};
-   plus.onclick=()=>add.onclick();
-   minus.onclick=()=>{try{let basket=MFBBasket.read();const all=quantities().get(selected.variantId)||0,min=bounds(selected).min;const key=MFBPreparation.key(preparation);const matching=basket.filter(l=>l.variant===selected.variantId&&MFBPreparation.key(l.preparation)===key).reduce((n,l)=>n+l.quantity,0);if(!matching)return;
-    // Remove this preparation group if decrementing would leave an invalid pack total.
-    const remove=all-1<min?matching:1;let remaining=remove;
-    basket=basket.map(l=>{if(remaining&&l.variant===selected.variantId&&MFBPreparation.key(l.preparation)===key){const n=Math.min(l.quantity,remaining);remaining-=n;return {...l,quantity:l.quantity-n};}return l;}).filter(l=>l.quantity>0);
-    const total=basket.filter(l=>l.variant===selected.variantId).reduce((n,l)=>n+l.quantity,0);if(total&&total<min)throw Error('Remove or adjust this pack in your cart to keep the minimum quantity.');MFBBasket.write(basket);refresh();toast(p.name+' cart updated');}catch(e){toast(e.message);}};
+   function step(direction){try{const result=stepBasket(MFBBasket.read(),variants,selected,preparation,direction);MFBBasket.write(result.basket);select(result.variant,true);refresh();if(direction>0)pulseCart();toast(result.quantity?p.name+' · '+quantityText(result.variant,result.quantity)+' in cart':p.name+' removed');}catch(e){toast(e.message);}}
+   plus.onclick=()=>step(1);minus.onclick=()=>step(-1);
    grid.append(node);
   }refresh();
  }

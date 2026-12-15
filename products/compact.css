@@ -36,3 +36,8 @@
 main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .toast{bottom:calc(76px + env(safe-area-inset-bottom))}
 @media(max-width:600px){#grid{gap:10px}.card{border-radius:14px}#grid .card .image{aspect-ratio:1.8}.section-heading{margin:10px 0}.section-heading h2{font-size:1rem}.shop-toolbar{gap:2px;padding:5px 0}}
+
+/* Quantity-aware feedback within the equal card layout. */
+#grid .card .in-cart:not(.is-empty){color:#315b3e;font-weight:600}
+.pack-count{font-size:.75rem;font-weight:600}
+.pack-stepper button{min-width:36px}
