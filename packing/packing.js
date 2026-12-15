@@ -2,30 +2,40 @@
 (() => {
   const $=id=>document.getElementById(id),{el,money}=MFB;
   const desktop=globalThis.matchMedia?.('(min-width:1100px)');
-  let catalogReady=false,catalogPromise=null;
+  let catalogReady=false,catalogPromise=null,dateInitialized=false;
   let catalog=[],orders=[],billPayment=null,selected=null,working=false,draft=[],loadVersion=0;
   const status=(text,desk=false)=>$(desk?'deskStatus':'status').textContent=text;
   const amount=n=>money(n)+' Coins';
   function busy(value){working=value;$('logout').disabled=value;document.querySelectorAll('#work button,#orderDialog button,#orderDialog input').forEach(b=>b.disabled=value||b.dataset?.locked==='true');}
   function render(){
-    const saved=$('delivery').value,dates=[...new Set(orders.map(o=>o.deliveryDate))].sort().reverse();
-    $('delivery').replaceChildren(new Option('All dates',''),...dates.map(d=>new Option(d,d)));$('delivery').value=dates.includes(saved)?saved:'';
-    const list=$('orderList');list.replaceChildren();
+    const saved=$('delivery').value,available=orders.filter(o=>!/^cancelled$|^canceled$/i.test(o.state)),dates=[...new Set(available.map(o=>o.deliveryDate).filter(Boolean))].sort().reverse();
+    $('delivery').replaceChildren(new Option('All dates',''),...dates.map(d=>new Option(d,d)));
+    $('delivery').value=dateInitialized?(dates.includes(saved)?saved:''):MFBPackingCycle.defaultDate(dates);dateInitialized=true;
+    const date=$('delivery').value,scope=MFBPackingCycle.visibleOrders(orders,{date});
+    const list=$('orderList');list.replaceChildren();$('deliveredList').replaceChildren();
     const query=($('orderSearch')?.value||'').trim().toLowerCase();
-    for(const state of ['Confirmed','Opened','Packed','Delivered']) if($('count'+state)) $('count'+state).textContent=orders.filter(o=>o.state===state).length;
-    const visible=orders.filter(o=>(!query||(o.id+' '+o.name).toLowerCase().includes(query))&&(!$('delivery').value||o.deliveryDate===$('delivery').value)&&(!$('state').value||o.state===$('state').value));
-    for(const o of visible){
-      const card=el('article',undefined,'order-card stage-'+o.state.toLowerCase()+(oldOrder(o)?' order-archive':'')+(selected?.id===o.id?' is-selected':''));card.append(el('h2',o.name+' · '+o.state),el('p',o.id,'order-number'),el('p','Delivery '+o.deliveryDate+' · '+amount(o.bill?o.bill.total:o.total),'order-card-meta'));
-      const button=el('button',selected?.id===o.id?'Selected order':'Open order','order-open');button.onclick=()=>begin(o);card.append(button);list.append(card);
+    for(const state of ['Confirmed','Opened','Packed','Delivered']) if($('count'+state)) $('count'+state).textContent=scope.filter(o=>o.state===state).length;
+    const visible=MFBPackingCycle.visibleOrders(orders,{date,state:$('state').value,query}).sort((a,b)=>String(a.deliveryDate||'').localeCompare(String(b.deliveryDate||''))||(a.packingNumber||0)-(b.packingNumber||0)),active=visible.filter(o=>o.state!=='Delivered'),delivered=visible.filter(o=>o.state==='Delivered');
+    const position=o=>o.packingNumber?'Pack '+o.packingNumber:'Manual bill';
+    for(const o of active){
+      const card=el('article',undefined,'order-card stage-'+o.state.toLowerCase()+(oldOrder(o)?' order-archive':'')+(selected?.id===o.id?' is-selected':''));card.append(el('h2',position(o)+' · '+o.name+' · '+o.state),el('p',o.id,'order-number'),el('p','Delivery '+o.deliveryDate+' · '+amount(o.bill?o.bill.total:o.total),'order-card-meta'));
+      const button=el('button',selected?.id===o.id?'Selected order':'Open order','order-open');button.disabled=working;button.onclick=()=>begin(o);card.append(button);list.append(card);
     }
-    if(!visible.length)list.append(el('p','No orders for this selection.'));
+    if(!active.length&&$('state').value!=='Delivered')list.append(el('p','No pending orders for this selection.'));
+    $('deliveredCard').hidden=!delivered.length;$('deliveredHeading').textContent='Delivered · '+delivered.length;
+    if($('state').value==='Delivered')$('deliveredCard').open=true;
+    for(const o of delivered){
+      const row=el('div',undefined,'delivered-order-row'+(selected?.id===o.id?' is-selected':'')),label=[position(o),o.name,o.id,...(!date?[o.deliveryDate]:[]),amount(o.bill?o.bill.total:o.total)].join(' · '),text=el('span',label);text.title=label;
+      const view=el('button','View');view.type='button';view.disabled=working;view.setAttribute('aria-label','View delivered '+o.id+' for '+o.name);view.onclick=()=>begin(o);row.append(text,view);$('deliveredList').append(row);
+    }
+    $('packingCycleNote').textContent=(date?'Packing for '+date:'All delivery dates')+' · Packing numbers restart at 1 for each delivery date.';
   }
   function oldOrder(order){const today=new Date(Date.now()+330*60000);today.setUTCHours(0,0,0,0);const cutoff=new Date(today.getTime()-6*86400000).toISOString().slice(0,10);return !order.deliveryDate||order.deliveryDate<cutoff;}
   async function begin(order){if(working)return;if(order.state==='Confirmed'){busy(true);try{await MFB.mutate('openOrder',{order:order.id});await load();order=orders.find(o=>o.id===order.id);}catch(e){status(e.message);return;}finally{busy(false);}}open(order);}
   function editable(){return selected&&['Confirmed','Opened'].includes(selected.state);}
   function open(order){
     selected=order;render();if($('selectionEmpty'))$('selectionEmpty').hidden=true;draft=order.lines.map(l=>{const p=(order.packed||order.draft)?.find(p=>p.lineId===l.lineId);return {lineId:l.lineId,actual:p?p.actual:null,skipped:p?p.skipped:false};});
-    $('orderTitle').textContent=order.name+' · '+order.state;$('orderInfo').textContent=order.id+' · Delivery '+order.deliveryDate+' · '+order.address+(order.orderChannel==='Phone'?' · Phone order':'')+(order.staffNote?' · Team note: '+order.staffNote:'');
+    $('orderTitle').textContent=(order.packingNumber?'Pack '+order.packingNumber+' · ':'')+order.name+' · '+order.state;$('orderInfo').textContent=order.id+' · Delivery '+order.deliveryDate+' · '+order.address+(order.orderChannel==='Phone'?' · Phone order':'')+(order.staffNote?' · Team note: '+order.staffNote:'');
     $('itemList').replaceChildren();status('',true);
     order.lines.forEach((l,i)=>{
       const details=MFBReceipt.lineDetails?MFBReceipt.lineDetails(l):[l.label,l.preparation&&l.preparation!=='None'?l.preparation:''].filter(Boolean);const row=el('div',undefined,'pack-item');row.append(el('strong',l.name));if(details.length)row.append(el('span',details.join(' · '),'pack-variant-label'));row.append(el('small','Ordered '+l.ordered+' '+l.unit+' · '+amount(l.value)));
@@ -55,7 +65,7 @@
   }
   async function load(){
     const request=++loadVersion;
-    try{if(config.mode!=='live')throw Error('This desk requires the connected Sheets service.');const boot=globalThis.MFBTeamAccess?.current;const data=boot?.initialPacking||await MFB.api('packingOrders',{omitCatalog:true});if(boot?.initialPacking)delete boot.initialPacking;if(request!==loadVersion)return;if(!data.catalogOmitted){catalog=data.catalog||[];catalogReady=true;}orders=data.orders;billPayment=data.billPayment||null;globalThis.MFBBillEdit?.configure(data.billEdit);$('work').hidden=false;$('logout').hidden=false;$('googleLogin').hidden=true;render();status(orders.length+' orders loaded.');}
+    try{if(config.mode!=='live')throw Error('This desk requires the connected Sheets service.');const boot=globalThis.MFBTeamAccess?.current;const data=boot?.initialPacking||await MFB.api('packingOrders',{omitCatalog:true});if(boot?.initialPacking)delete boot.initialPacking;if(request!==loadVersion)return;if(!data.catalogOmitted){catalog=data.catalog||[];catalogReady=true;}orders=MFBPackingCycle.numbered(data.orders);billPayment=data.billPayment||null;globalThis.MFBBillEdit?.configure(data.billEdit);$('work').hidden=false;$('logout').hidden=false;$('googleLogin').hidden=true;render();status(orders.length+' orders loaded.');}
     catch(e){status(e.message);throw e;}
   }
   async function save(action,data){
@@ -121,7 +131,7 @@
   if($('previewKind'))$('previewKind').onchange=renderReceiptPreview;
   if($('receiptPreview'))$('receiptPreview').onload=renderReceiptPreview;
   $('includePaymentQr').onchange=renderReceiptPreview;
-  $('logout').onclick=()=>{globalThis.MFBBillEdit?.clear();loadVersion++;MFB.signout();catalogReady=false;catalog=[];orders=[];billPayment=null;selected=null;draft=[];$('orderDialog').close();$('work').hidden=true;$('googleLogin').hidden=false;$('logout').hidden=true;status('Signed out.');};
+  $('logout').onclick=()=>{globalThis.MFBBillEdit?.clear();loadVersion++;MFB.signout();catalogReady=false;dateInitialized=false;catalog=[];orders=[];billPayment=null;selected=null;draft=[];$('orderDialog').close();$('work').hidden=true;$('googleLogin').hidden=false;$('logout').hidden=true;status('Signed out.');};
   function makePaymentQr(bill){
     if(!bill||!$('includePaymentQr').checked)return undefined;
     const link=MFBReceipt.paymentLink(selected,billPayment);
@@ -163,3 +173,4 @@
   document.addEventListener?.('mfb:manual-bill-saved',()=>load().catch(()=>{}));
   MFB.auth(()=>load().catch(()=>{}));
 })();
+
