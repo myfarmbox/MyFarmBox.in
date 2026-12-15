@@ -13,7 +13,7 @@ Updated 29 November 2026. Start with the demo and then configure an isolated sta
 | Warehouse | Active farm dropdown, add farm, receive stock, standard Bluetooth weight notifications, order packing, dispatch and 58 mm slip printing |
 | Ledger | Single event per order including Coins debit, cancellation refund, receipts, packing deductions and verified manual payment credits |
 | Duplicate handling | Request IDs and a script lock around mutations, plus independent state checks for packing and payment references |
-| Delivery cycle | Wednesday cutoff for Sunday delivery and Sunday cutoff for Wednesday delivery, 11:59 pm IST |
+| Delivery cycle | Monday 7 pm IST cutoff for Wednesday delivery; Thursday 7 pm IST cutoff for Sunday delivery |
 
 The web folder is static and can be hosted on GitHub Pages. Private reads and writes pass through an authenticated Cloudflare Worker to an Apps Script service. Apps Script operates on your private Sheets. Cloudflare is an implementation choice in this staging package and requires your own account. Its Worker verifies Google token signatures, issuer and client audience before forwarding the identity. The shared service secret exists only in the Worker and Script Properties.
 

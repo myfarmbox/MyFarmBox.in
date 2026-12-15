@@ -5,7 +5,7 @@
  function nextDelivery(day){const d=new Date(day+'T00:00:00Z');while(![0,3].includes(d.getUTCDay()))d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10);}
  function warehouseRange(now=new Date()){
   const india=new Date(now.getTime()+330*60000),to=nextDelivery(india.toISOString().slice(0,10));
-  for(let days=0;days<8;days++){const cutoff=new Date(india);cutoff.setUTCDate(cutoff.getUTCDate()-days);cutoff.setUTCHours(17,0,0,0);if([1,4].includes(cutoff.getUTCDay())&&cutoff<=india)return {from:cutoff.toISOString().slice(0,10),to,cutoffAt:new Date(cutoff.getTime()-330*60000).toISOString()};}
+  for(let days=0;days<8;days++){const cutoff=new Date(india);cutoff.setUTCDate(cutoff.getUTCDate()-days);cutoff.setUTCHours(19,0,0,0);if([1,4].includes(cutoff.getUTCDay())&&cutoff<=india)return {from:cutoff.toISOString().slice(0,10),to,cutoffAt:new Date(cutoff.getTime()-330*60000).toISOString()};}
   throw Error('Unable to calculate warehouse cycle');
  }
  function printCss(key,font='medium'){const l=layouts[key]||layouts.thermal58,n=fonts[font]||fonts.medium;return '@page{size:'+l.page+';margin:'+l.margin+'}@media print{body{font-size:'+n+'pt!important;--warehouse-print-font:'+n+'pt}main.harvest-page{width:'+l.width+'!important;max-width:'+l.width+'!important;margin:0!important;padding:'+(key==='thermal58'?'3mm 0 5mm 3mm':'0')+'!important;box-sizing:content-box!important}}';}

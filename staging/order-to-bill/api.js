@@ -57,7 +57,7 @@ window.MFB = (() => {
   function demoDeliveryDate() {
     const now = new Date(Date.now() + 330 * 60000);
     const cutoff = new Date(now);
-    cutoff.setUTCHours(17, 0, 0, 0);
+    cutoff.setUTCHours(19,0,0,0);
     if (cutoff <= now) cutoff.setUTCDate(cutoff.getUTCDate() + 1);
     while (![1, 4].includes(cutoff.getUTCDay()))
       cutoff.setUTCDate(cutoff.getUTCDate() + 1);
