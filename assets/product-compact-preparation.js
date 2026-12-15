@@ -2,7 +2,7 @@
 (function(root,factory){if(typeof module!=='undefined')module.exports=factory;else root.createCompactProductPreparationPicker=factory;})(typeof window!=='undefined'?window:globalThis,function(doc,P){
  function control(v,config,input,onchange,productName){
   const usable=P.weight(v)!==null&&config?.version===1&&!config.error&&(config.peeled||config.chopped);
-  if(!usable){const empty=doc.createElement('span');empty.className='preparation-unavailable';empty.hidden=true;return empty;}
+  if(!usable){const empty=doc.createElement('span');empty.className='preparation-unavailable';empty.textContent='No preparation available';return empty;}
   const box=P.controls(v,config,input,onchange);box.setAttribute('aria-label','Preparation for '+productName);
   box.children[0].textContent='Preparation';
   const labels=[...box.children].slice(1);
