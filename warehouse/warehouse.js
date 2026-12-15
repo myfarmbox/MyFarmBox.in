@@ -9,7 +9,7 @@
  function clear(){version++;$('reportBrand').hidden=true;$('consolidatedAt').textContent='';$('groupSummary').replaceChildren();$('groupSummary').hidden=true;source=null;selected.clear();resetCopy();$('orderRoster').replaceChildren();$('orderRoster').hidden=true;$('groups').replaceChildren();$('summary').textContent='Load the work list for these dates.';$('print').disabled=true;}
  for(const id of ['from','to','delivered'])$(id).onchange=()=>{clear();dateLabel();};
  function draw(){
-  resetCopy();const d=select(source,selected);d.generatedAt=new Date().toISOString();$('consolidatedAt').textContent='Consolidated on: '+MFBWarehouseShare.timestamp(d.generatedAt);$('reportBrand').hidden=document.body.dataset.warehouseTab==='stocks';document.body.dataset.reportActor=d.preparedBy||'';const days=[...new Set(d.orders.map(o=>o.deliveryDate))].sort();
+  resetCopy();const d=select(source,selected);d.generatedAt=new Date().toISOString();$('consolidatedAt').textContent='Consolidated on: '+MFBWarehouseShare.timestamp(d.generatedAt);$('reportBrand').hidden=['stocks','orders'].includes(document.body.dataset.warehouseTab);document.body.dataset.reportActor=d.preparedBy||'';const days=[...new Set(d.orders.map(o=>o.deliveryDate))].sort();
   $('summary').textContent='Consolidation from '+day(d.from)+' to '+day(d.to)+'\nDelivery: '+(days.length?days.map(day).join('; '):'No orders selected')+'\nTotal orders: '+d.orderCount+' selected of '+source.orderCount+(includeDelivered?' · Includes delivered orders':'');
   $('rosterTitle').textContent='Orders included · '+d.orderCount;
   $('selectAllOrders').checked=source.orders.length>0&&selected.size===source.orders.length;$('selectAllOrders').indeterminate=selected.size>0&&selected.size<source.orders.length;
@@ -31,5 +31,7 @@
   source=d;includeDelivered=delivered;selected=new Set(d.orders.map(o=>o.id));$('from').value=d.from;$('to').value=d.to;dateLabel();roster();draw();
  }catch(e){if(request===version){source=null;$('status').textContent=e.message;}}finally{$('load').disabled=false;}}
  $('copyWhatsApp').onclick=async()=>{if(!message)return;const request=version,text=message;try{await navigator.clipboard.writeText(text);if(request!==version)return;$('copyStatus').textContent='Copied. Paste into your team’s WhatsApp chat.';$('copyFallback').hidden=true;}catch{if(request!==version)return;$('copyFallback').hidden=false;$('whatsappMessage').value=text;$('whatsappMessage').focus();$('whatsappMessage').select();$('copyStatus').textContent='Automatic copy is unavailable. Select and copy the message below.';}};
+ document.addEventListener('warehouse-orders-changed',()=>{clear();});$('workTab').addEventListener('click',()=>{if(!source)load();});
  $('dates').onsubmit=e=>{e.preventDefault();load();};$('print').onclick=()=>{if(source&&selected.size)window.print();};$('logout').onclick=()=>{clear();MFB.signout();$('work').hidden=true;$('googleLogin').hidden=false;$('logout').hidden=true;};MFB.auth(()=>{$('work').hidden=false;$('googleLogin').hidden=true;$('logout').hidden=false;return load();});
 })();
+

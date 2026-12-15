@@ -1,0 +1,9 @@
+#ordersPanel[hidden],#ordersRetry[hidden]{display:none!important}
+.warehouse-orders-table{width:100%;border-collapse:collapse;font-size:.88rem}
+.warehouse-orders-table th,.warehouse-orders-table td{padding:12px;text-align:left;border-bottom:1px solid #dfe5d8;vertical-align:top}
+.warehouse-orders-table th:nth-child(4),.warehouse-orders-table td:nth-child(4){text-align:right;white-space:nowrap}
+.warehouse-orders-table small{color:#687561}.warehouse-orders-table td p{margin:.4em 0}
+#cancelOrderDialog{max-width:520px;width:calc(100% - 32px);border:1px solid #dfe5d8;border-radius:18px;padding:24px;color:#223c2d;background:#fffef9}
+#cancelOrderDialog::backdrop{background:#15271c88}#cancelOrderDialog textarea{width:100%;margin:8px 0 16px;box-sizing:border-box}#cancelOrderDialog label{display:block;margin:12px 0}
+body[data-warehouse-tab="orders"] .report-brand,body[data-warehouse-tab="orders"] #reportEnd{display:none!important}
+@media print{#ordersPanel,#cancelOrderDialog{display:none!important}}
