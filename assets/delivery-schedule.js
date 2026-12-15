@@ -4,7 +4,7 @@
  function nextCycle(now=new Date()){
   const india=new Date(now.getTime()+offset);
   for(let day=0;day<8;day++){
-   const cutoff=new Date(india);cutoff.setUTCDate(cutoff.getUTCDate()+day);cutoff.setUTCHours(19,0,0,0);
+   const cutoff=new Date(india);cutoff.setUTCDate(cutoff.getUTCDate()+day);cutoff.setUTCHours(20,30,0,0);
    const weekday=cutoff.getUTCDay();
    if((weekday===1||weekday===4)&&cutoff>india){const delivery=new Date(cutoff);delivery.setUTCDate(delivery.getUTCDate()+(weekday===1?2:3));return {deliveryDate:delivery.toISOString().slice(0,10),cutoffDate:cutoff.toISOString().slice(0,10)};}
   }
