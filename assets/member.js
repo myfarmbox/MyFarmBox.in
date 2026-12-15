@@ -93,15 +93,18 @@ function render() {
     valid = valid && Boolean(inRange);
     total += quote?.total||0;
     const row = el("div", undefined, "cart-line");
-    const info = el("div", item?.name || line.variant);
-    info.append(el("small", item ? item.label + ' · ' + (quote?coins(quote.total):prepError) :
-      catalogueLoading ? "Checking availability" : "Currently unavailable"));
+    const info = el("div", undefined, "cart-item-info");
+    info.append(el("strong",item?.name || line.variant,"cart-item-name"));
+    info.append(el("small",item ? item.label + " · " + line.quantity + (line.quantity===1?" pack":" packs") : catalogueLoading?"Checking availability":"Currently unavailable","cart-item-detail"));
     if(item){
-      if(quote?.preparation)info.append(el('small','Produce '+coins(quote.produce)+' + Preparation '+coins(quote.preparation)+' = '+coins(quote.total)+' (₹'+(quote.total/100).toFixed(2)+')','preparation-breakdown'));
       let selectedPreparation='';try{selectedPreparation=MFBPreparation.name(line.preparation);}catch{}
       if(selectedPreparation&&selectedPreparation!=='None')info.append(el('small','Preparation: '+selectedPreparation,'preparation-selected'));
+      if(quote?.preparation)info.append(el('small','Includes '+preciseCoins(quote.preparation)+' Coins preparation','preparation-breakdown'));
       if(prepError)info.append(el('small','Remove this item and choose it again from Products to update preparation.','preparation-breakdown'));
     }
+    const amount=el("div",undefined,"cart-line-coins");
+    amount.append(el("strong",quote?preciseCoins(quote.total):"—"),el("small","Coins"));
+    amount.setAttribute("aria-label",quote?coins(quote.total):"Amount unavailable");
     const quantity = el("input");
     quantity.type = "number";
     quantity.min = item?.min || 1;
@@ -125,7 +128,9 @@ function render() {
       MFBBasket.write(lines);
       render();
     };
-    row.append(info, quantity, remove);
+    const controls=el("div",undefined,"cart-line-controls");
+    controls.append(quantity,remove);
+    row.append(info, amount, controls);
     target.append(row);
   }
   if (!lines.length) {
@@ -139,6 +144,8 @@ function render() {
   wallet.classList.toggle("is-negative", Boolean(member?.openingReady && member.coins < 0));
   wallet.textContent = member?.openingReady ? (member.coins > 0 ? "+" : member.coins < 0 ? "−" : "") + preciseCoins(Math.abs(member.coins)) : member ? "Balance pending" : "Sign in to view";
   $("total").textContent = catalogueReady ? coins(total) : "—";
+  if ($("cartListTotal")) $("cartListTotal").textContent = catalogueReady ? coins(total) : "—";
+  if ($("cartListTotalRow")) $("cartListTotalRow").hidden = !lines.length;
   const orderingGrace = Date.now() >= Date.parse('2026-12-11T00:00:00+05:30') && Date.now() < Date.parse('2026-12-25T00:00:00+05:30');
   if (member?.openingReady && orderingGrace && total > member.coins) {
     if ($('cartWalletHint')) $('cartWalletHint').textContent = 'You can place your order during the transition. Please load Coins to settle your balance.';
