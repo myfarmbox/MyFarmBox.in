@@ -1,0 +1,6 @@
+.mfb-reminder-settings,.mfb-reminder-offer{padding:18px;margin:16px 0;border:1px solid #d9e3cd;border-radius:14px;background:#f5f7ef;color:#315b3e;font:14px/1.5 system-ui}
+.mfb-reminder-settings h2{font-size:18px;margin:0 0 8px}.mfb-reminder-offer strong{font-size:15px}
+.mfb-reminder-settings button,.mfb-reminder-offer button{min-height:44px;padding:9px 14px;margin:4px 8px 0 0;border:1px solid #315b3e;border-radius:10px;background:#315b3e;color:white;font:500 14px/1.4 system-ui;cursor:pointer}
+.mfb-reminder-offer button:last-child{background:transparent;color:#315b3e}
+.mfb-reminder-settings button[hidden]{display:none!important}
+@media print{.mfb-reminder-settings,.mfb-reminder-offer{display:none!important}}

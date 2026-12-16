@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const p=require('../assets/reminder-optin.js'),DAY=86400000,t=Date.parse('2026-12-17T10:00:00Z');
+const opts={now:t,installed:true,ready:true,permission:'default',subscribed:false};
+let s=p.visit(null,t);assert(p.eligible(s,opts));
+s={...s,shown:1,lastShown:t};assert(!p.eligible(s,opts));
+for(const offset of [0,1,2])s=p.visit(s,t+offset*DAY);
+assert.equal(s.days.length,3);assert(!p.eligible(s,{...opts,now:t+7*DAY-1}));assert(p.eligible(s,{...opts,now:t+7*DAY}));
+assert(!p.eligible({...s,shown:2},{...opts,now:t+30*DAY}));
+for(const changed of [{installed:false},{ready:false},{permission:'denied'},{subscribed:true},{storage:false}])assert(!p.eligible(p.visit(null,t),{...opts,...changed}));
+const repeated=p.visit(p.visit(null,t),t+1000);assert.equal(repeated.days.length,1);
+assert.equal(p.clean({shown:99}).shown,2);assert.equal(p.clean({shown:-3}).shown,0);
+const src=fs.readFileSync(require.resolve('../assets/reminder-optin.js'),'utf8');assert(src.indexOf('Notification.requestPermission()')>src.indexOf('async function start'));assert(!/setInterval|location\.reload|fetch\(/.test(src));
+console.log('PASS first installed opening, 7-day cooldown, 3 distinct use days, two-offer cap, denied/subscribed/unready/storage safeguards, reload deduplication and manual-only permission request');
