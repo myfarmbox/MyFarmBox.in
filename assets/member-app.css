@@ -21,3 +21,19 @@ html.mfb-ios-app body{padding-bottom:calc(76px + env(safe-area-inset-bottom))!im
 .mfb-cutoff-tag a{color:inherit;font-weight:600;text-decoration:underline;min-height:32px;display:inline-flex;align-items:center}
 .mfb-cutoff-tag[hidden]{display:none!important}
 @media print{.mfb-cutoff-tag{display:none!important}}
+
+html.mfb-app-cart-ready [data-mfb-browser-cart]{display:none!important}
+html.mfb-app-cart-ready #toast{bottom:calc(84px + env(safe-area-inset-bottom))!important}
+.mfb-app-nav a[href="/cart/"]{position:relative}
+.mfb-app-cart-count{
+  position:absolute;
+  top:0;
+  left:calc(50% + 5px);
+  min-width:16px;
+  padding:1px 3px;
+  border-radius:999px;
+  background:#315b3e;
+  color:#fff;
+  text-align:center;
+  font:600 10px/1.4 system-ui;
+}
