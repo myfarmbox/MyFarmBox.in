@@ -7,6 +7,17 @@
   const offline=make('div','You’re offline. Connect before checking balances, ordering or making payments.','mfb-app-connection');
   offline.setAttribute('role','status');offline.hidden=navigator.onLine;document.body.append(offline);
   addEventListener('online',()=>{offline.hidden=true;});addEventListener('offline',()=>{offline.hidden=false;});
+
+  // Public reminder window only. Internal order acceptance until 8:30 PM stays private.
+  const cutoffTag=make('aside',undefined,'mfb-cutoff-tag');cutoffTag.setAttribute('aria-label','Harvest cutoff reminder');
+  const cutoffText=make('span'),cutoffLink=make('a','Choose harvest →');cutoffLink.href='/products/';cutoffTag.append(cutoffText,cutoffLink);
+  (document.querySelector('main')||document.body).prepend(cutoffTag);
+  function reminder(now=new Date()){
+    const india=new Date(now.getTime()+330*60000),day=india.getUTCDay(),hour=india.getUTCHours();
+    cutoffTag.hidden=!(navigator.onLine&&(day===1||day===4)&&hour>=17&&hour<19);
+    cutoffText.textContent='Orders close today at 7 PM · '+(day===1?'Wednesday':'Sunday')+' delivery';
+  }
+  reminder();setInterval(reminder,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)reminder();});addEventListener('online',()=>reminder());addEventListener('offline',()=>reminder());
   const button=make('button','Install MyFarmBox','mfb-app-install');button.type='button';
   const footer=document.querySelector('footer');(footer||document.body).append(button);button.hidden=installed();
   let help;
