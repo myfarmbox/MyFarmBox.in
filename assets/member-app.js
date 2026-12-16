@@ -1,7 +1,8 @@
 'use strict';
 (() => {
   if(window.__mfbMemberApp)return;window.__mfbMemberApp=true;
-  const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  const standaloneMode=matchMedia('(display-mode: standalone)');
+  const installed=()=>standaloneMode.matches||navigator.standalone===true;
   let promptEvent=null;
   const make=(tag,text,cls)=>{const node=document.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node;};
   const offline=make('div','You’re offline. Connect before checking balances, ordering or making payments.','mfb-app-connection');
@@ -40,11 +41,24 @@
   for(const [label,href,path] of routes){
     const a=make('a');a.href=href;
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.6');svg.setAttribute('aria-hidden','true');
-    const p=document.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',path);svg.append(p);a.append(svg,make('span',label));nav.append(a);
+    const p=document.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',path);svg.append(p);a.append(svg,make('span',label));
+    if(href==='/cart/'){
+      const badge=make('span','0','mfb-app-cart-count');
+      badge.setAttribute('data-cart-count','');
+      a.append(badge);
+    }
+    nav.append(a);
   }
   const mark=()=>{for(const a of nav.querySelectorAll('a')){const u=new URL(a.href);const active=location.pathname===u.pathname&&(u.hash?location.hash===u.hash:!location.hash);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}};
   addEventListener('hashchange',mark);mark();document.body.append(nav);
   if(navigator.standalone===true)document.documentElement.classList.add('mfb-ios-app');
+  const updateCartNavigation=()=>{
+    const useBottomCart=installed()&&Boolean(window.MFBBasket);
+    if(useBottomCart)window.MFBBasket.refresh();
+    document.documentElement.classList.toggle('mfb-app-cart-ready',useBottomCart);
+  };
+  updateCartNavigation();
+  standaloneMode.addEventListener?.('change',updateCartNavigation);
   if('serviceWorker' in navigator&&isSecureContext){
     // No reload or skipWaiting: an open checkout or payment form must never be interrupted.
     navigator.serviceWorker.register('/member-app-sw.js',{scope:'/',updateViaCache:'none'}).then(reg=>{
