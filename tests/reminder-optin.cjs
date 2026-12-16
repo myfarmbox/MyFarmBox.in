@@ -10,5 +10,5 @@ assert(!p.eligible({...s,shown:2},{...opts,now:t+30*DAY}));
 for(const changed of [{installed:false},{ready:false},{permission:'denied'},{subscribed:true},{storage:false}])assert(!p.eligible(p.visit(null,t),{...opts,...changed}));
 const repeated=p.visit(p.visit(null,t),t+1000);assert.equal(repeated.days.length,1);
 assert.equal(p.clean({shown:99}).shown,2);assert.equal(p.clean({shown:-3}).shown,0);
-const src=fs.readFileSync(require.resolve('../assets/reminder-optin.js'),'utf8');assert(src.indexOf('Notification.requestPermission()')>src.indexOf('async function start'));assert(!/setInterval|location\.reload|fetch\(/.test(src));
+const src=fs.readFileSync(require.resolve('../assets/reminder-optin.js'),'utf8');const start=src.slice(src.indexOf('async function start'),src.indexOf('if(enable)enable.onclick'));assert.match(start,/const enabling=service.enable\(\);/);assert(start.indexOf('const enabling=service.enable();')<start.indexOf('await enabling'));assert(!/setInterval|location\.reload|fetch\(/.test(src));
 console.log('PASS first installed opening, 7-day cooldown, 3 distinct use days, two-offer cap, denied/subscribed/unready/storage safeguards, reload deduplication and manual-only permission request');
