@@ -18,12 +18,13 @@ header,footer { text-align:center; }
 h1 { font-size:20px; line-height:1.1; margin:0 0 4px; }
 h2 { font-size:12px; margin:0 0 8px; text-transform:uppercase; letter-spacing:.8px; }
 p { margin:4px 0; overflow-wrap:anywhere; }
-.order-id { font-size:15px; font-weight:700; margin-top:8px; }
-.packing-position { font-size:14px; font-weight:700; margin:6px 0; }
-.member-name { font-size:13px; font-weight:700; margin-bottom:8px; }
-.delivery-address { text-align:left; border-top:1px dashed #000; border-bottom:1px dashed #000; padding:8px 0; margin:8px 0; break-inside:avoid; }
+.order-identity { border-top:2px solid #000; border-bottom:2px solid #000; padding:7px 0; margin:8px 0; break-inside:avoid; }
+.order-id { font-size:19px; line-height:1.2; font-weight:700; margin:0 0 4px; }
+.member-name { font-size:18px; line-height:1.2; font-weight:700; margin:0; }
+.delivery-date { border-top:1px solid #000; padding-top:6px; margin-top:6px; font-size:12px; font-weight:700; }
+.delivery-address { text-align:left; padding:0; margin:8px 0; break-inside:avoid; }
 .delivery-address p { font-size:12px; line-height:1.45; white-space:pre-line; margin:3px 0; }
-.delivery-address .address-label { font-size:9px; font-weight:700; text-transform:uppercase; }
+.delivery-address .delivery-date { border-top:1px solid #000; padding-top:6px; margin-top:6px; font-weight:700; }
 .date { font-size:9px; margin-bottom:10px; }
 .item-detail { display:block; font-size:10px; font-weight:700; margin-top:2px; }
 table { border-collapse:collapse; width:100%; table-layout:fixed; margin-top:10px; }
@@ -62,14 +63,17 @@ footer { border-top:1px dashed #000; padding-top:10px; margin-top:12px; font-siz
     const style=make('style',css);doc.head.append(style);doc.body.replaceChildren();
     const header=make('header');let logo=null;
     if(logoUrl){logo=make('img',undefined,'logo');logo.alt='MyFarmBox logo';logo.src=logoUrl;header.append(logo);}
-    header.append(make('h1','MyFarmBox'),make('h2',bill?'Final bill':'Packing slip'),make('p',order.id,'order-id'),make('p',order.name,'member-name'));
-    if(order.packingNumber)header.append(make('p','Pack '+order.packingNumber+' · Delivery '+order.deliveryDate,'packing-position'));
-    if(order.phone)header.append(make('p',String(order.phone)));
-    if(bill){const delivery=make('section',undefined,'delivery-address');delivery.append(make('p','Delivery address','address-label'),make('p',String(order.address||'').trim()||'Address not recorded'));if(order.deliveryDate)delivery.append(make('p','Delivery '+order.deliveryDate));header.append(delivery);}
+    header.append(make('h1','MyFarmBox'),make('h2',bill?'Final bill':'Packing slip'));
+    const identity=make('section',undefined,'order-identity');
+    identity.append(make('p',order.id,'order-id'),make('p',order.name,'member-name'));header.append(identity);
+    const delivery=make('section',undefined,'delivery-address');
+    delivery.append(make('p',String(order.address||'').trim()||'Address not recorded'));
+    if(order.phone)delivery.append(make('p',String(order.phone)));
+    if(order.deliveryDate)delivery.append(make('p','Delivery '+order.deliveryDate,'delivery-date'));
+    header.append(delivery);
     if(bill&&(order.bill?.version||1)>1)header.append(make('p','Corrected bill · Revision '+order.bill.version,'date'));
     if(order.bill?.at&&bill)header.append(make('p',new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}).format(new Date(order.bill.at)),'date'));
     doc.body.append(header);
-    if(!bill){doc.body.append(make('p',order.address),make('p','Delivery '+order.deliveryDate));}
     const table=make('table'),colgroup=make('colgroup');
     for(const width of bill?['39%','20%','21%','20%']:['50%','25%','25%']){const col=make('col');col.style.width=width;colgroup.append(col);}table.append(colgroup);
     const thead=make('thead'),tr=make('tr');for(const label of bill?['Item','Order qty','Billed qty','Coins']:['Item','Order qty','Packed qty'])tr.append(make('th',label));thead.append(tr);table.append(thead);
