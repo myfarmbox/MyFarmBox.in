@@ -1,0 +1,26 @@
+{
+  "id": "/member-app",
+  "name": "MyFarmBox",
+  "short_name": "MyFarmBox",
+  "description": "100% Natural Produce, orders and MFB Coins.",
+  "lang": "en-IN",
+  "start_url": "/products/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f4ed",
+  "theme_color": "#315b3e",
+  "icons": [
+    {
+      "src": "/dashboard/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/dashboard/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

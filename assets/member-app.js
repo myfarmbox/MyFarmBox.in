@@ -1,0 +1,44 @@
+'use strict';
+(() => {
+  if(window.__mfbMemberApp)return;window.__mfbMemberApp=true;
+  const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  let promptEvent=null;
+  const make=(tag,text,cls)=>{const node=document.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node;};
+  const offline=make('div','You’re offline. Connect before checking balances, ordering or making payments.','mfb-app-connection');
+  offline.setAttribute('role','status');offline.hidden=navigator.onLine;document.body.append(offline);
+  addEventListener('online',()=>{offline.hidden=true;});addEventListener('offline',()=>{offline.hidden=false;});
+  const button=make('button','Install MyFarmBox','mfb-app-install');button.type='button';
+  const footer=document.querySelector('footer');(footer||document.body).append(button);button.hidden=installed();
+  let help;
+  button.addEventListener('click',async()=>{
+    if(promptEvent){const pending=promptEvent;promptEvent=null;await pending.prompt();await pending.userChoice;return;}
+    if(!help){
+      help=make('dialog',undefined,'mfb-app-help');help.setAttribute('aria-label','Install MyFarmBox');
+      const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+      const title=make('h2','MyFarmBox on your home screen');
+      const text=make('p',ios?'In Safari, tap Share, then Add to Home Screen. Enable Open as Web App if offered, then tap Add.':'Open your browser menu and choose Install app or Add to Home screen. If unavailable, open this website in Chrome or Safari.');
+      const note=make('p','Your orders and Coins still need an internet connection. Website updates appear when you reopen or refresh the app.');
+      const close=make('button','Close');close.type='button';close.onclick=()=>help.close();help.append(title,text,note,close);document.body.append(help);
+    }
+    help.showModal();
+  });
+  addEventListener('beforeinstallprompt',event=>{event.preventDefault();promptEvent=event;if(!installed())button.hidden=false;});
+  addEventListener('appinstalled',()=>{button.hidden=true;promptEvent=null;});
+  const nav=make('nav',undefined,'mfb-app-nav');nav.setAttribute('aria-label','Member app');
+  const routes=[['Shop','/products/','M3 10 12 3l9 7v11H3Z'],['Cart','/cart/','M3 3h2l3 12h10l3-9H6M9 20h.01M18 20h.01'],['Orders','/account/#orders','M6 3h12v18H6ZM9 8h6M9 12h6M9 16h4'],['Coins','/account/#wallet','M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM14 8h-3a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-3M12 6v12'],['Account','/account/','M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a8 8 0 0 1 16 0v2']];
+  for(const [label,href,path] of routes){
+    const a=make('a');a.href=href;
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.6');svg.setAttribute('aria-hidden','true');
+    const p=document.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',path);svg.append(p);a.append(svg,make('span',label));nav.append(a);
+  }
+  const mark=()=>{for(const a of nav.querySelectorAll('a')){const u=new URL(a.href);const active=location.pathname===u.pathname&&(u.hash?location.hash===u.hash:!location.hash);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}};
+  addEventListener('hashchange',mark);mark();document.body.append(nav);
+  if(navigator.standalone===true)document.documentElement.classList.add('mfb-ios-app');
+  if('serviceWorker' in navigator&&isSecureContext){
+    // No reload or skipWaiting: an open checkout or payment form must never be interrupted.
+    navigator.serviceWorker.register('/member-app-sw.js',{scope:'/',updateViaCache:'none'}).then(reg=>{
+      const check=()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{});};
+      document.addEventListener('visibilitychange',check);check();
+    }).catch(()=>{/* Installation is optional; the existing website remains usable. */});
+  }
+})();

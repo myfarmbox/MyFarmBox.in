@@ -1,0 +1,18 @@
+.mfb-app-install{display:block;margin:16px auto;padding:10px 18px;border:1px solid #315b3e;border-radius:12px;background:#fff;color:#315b3e;font:500 14px/1.4 system-ui;cursor:pointer;min-height:44px}
+.mfb-app-help{max-width:400px;width:calc(100% - 32px);padding:24px;border:1px solid #dce2d6;border-radius:18px;background:#f5f4ed;color:#203c2b;font:16px/1.5 system-ui}
+.mfb-app-help::backdrop{background:#0006}.mfb-app-help button{font:inherit;min-height:44px;padding:8px 18px}
+.mfb-app-connection{position:fixed;top:0;left:0;right:0;z-index:10001;background:#fff1d4;color:#493c22;padding:8px 16px;text-align:center;font:13px/1.4 system-ui}
+.mfb-app-connection[hidden]{display:none}.mfb-app-nav{display:none}
+@media (display-mode:standalone){body{padding-bottom:calc(76px + env(safe-area-inset-bottom))!important}
+.mfb-app-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:900;background:#fffef9;border-top:1px solid #dce2d6;padding:6px 8px calc(6px + env(safe-area-inset-bottom));justify-content:space-around}
+.mfb-app-nav a{display:flex;flex:1;align-items:center;justify-content:center;flex-direction:column;gap:3px;min-height:48px;color:#657360;text-decoration:none;font:500 11px/1.2 system-ui}
+.mfb-app-nav a[aria-current=page]{color:#315b3e;background:#edf2e6;border-radius:10px}.mfb-app-nav svg{width:21px;height:21px}
+#floatingCart{bottom:calc(78px + env(safe-area-inset-bottom))!important}.floating-wa{bottom:calc(84px + env(safe-area-inset-bottom))!important}.toast{bottom:calc(145px + env(safe-area-inset-bottom))!important}
+.mfb-app-install{display:none}}
+@media print{.mfb-app-nav,.mfb-app-install,.mfb-app-connection,.mfb-app-help{display:none!important}}
+
+html.mfb-ios-app body{padding-bottom:calc(76px + env(safe-area-inset-bottom))!important}html.mfb-ios-app .mfb-app-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:900;background:#fffef9;border-top:1px solid #dce2d6;padding:6px 8px calc(6px + env(safe-area-inset-bottom));justify-content:space-around}html.mfb-ios-app .mfb-app-nav a{display:flex;flex:1;align-items:center;justify-content:center;flex-direction:column;gap:3px;min-height:48px;color:#315b3e;text-decoration:none;font:500 11px/1.2 system-ui}html.mfb-ios-app .mfb-app-nav svg{width:21px;height:21px}html.mfb-ios-app #floatingCart{bottom:calc(78px + env(safe-area-inset-bottom))!important}
+
+@media print{html.mfb-ios-app .mfb-app-nav{display:none!important}}
+
+.mfb-app-install[hidden]{display:none!important}
