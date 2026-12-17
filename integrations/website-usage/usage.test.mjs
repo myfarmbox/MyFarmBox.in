@@ -28,7 +28,7 @@ test('the collector deduplicates events and keeps verified sign-ins separate', a
   };
   const WEBSITE_ORIGIN = 'https://myfarmbox.in';
   const env = { WEBSITE_ORIGIN, DB: adapter, ENABLED: 'true',
-    USAGE_SIGNIN_TOKEN: 'a'.repeat(32), USAGE_REPORT_TOKEN: 'b'.repeat(32) };
+    USAGE_LIMITER: { limit: async () => ({ success: true }) }, USAGE_SIGNIN_TOKEN: 'a'.repeat(32), USAGE_REPORT_TOKEN: 'b'.repeat(32) };
   const day = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
   const event = { event: 'page_view', id: randomUUID(), visit: randomUUID(), session: randomUUID(), page: 'shop', surface: 'home_screen', ms: 0 };
   assert.equal(validEvent({ ...event, event: 'active_time', ms: 60001 }), false);
@@ -36,9 +36,9 @@ test('the collector deduplicates events and keeps verified sign-ins separate', a
   assert.equal(validEvent({ ...event, event: 'first_home_screen', surface: 'browser' }), false);
   const payload = { device: randomUUID(), events: [event, { ...event, id: randomUUID(), event: 'active_time', ms: 16000 }] };
   function request(path, body, authorization, origin = WEBSITE_ORIGIN) {
-    return worker.fetch(new Request('https://usage.myfarmbox.in' + path, {
+    return worker.fetch(new Request('https://myfarmbox-website-usage.myfarmbox.workers.dev' + path, {
       method: body ? 'POST' : 'GET',
-      headers: { Origin: origin, ...(authorization ? { Authorization: 'Bearer ' + authorization } : {}) },
+      headers: { Origin: origin, 'CF-Connecting-IP': '192.0.2.1', ...(authorization ? { Authorization: 'Bearer ' + authorization } : {}) },
       body: body ? JSON.stringify(body) : undefined,
     }), env);
   }
@@ -46,6 +46,9 @@ test('the collector deduplicates events and keeps verified sign-ins separate', a
     assert.equal((await request('/collect', payload, null, 'https://example.test')).status, 404);
     assert.equal((await request('/collect', payload)).status, 204);
     assert.equal((await request('/collect', payload)).status, 204);
+    env.USAGE_LIMITER.limit = async () => ({ success: false });
+    assert.equal((await request('/collect', payload)).status, 429);
+    env.USAGE_LIMITER.limit = async () => ({ success: true });
     const login = { id: randomUUID(), role: 'member', subject: 'MEMBER-TEST', kind: 'fresh' };
     assert.equal((await request('/verified-signin', login, env.USAGE_REPORT_TOKEN)).status, 401);
     assert.equal((await request('/verified-signin', login, env.USAGE_SIGNIN_TOKEN)).status, 200);

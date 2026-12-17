@@ -104,6 +104,10 @@ export default {
       if (path !== '/collect' || !origin || origin !== env.WEBSITE_ORIGIN) return json({ error: 'Not found' }, 404);
       if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405, origin);
       if (env.ENABLED !== 'true') return json({ error: 'Paused' }, 503, origin);
+      const rateKey = request.headers.get('CF-Connecting-IP');
+      if (!rateKey || !env.USAGE_LIMITER) return json({ error: 'Rate limiter unavailable' }, 503, origin);
+      const rate = await env.USAGE_LIMITER.limit({ key: rateKey });
+      if (!rate.success) return json({ error: 'Rate limit exceeded' }, 429, origin);
       const batch = await readJson(request);
       if (!batch || !uuid.test(batch.device ?? '') || !Array.isArray(batch.events) ||
           batch.events.length < 1 || batch.events.length > 12 || !batch.events.every(validEvent)) {

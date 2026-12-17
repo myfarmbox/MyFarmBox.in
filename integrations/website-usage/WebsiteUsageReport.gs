@@ -15,7 +15,7 @@ function syncWebsiteUsage() {
     const days = [stamp(now - 86400000), stamp(now)];
     const usageRows = [], signinRows = [];
     for (const day of days) {
-      const response = UrlFetchApp.fetch("https://usage.myfarmbox.in/daily?day=" + day, {
+      const response = UrlFetchApp.fetch("https://myfarmbox-website-usage.myfarmbox.workers.dev/daily?day=" + day, {
         headers: { Authorization: "Bearer " + token },
         muteHttpExceptions: true, followRedirects: false,
       });

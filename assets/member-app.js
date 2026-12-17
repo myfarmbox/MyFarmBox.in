@@ -3,7 +3,7 @@
   if(window.__mfbMemberApp)return;window.__mfbMemberApp=true;
   const standaloneMode=matchMedia('(display-mode: standalone)');
   const installed=()=>standaloneMode.matches||navigator.standalone===true;
-  const usageEndpoint='https://usage.myfarmbox.in/collect';
+  const usageEndpoint='https://myfarmbox-website-usage.myfarmbox.workers.dev/collect';
   const endpoint=document.querySelector('meta[name="mfb-usage-endpoint"]')?.content===usageEndpoint?usageEndpoint:null;
   const usageScript=document.currentScript.src;
   const usageBuffer=[];

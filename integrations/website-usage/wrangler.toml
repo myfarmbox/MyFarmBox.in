@@ -1,9 +1,8 @@
 name = "myfarmbox-website-usage"
 main = "worker.mjs"
 compatibility_date = "2026-12-01"
-workers_dev = false
+workers_dev = true
 preview_urls = false
-routes = [{ pattern = "usage.myfarmbox.in", custom_domain = true }]
 
 [vars]
 WEBSITE_ORIGIN = "https://myfarmbox.in"
@@ -15,7 +14,12 @@ enabled = false
 [[d1_databases]]
 binding = "DB"
 database_name = "myfarmbox-website-usage"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "c88e80ca-efe5-4008-afd9-0cd3f1c1c02e"
+
+[[ratelimits]]
+name = "USAGE_LIMITER"
+namespace_id = "45101"
+simple = { limit = 60, period = 60 }
 
 [triggers]
 crons = ["15 20 * * *"]
