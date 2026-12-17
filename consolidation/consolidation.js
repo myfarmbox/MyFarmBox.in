@@ -4,7 +4,6 @@
  const extras=new Map();
  let extraProducts=new Map(),catalogLoading=false;
  const itemKey=item=>JSON.stringify([String(item.product),item.unit]);
- const baseUnit=unit=>({g:'kg',ml:'L',mL:'L'}[unit]||unit);
  const qty=n=>new Intl.NumberFormat('en-IN',{maximumFractionDigits:6}).format(n);
  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  for(const id of ['from','to','pickupDate'])$(id).value=today;$('pickupTime').value='17:00';
@@ -16,9 +15,11 @@
 
  function refreshExtraControls(){
   const disabled=!result||Boolean(farmPending)||farmBusy;
-  $('farmExtraProduct').disabled=disabled||!extraProducts.size;
-  $('farmExtraQuantity').disabled=disabled;
-  $('addFarmExtra').disabled=disabled||!extraProducts.size;
+  $('farmExtraSearch').disabled=disabled||!extraProducts.size;
+  $('farmExtraProducts').disabled=disabled;
+  const selected=$('farmExtraResults').querySelector('input:checked');
+  $('farmExtraQuantity').disabled=disabled||!selected;
+  $('addFarmExtra').disabled=disabled||!selected;
   $('farmExtraList').querySelectorAll('button').forEach(button=>{button.disabled=disabled;});
  }
  function drawExtras(){
@@ -35,6 +36,29 @@
   }
   refreshExtraControls();
  }
+ function drawExtraProducts(){
+  const search=$('farmExtraSearch').value.trim().toLowerCase();
+  const results=$('farmExtraResults');
+  const selected=results.querySelector('input:checked')?.value;
+  results.replaceChildren();
+  for(const [key,item] of extraProducts){
+   const status=item.active?'Active':'Inactive';
+   if(search&&!item.name.toLowerCase().includes(search)&&!item.tamil.toLowerCase().includes(search))continue;
+   const option=el('label',undefined,'farm-extra-option'),radio=el('input');
+   radio.type='radio';
+   radio.name='farmExtraProduct';
+   radio.value=key;
+   radio.setAttribute('aria-label',item.name+' ('+item.unit+') '+status);
+   radio.checked=key===selected;
+   const badge=el('span',status,'farm-extra-tag'+(item.active?' is-active':''));
+   option.append(radio,el('span',item.name+' ('+item.unit+')'),badge);
+   results.append(option);
+  }
+  if(!results.childElementCount)results.append(el('p',search?'No products match your search.':'No products are available to add.'));
+  refreshExtraControls();
+ }
+ $('farmExtraSearch').oninput=drawExtraProducts;
+ $('farmExtraResults').onchange=refreshExtraControls;
  $('farmExtras').ontoggle=async()=>{
   if(!$('farmExtras').open||catalogLoading||extraProducts.size||!result||farmPending)return;
   catalogLoading=true;
@@ -42,23 +66,12 @@
   const status=$('farmExtraStatus');
   status.textContent='Loading products…';
   try{
-   const catalog=await MFB.api('catalog');
+   const products=await MFB.api('farmConsolidation',{productPicker:true});
    if(current!==epoch)return;
-   for(const product of catalog){
-    for(const variant of product.variants||[]){
-     const unit=baseUnit(variant.unit);
-     if(!['kg','L','pcs','bunch'].includes(unit))continue;
-     const item={product:product.id,name:product.name,unit};
-     extraProducts.set(itemKey(item),item);
-    }
-   }
-   const select=$('farmExtraProduct');
-   for(const [key,item] of [...extraProducts].sort((a,b)=>a[1].name.localeCompare(b[1].name))){
-    const option=el('option',item.name+' ('+item.unit+')');
-    option.value=key;
-    select.append(option);
-   }
-   status.textContent=extraProducts.size?'Added quantities are included in the farm message and Warehouse order.':'No products are available to add.';
+   if(!Array.isArray(products))throw Error('The farm product list could not be loaded.');
+   extraProducts=new Map(products.map(item=>[itemKey(item),item]));
+   drawExtraProducts();
+   status.textContent='';
   }catch(error){
    if(current===epoch)status.textContent=error.message+' Close and reopen this section to retry.';
   }finally{
@@ -68,7 +81,7 @@
  };
  $('farmExtraForm').onsubmit=event=>{
   event.preventDefault();
-  const key=$('farmExtraProduct').value,item=extraProducts.get(key);
+  const key=$('farmExtraResults').querySelector('input:checked')?.value,item=extraProducts.get(key);
   const input=$('farmExtraQuantity');
   const quantity=Number(((extras.get(key)?.quantity||0)+input.valueAsNumber).toFixed(6));
   if(!result||farmPending||farmBusy||!item||!input.checkValidity())return;

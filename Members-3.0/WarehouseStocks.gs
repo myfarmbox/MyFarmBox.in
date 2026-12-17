@@ -102,7 +102,7 @@ function stockFarmOrderPlan_(d,events,products,email,now){
 }
 function stockSaveFarmOrder_(d,email){
  requireStaff_(email);const access=teamAccessFor_(email);if(!access.owner&&!access.menus.includes('consolidation'))throw Error('Farm consolidation access required');
- const lock=LockService.getScriptLock();lock.waitLock(20000);try{requestClearRows_();const events=stockRows_(),products=stockPlan_([],[],catalog_(),'2000-01-01','2100-01-01').products,plan=stockFarmOrderPlan_(d,events,products,email,new Date().toISOString());if(plan.prior)return {saved:true,reference:plan.reference};
+ const lock=LockService.getScriptLock();lock.waitLock(20000);try{requestClearRows_();const events=stockRows_(),products=farmOrderProducts_(),plan=stockFarmOrderPlan_(d,events,products,email,new Date().toISOString());if(plan.prior)return {saved:true,reference:plan.reference};
   let s=flowBook_().getSheetByName('Warehouse_Stock_Ledger');if(!s){s=flowBook_().insertSheet('Warehouse_Stock_Ledger');s.getRange(1,1,1,STOCK_HEADERS.length).setValues([STOCK_HEADERS]);s.setFrozenRows(1);}const start=s.getLastRow()+1,extra=start+plan.rows.length-1-s.getMaxRows();if(extra>0)s.insertRowsAfter(s.getMaxRows(),extra);s.getRange(start,1,plan.rows.length,STOCK_HEADERS.length).setValues(plan.rows.map(stockEventRow_));SpreadsheetApp.flush();requestClearRows_();return {saved:true,reference:plan.reference};
  }finally{lock.releaseLock();}
 }
