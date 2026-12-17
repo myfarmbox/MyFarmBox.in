@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#438d35">
-  <title>My Account | MyFarmBox India</title>
+  <title>My MyFarmBox Account | MyFarmBox India</title>
   <link rel="stylesheet" href="../styles.css">
   <link rel="stylesheet" href="../assets/member.css?v=signup1">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -15,24 +15,24 @@
   <script src="../assets/basket.js" defer></script>
   <script src="../assets/mobile-login.js" defer></script>
   <script src="../assets/maps-config.js" defer></script>
-  <script src="../assets/address-editor.js?v=details1" defer></script>
-  <script src="../assets/member-history.js?v=orders2" defer></script>
+  <script src="../assets/address-editor.js?v=compact1" defer></script>
+  <script src="../assets/member-history.js?v=compact1" defer></script>
   <script src="../assets/vendor/qrcode.min.js?v=1" defer></script>
   <script src="../assets/member-topup.js?v=approve1" defer></script>
   <script src="../assets/member-signup.js?v=consent1" defer></script>
   <script src="../assets/welcome-confetti.js?v=1" data-mfb-welcome="member" defer></script>
-  <script src="../assets/member.js?v=fast2" defer></script>
+  <script src="../assets/member.js?v=compact1" defer></script>
   <link rel="stylesheet" href="../assets/interface.css?v=studio1">
-  <link rel="stylesheet" href="../assets/account.css?v=details1">
-  <script src="../assets/whatsapp-consent.js?v=1" defer></script>
-<script src="../assets/site-footer.js?v=clean2" defer></script><link rel="stylesheet" href="../assets/brand.css?v=logo1"><link rel="stylesheet" href="../assets/account-status.css?v=1"><script src="../assets/account-status.js?v=1" defer></script><link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../dashboard/icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="MyFarmBox"><link rel="stylesheet" href="../assets/member-app.css?v=cart1"><script src="../assets/member-app.js?v=cart1" defer></script><link rel="stylesheet" href="../assets/reminder-optin.css?v=1"><script src="../assets/reminder-optin.js?v=1" defer></script></head>
+  <link rel="stylesheet" href="../assets/account.css?v=compact1">
+  <script src="../assets/whatsapp-consent.js?v=compact1" defer></script>
+<script src="../assets/site-footer.js?v=clean2" defer></script><link rel="stylesheet" href="../assets/brand.css?v=logo1"><link rel="stylesheet" href="../assets/account-status.css?v=1"><script src="../assets/account-status.js?v=1" defer></script><link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../dashboard/icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="MyFarmBox"><link rel="stylesheet" href="../assets/member-app.css?v=cart1"><script src="../assets/member-app.js?v=cart1" defer></script><link rel="stylesheet" href="../assets/reminder-optin.css?v=1"><script src="../assets/reminder-optin.js?v=compact1" defer></script></head>
 <body data-page="account">
   <header class="header">
     <a class="brand" href="../"><img src="../assets/myfarmbox-logo.webp" alt="MyFarmBox"><span>India</span></a>
     <nav aria-label="Shop"><a href="../products/">Products</a><a href="../cart/" data-mfb-browser-cart>Cart (<span data-cart-count>0</span>)</a><a href="../account/" aria-current="page">My Account</a></nav>
   </header>
   <main class="member-page">
-    <div class="page-intro"><p class="eyebrow">YOUR MYFARMBOX</p><h1>My Account</h1><p class="page-lead">Your harvests, Coins and everyday details.</p></div>
+    <div class="page-intro"><h1>My MyFarmBox Account</h1></div>
     <p id="stage" class="stage" hidden></p>
     <section id="signInPanel" class="panel" aria-label="Sign in">
       <div id="googleLogin"></div>
@@ -72,73 +72,88 @@
       </form>
     </section>
     <div id="profileDashboard" hidden>
-      <section id="whatsappPreference" class="panel" hidden><h2>WhatsApp updates</h2><form id="whatsappConsentForm"><p id="whatsappConsentPhone"></p><label style="display:flex;gap:10px;align-items:flex-start"><input id="whatsappConsentCheck" type="checkbox" style="width:20px;min-height:20px;flex:none"><span>Send me MyFarmBox order, delivery, refund and MFB Coins updates on WhatsApp.</span></label><p class="history-note">Optional. Turn this off and save to stop automatic WhatsApp updates. Email preferences stay separate.</p><button id="whatsappConsentSave" class="button" type="submit">Save preference</button><p id="whatsappConsentStatus" role="status" aria-live="polite"></p></form></section>
-      <section class="panel profile-greeting">
-        <div><p id="profileGreeting"></p><h2 id="profileName"></h2></div>
-        <div class="account-member-code"><small>MEMBER ID</small><span id="profileCode"></span></div>
+      <section class="profile-greeting">
+        <h2 id="profileName"></h2>
+        <div class="account-member-code"><small>Member ID</small><span id="profileCode"></span></div>
       </section>
       <section class="panel profile-wallet" aria-label="Coins, bags and waste collection">
         <div class="profile-summary">
-          <div class="summary-coins"><p>MFB Coins</p><strong id="wallet" aria-live="polite"></strong></div>
+          <div class="summary-coins">
+            <div><p>MFB Coins</p><strong id="wallet" aria-live="polite"></strong></div>
+            <div id="walletTopUp" class="profile-wallet-actions" hidden>
+              <button id="walletTopUpLink" class="button" type="button">Load Coins</button>
+            </div>
+          </div>
           <div><p>Bags with you</p><strong id="bagsWithMember" class="summary-value">—</strong></div>
           <div><p>Waste collection</p><strong id="wasteCollection" class="summary-value">—</strong></div>
         </div>
         <p id="walletHint" hidden></p>
-        <div id="walletTopUp" class="profile-wallet-actions" hidden>
-          <button id="walletTopUpLink" class="button" type="button">Load Coins</button>
+        <div id="walletStats" class="wallet-stats" hidden>
+          <section><h3>Last loaded</h3><strong id="lastLoaded"></strong><small id="lastLoadedDate"></small></section>
+          <section><h3>Loaded this month</h3><strong id="loadedThisMonth"></strong></section>
         </div>
       </section>
-      <div id="walletStats" class="wallet-stats" hidden>
-        <section class="panel"><h2>Last loaded</h2><strong id="lastLoaded"></strong><p id="lastLoadedDate"></p></section>
-        <section class="panel"><h2>This month</h2><strong id="loadedThisMonth"></strong><p>MFB Coins loaded</p></section>
-      </div>
 
-      <div class="account-content">
-        <section class="panel account-orders" aria-label="Your orders">
-          <div class="account-orders-heading"><div><p class="eyebrow">YOUR HARVEST HISTORY</p><h2>Your orders</h2></div><a class="text-link" href="../products/">Shop harvest →</a></div>
-          <div id="orders"></div>
+      <section class="panel account-history" aria-label="Account activity">
+        <nav class="account-tabs" aria-label="Account activity">
+          <a id="showAccountOrders" href="#orders" aria-controls="orders" aria-current="true">Orders</a>
+          <a id="showAccountCoins" href="#wallet" aria-controls="walletActivity">Coins Transactions</a>
+        </nav>
+        <section id="orders" class="account-orders" aria-label="Orders">
+          <div id="orderEntries"></div>
         </section>
-        <aside class="account-sidebar">
-<section id="deliveryProfile" class="panel account-delivery" hidden>
-          <p class="eyebrow">YOUR DOORSTEP</p><h2>Delivery address</h2>
-          <p id="savedAddress"></p>
-          <p id="savedPin"></p>
-          <a id="openDeliveryPin" target="_blank" rel="noopener noreferrer" hidden>Open in Google Maps ↗</a>
-          <p id="savedContact"></p>
-          <p id="savedLandmark"></p>
-          <p id="savedAlternateNumber"></p>
-          <div id="deliveryMap" aria-label="Delivery location map" hidden></div>
-          <button id="editDelivery" class="button" type="button" hidden>Edit details</button>
-          <form id="deliveryForm" hidden>
-            <p>Move the pin or use the centre of the map to select your delivery point.</p>
-            <label for="deliverySearch">Search address or landmark</label>
-            <input id="deliverySearch" type="search">
-            <button id="findDelivery" type="button">Search map</button>
-            <button id="centrePin" type="button">Set pin at map centre</button>
-            <button id="lookupAddress" type="button">Get address from pin</button>
-            <p id="deliveryPin"></p>
-            <p id="addressSuggestion" aria-live="polite"></p>
-            <label for="deliveryAddress">Delivery address</label>
-            <textarea id="deliveryAddress" rows="4" maxlength="1500" required autocomplete="street-address"></textarea>
-            <label for="deliveryCountry">Country code</label>
-            <input id="deliveryCountry" type="tel" maxlength="5" required autocomplete="tel-country-code">
-            <label for="deliveryPhone">Contact number</label>
-            <input id="deliveryPhone" type="tel" maxlength="20" required autocomplete="tel-national">
-            <p id="contactEditNote" class="history-note" hidden>Your sign-in number needs verification to change. You can add an alternate contact number below.</p>
-            <label for="deliveryLandmark">Landmark or delivery instructions (optional)</label>
-            <textarea id="deliveryLandmark" rows="2" maxlength="500"></textarea>
-            <label for="deliveryAlternate">Alternate phone number (optional)</label>
-            <input id="deliveryAlternate" type="tel" maxlength="30">
-            <button id="saveDelivery" class="button">Save details</button>
-            <button id="cancelDelivery" type="button">Cancel</button>
-          </form>
-          <p id="deliveryStatus" role="status"></p>
+        <section id="walletActivity" aria-label="Coins Transactions" hidden>
+          <div id="walletEntries"></div>
         </section>
-      <section id="walletActivity" class="panel" hidden>
-        <h2>Recent activity</h2><div id="walletEntries"></div>
       </section>
-        </aside>
-      </div>
+
+      <section id="deliveryProfile" class="panel account-delivery" hidden>
+        <div class="account-section-heading">
+          <h2>My address</h2>
+          <button id="editDelivery" class="account-edit" type="button" hidden>Edit</button>
+        </div>
+        <p id="savedAddress"></p>
+        <p id="savedLandmark"></p>
+        <form id="deliveryForm" hidden>
+          <div id="deliveryMap" aria-label="Delivery location map" hidden></div>
+          <a id="openDeliveryPin" target="_blank" rel="noopener noreferrer" hidden>Open saved pin in Google Maps</a>
+          <label for="deliverySearch">Search address or landmark</label>
+          <input id="deliverySearch" type="search">
+          <button id="findDelivery" type="button">Search map</button>
+          <button id="centrePin" type="button">Set pin at map centre</button>
+          <button id="lookupAddress" type="button">Get address from pin</button>
+          <p id="deliveryPin"></p>
+          <p id="addressSuggestion" aria-live="polite"></p>
+          <label for="deliveryAddress">Delivery address</label>
+          <textarea id="deliveryAddress" rows="4" maxlength="1500" required autocomplete="street-address"></textarea>
+          <label for="deliveryCountry">Country code</label>
+          <input id="deliveryCountry" type="tel" maxlength="5" required autocomplete="tel-country-code">
+          <label for="deliveryPhone">Contact number</label>
+          <input id="deliveryPhone" type="tel" maxlength="20" required autocomplete="tel-national">
+          <p id="contactEditNote" class="history-note" hidden>Your sign-in number needs verification to change. You can add an alternate contact number below.</p>
+          <label for="deliveryLandmark">Landmark or delivery instructions (optional)</label>
+          <textarea id="deliveryLandmark" rows="2" maxlength="500"></textarea>
+          <label for="deliveryAlternate">Alternate phone number (optional)</label>
+          <input id="deliveryAlternate" type="tel" maxlength="30">
+          <button id="saveDelivery" class="button">Save details</button>
+          <button id="cancelDelivery" type="button">Cancel</button>
+        </form>
+        <p id="deliveryStatus" role="status"></p>
+      </section>
+      <section class="panel account-preferences" aria-labelledby="accountPreferencesTitle">
+        <h2 id="accountPreferencesTitle">Preferences</h2>
+        <div id="harvestReminderPreference"></div>
+        <details id="whatsappPreference" class="account-preference" hidden>
+          <summary>WhatsApp updates <span id="whatsappPreferenceState"></span></summary>
+          <form id="whatsappConsentForm">
+            <p id="whatsappConsentPhone"></p>
+            <label class="account-consent"><input id="whatsappConsentCheck" type="checkbox"><span>Send me MyFarmBox order, delivery, refund and MFB Coins updates on WhatsApp.</span></label>
+            <p class="history-note">Optional. Turn this off and save to stop automatic WhatsApp updates. Email preferences stay separate.</p>
+            <button id="whatsappConsentSave" class="button" type="submit">Save preference</button>
+            <p id="whatsappConsentStatus" role="status" aria-live="polite"></p>
+          </form>
+        </details>
+      </section>
     </div>
     <dialog id="coinsLoadDialog" aria-labelledby="coinsLoadTitle">
       <div class="topup-heading"><h2 id="coinsLoadTitle">Load MFB Coins</h2><button id="closeCoinsLoad" type="button">Close</button></div>

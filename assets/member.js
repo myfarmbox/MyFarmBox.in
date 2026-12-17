@@ -18,6 +18,27 @@ const topupUI = isCart ? null : window.createProfileTopup?.(() => member, loadMe
 
 const walletDate = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
+if (!isCart) {
+  function showAccountActivity() {
+    const showCoins = ["#wallet", "#coins"].includes(location.hash);
+    $("orders").hidden = showCoins;
+    $("walletActivity").hidden = !showCoins;
+    $("showAccountOrders").toggleAttribute("aria-current", !showCoins);
+    $("showAccountCoins").toggleAttribute("aria-current", showCoins);
+    (showCoins ? $("showAccountCoins") : $("showAccountOrders")).setAttribute("aria-current", "true");
+  }
+  for (const tab of [$("showAccountOrders"), $("showAccountCoins")]) {
+    tab.addEventListener("click", event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (location.hash !== tab.hash) history.pushState(null, "", tab.hash);
+      showAccountActivity();
+    });
+  }
+  window.addEventListener("hashchange", showAccountActivity);
+  showAccountActivity();
+}
+
 function renderProfile() {
   const dashboard = $("profileDashboard");
   if (!dashboard) return;
@@ -28,11 +49,8 @@ function renderProfile() {
   topupUI?.sync(member);
   if (!member) return;
 
-  const hour = Number(new Intl.DateTimeFormat("en-GB", {
-    hour: "numeric", hourCycle: "h23", timeZone: "Asia/Kolkata",
-  }).format(new Date()));
-  $("profileGreeting").textContent = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-  $("profileName").textContent = member.name?.trim().split(/\s+/)[0] || "Member";
+  const firstName = member.name?.trim().split(/\s+/)[0];
+  $("profileName").textContent = firstName ? "Hello, " + firstName + "!" : "Hello!";
   $("profileCode").textContent = member.memberCode || member.id;
   if ($("bagsWithMember")) $("bagsWithMember").textContent =
     Number.isInteger(member.bagsWithMember) && member.bagsWithMember >= 0
@@ -46,23 +64,18 @@ function renderProfile() {
   $("walletHint").hidden = !$("walletHint").textContent;
 
   const activity = member.walletActivity;
-  $("walletStats").hidden = !activity || (!activity.lastLoaded && !activity.loadedThisMonth);
-  $("walletActivity").hidden = !activity?.recent?.length;
+  $("walletStats").hidden = !activity;
   if (activity) {
     $("lastLoaded").textContent = activity.lastLoaded ? coins(activity.lastLoaded.change) : "No top-ups yet";
-    $("lastLoadedDate").textContent = activity.lastLoaded ? walletDate.format(new Date(activity.lastLoaded.at)) : "";
-    $("loadedThisMonth").textContent = money(activity.loadedThisMonth);
-    const entries = $("walletEntries");
-    entries.replaceChildren();
-    const labels = { CREDIT: "Verified top-up", ORDER: "Order debit", CANCEL: "Order refund" };
-    for (const { type, at, change } of activity.recent) {
-      const line = el("div", undefined, "wallet-entry");
-      const detail = el("div", labels[type] || type);
-      detail.append(el("small", walletDate.format(new Date(at))));
-      line.append(detail, el("strong", (change > 0 ? "+" : "") + money(change)));
-      entries.append(line);
-    }
-    if (!entries.children.length) entries.append(el("p", "No wallet activity yet."));
+    $("lastLoadedDate").textContent = activity.lastLoaded ? MFBHistory.date(activity.lastLoaded.at) : "";
+    $("lastLoadedDate").hidden = !activity.lastLoaded;
+    $("loadedThisMonth").textContent = Number.isFinite(activity.loadedThisMonth)
+      ? coins(activity.loadedThisMonth) : "—";
+  }
+  if (member.historyPending) {
+    $("walletEntries").replaceChildren(el("p", "Loading your Coins transactions…", "history-note"));
+  } else {
+    MFBHistory.renderWallet($("walletEntries"), activity);
   }
   $("walletTopUp").hidden = config.mode !== "live" || !member.topupEnabled || !topupUI;
 }
@@ -75,8 +88,20 @@ function render() {
   if (!isCart) {
     renderProfile();
     deliveryEditor?.show(member);
-    if(member?.historyPending){$('orders').replaceChildren(el('p','Loading your order history…','history-note'));}
-    else {MFBHistory.render($("orders"), member?.orders || [], member?.source);if(member?.historyError){const retry=el('button','Retry order history');retry.type='button';retry.onclick=()=>loadMemberHistory(memberLoad,member.id);$('orders').append(el('p','Your account is ready. Order history could not load.','history-note'),retry);}}
+    const orderEntries = $("orderEntries");
+    if (member?.historyPending) {
+      orderEntries.replaceChildren(el("p", "Loading your order history…", "history-note"));
+    } else {
+      MFBHistory.render(orderEntries, member?.orders || [], member?.source);
+      if (member?.historyError) {
+        for (const [target, label] of [[orderEntries, "order history"], [$("walletEntries"), "Coins transactions"]]) {
+          const retry = el("button", "Retry", "account-secondary");
+          retry.type = "button";
+          retry.onclick = () => loadMemberHistory(memberLoad, member.id);
+          target.append(el("p", "Could not load your " + label + ".", "history-note"), retry);
+        }
+      }
+    }
     return;
   }
 

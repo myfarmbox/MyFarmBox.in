@@ -50,7 +50,7 @@ function sheetMemberProfile_(email) {
     .flatMap(row => String(row.Candidate_Order_IDs || "").split(/,\s*/)));
   const billMap = new Map(bills.filter(row => row.Match_Status === "Matched")
     .map(row => [String(row.Matched_Order_ID), row]));
-  const activity = ledger.filter(row => row.Transaction_Type !== "Opening Balance").map(row => ({
+  const activity = ledger.map(row => ({
     type: String(row.Transaction_Type || "Transaction"),
     at: profileDate_(row.Created_At), change: profileAmount_(row.Coins_Change),
   })).filter(row => row.at && row.change !== null).sort((a, b) => a.at.localeCompare(b.at));
@@ -66,7 +66,8 @@ function sheetMemberProfile_(email) {
       lastLoaded: topUps.length ? topUps[topUps.length - 1] : null,
       loadedThisMonth: topUps.filter(row => Utilities.formatDate(new Date(row.at), "Asia/Kolkata", "yyyy-MM") === month)
         .reduce((sum, row) => sum + row.change, 0),
-      recent: activity.slice(-8).reverse(),
+      recent: activity.filter(row => row.type !== "Opening Balance").slice(-8).reverse(),
+      entries: activity.slice().reverse(),
     },
     orders: orders.map(row => {
       const orderId = String(row.Order_ID), matchedBill = billMap.get(orderId);
