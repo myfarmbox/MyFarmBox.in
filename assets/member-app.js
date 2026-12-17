@@ -3,6 +3,21 @@
   if(window.__mfbMemberApp)return;window.__mfbMemberApp=true;
   const standaloneMode=matchMedia('(display-mode: standalone)');
   const installed=()=>standaloneMode.matches||navigator.standalone===true;
+  const usageEndpoint='https://myfarmbox-website-usage.myfarmbox.workers.dev/collect';
+  const endpoint=document.querySelector('meta[name="mfb-usage-endpoint"]')?.content===usageEndpoint?usageEndpoint:null;
+  const usageScript=document.currentScript.src;
+  const usageBuffer=[];
+  const allowedUsageEvents=new Set(['install_click','install_confirmed','checkout_started','checkout_completed']);
+  if(endpoint&&!navigator.globalPrivacyControl&&navigator.doNotTrack!=='1'){
+    const buffer=event=>{if(usageBuffer.length<12&&allowedUsageEvents.has(event.detail))usageBuffer.push(event.detail);};
+    window.addEventListener('mfb-usage-action',buffer);
+    const loadUsage=()=>{import(new URL('website-usage.js?v=1',usageScript)).then(({startUsage})=>{
+      window.removeEventListener('mfb-usage-action',buffer);
+      startUsage(endpoint,usageBuffer);
+    }).catch(()=>window.removeEventListener('mfb-usage-action',buffer));};
+    const afterLoad=()=>{if(window.requestIdleCallback)window.requestIdleCallback(loadUsage,{timeout:3000});else setTimeout(loadUsage,1000);};
+    if(document.readyState==='complete')afterLoad();else window.addEventListener('load',afterLoad,{once:true});
+  }
   let promptEvent=null;
   const make=(tag,text,cls)=>{const node=document.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node;};
   const offline=make('div','You’re offline. Connect before checking balances, ordering or making payments.','mfb-app-connection');
@@ -23,6 +38,7 @@
   const footer=document.querySelector('footer');(footer||document.body).append(button);button.hidden=installed();
   let help;
   button.addEventListener('click',async()=>{
+    if(endpoint)window.dispatchEvent(new CustomEvent('mfb-usage-action',{detail:'install_click'}));
     if(promptEvent){const pending=promptEvent;promptEvent=null;await pending.prompt();await pending.userChoice;return;}
     if(!help){
       help=make('dialog',undefined,'mfb-app-help');help.setAttribute('aria-label','Install MyFarmBox');
@@ -35,7 +51,7 @@
     help.showModal();
   });
   addEventListener('beforeinstallprompt',event=>{event.preventDefault();promptEvent=event;if(!installed())button.hidden=false;});
-  addEventListener('appinstalled',()=>{button.hidden=true;promptEvent=null;});
+  addEventListener('appinstalled',()=>{button.hidden=true;promptEvent=null;if(endpoint)window.dispatchEvent(new CustomEvent('mfb-usage-action',{detail:'install_confirmed'}));});
   const nav=make('nav',undefined,'mfb-app-nav');nav.setAttribute('aria-label','Member app');
   const routes=[['Shop','/products/','M3 10 12 3l9 7v11H3Z'],['Cart','/cart/','M3 3h2l3 12h10l3-9H6M9 20h.01M18 20h.01'],['Orders','/account/#orders','M6 3h12v18H6ZM9 8h6M9 12h6M9 16h4'],['Coins','/account/#wallet','M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM14 8h-3a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-3M12 6v12'],['Account','/account/','M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a8 8 0 0 1 16 0v2']];
   for(const [label,href,path] of routes){

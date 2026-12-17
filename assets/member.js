@@ -274,12 +274,14 @@ if (isCart) {
       return;
     }
     busy = true;
+    window.dispatchEvent(new CustomEvent("mfb-usage-action", { detail: "checkout_started" }));
     status.textContent = "Placing your order…";
     const finish = startMemberPending(status, $("quickBuy"));
     render();
     try {
       const basket=MFBBasket.read(),quote=basket.reduce((sum,l)=>sum+MFBPreparation.quote(variants.get(l.variant),l.quantity,l.preparation,variants.get(l.variant).preparation).total,0);
       const order = await mutate("checkout", { address, lines: basket, quote });
+      window.dispatchEvent(new CustomEvent("mfb-usage-action", { detail: "checkout_completed" }));
       MFBBasket.write([]);
       const result = order.data || order;
       finish();
