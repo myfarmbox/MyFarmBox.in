@@ -37,18 +37,42 @@
   const button=make('button','Install MyFarmBox','mfb-app-install');button.type='button';
   const footer=document.querySelector('footer');(footer||document.body).append(button);button.hidden=installed();
   let help;
-  button.addEventListener('click',async()=>{
-    if(endpoint)window.dispatchEvent(new CustomEvent('mfb-usage-action',{detail:'install_click'}));
-    if(promptEvent){const pending=promptEvent;promptEvent=null;await pending.prompt();await pending.userChoice;return;}
+  function showInstallHelp(){
     if(!help){
-      help=make('dialog',undefined,'mfb-app-help');help.setAttribute('aria-label','Install MyFarmBox');
+      help=make('dialog',undefined,'mfb-app-help');
+      help.setAttribute('aria-labelledby','mfb-install-title');
       const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-      const title=make('h2','MyFarmBox on your home screen');
-      const text=make('p',ios?'In Safari, tap Share, then Add to Home Screen. Enable Open as Web App if offered, then tap Add.':'Open your browser menu and choose Install app or Add to Home screen. If unavailable, open this website in Chrome or Safari.');
-      const note=make('p','Your orders and Coins still need an internet connection. Website updates appear when you reopen or refresh the app.');
-      const close=make('button','Close');close.type='button';close.onclick=()=>help.close();help.append(title,text,note,close);document.body.append(help);
+      const title=make('h2','Add MyFarmBox to your Home Screen');
+      title.id='mfb-install-title';
+      const steps=make('ol');
+      const instructions=ios?[
+        'Open myfarmbox.in in Safari.',
+        'Tap Share. If it’s hidden, tap the page menu, then Share.',
+        'Tap Add to Home Screen.',
+        'Turn on Open as Web App if shown, then tap Add.'
+      ]:[
+        'Open your browser menu.',
+        'Choose Install app or Add to Home screen, then confirm.'
+      ];
+      steps.append(...instructions.map(text=>make('li',text)));
+      const note=make('p',ios?'If Add to Home Screen is missing, scroll down and tap Edit Actions.':'If the option is missing, try opening myfarmbox.in in Chrome.');
+      const close=make('button','Close');
+      close.type='button';
+      close.onclick=()=>help.close();
+      help.append(title,steps,note,close);
+      document.body.append(help);
     }
-    help.showModal();
+    if(!help.open)help.showModal();
+  }
+  button.addEventListener('click',async()=>{
+    if(installed())return;
+    if(endpoint)window.dispatchEvent(new CustomEvent('mfb-usage-action',{detail:'install_click'}));
+    if(promptEvent){
+      const pending=promptEvent;
+      promptEvent=null;
+      try{await pending.prompt();return;}catch{/* Fall back to browser-specific steps. */}
+    }
+    showInstallHelp();
   });
   addEventListener('beforeinstallprompt',event=>{event.preventDefault();promptEvent=event;if(!installed())button.hidden=false;});
   addEventListener('appinstalled',()=>{button.hidden=true;promptEvent=null;if(endpoint)window.dispatchEvent(new CustomEvent('mfb-usage-action',{detail:'install_confirmed'}));});

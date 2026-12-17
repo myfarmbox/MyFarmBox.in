@@ -4,3 +4,4 @@
 
 
 .farm-order-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #e0e5d9;cursor:pointer}.farm-order-row input{width:20px;min-height:20px;flex:none}.farm-order-row small{display:block;color:#75816b;font-size:.85rem}.farm-order-actions{display:flex;gap:10px;flex-wrap:wrap}#farmPrint{display:none}@media print{body[data-print-report="farm"] *{visibility:hidden}body[data-print-report="farm"] #farmPrint{display:block;visibility:visible;position:absolute;inset:0;white-space:pre-wrap;font:12pt/1.6 sans-serif;color:#000}}
+#farmExtras{margin-top:18px}#farmExtras summary{cursor:pointer;font-weight:700}#farmExtraForm button{margin-top:12px}#farmExtraList{padding-left:0;list-style:none}#farmExtraList li{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0}
