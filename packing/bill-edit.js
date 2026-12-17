@@ -8,14 +8,43 @@
  function open(value,callback){clear();order=value;onSaved=callback;const canEdit=Boolean(order.bill)&&['Packed','Delivered'].includes(order.state);$('editFinalBill').hidden=!canEdit;$('editBillHint').hidden=!canEdit;$('editFinalBill').disabled=!settings.configured||Boolean(order.refunds?.length);$('editBillHint').textContent=order.refunds?.length?'This bill has return refunds. Ask the owner to reconcile them before editing.':!settings.configured?'The owner needs to set the Super Admin PIN first.':'Super Admin PIN required to save corrections. Bill revision '+(order.bill?.version||1)+'.';}
  function preview(){
   let total=0,valid=true,changed=false,large=false;
-  for(const row of rows){const qty=row.skip.checked?0:row.qty.valueAsNumber,integer=['pcs','bunch'].includes(row.source.unit);if(!Number.isFinite(qty)||(!row.skip.checked&&qty<=0)||(integer&&!Number.isInteger(qty))||qty>1000000){valid=false;row.value.textContent='Check quantity';continue;}const value=MFBPreparation.actual(row.source,qty).value;total+=value;row.value.textContent=money(value);if(qty!==row.billed.actual||row.skip.checked!==row.billed.skipped)changed=true;if(qty>Math.max(row.source.ordered,row.source.net)*10)large=true;}
+  for(const row of rows){const qty=row.skip.checked?0:row.qty.valueAsNumber,integer=['pcs','bunch'].includes(row.source.unit);if(!Number.isFinite(qty)||(!row.skip.checked&&!row.qty.checkValidity())||(integer&&!Number.isInteger(qty))||qty>1000000){valid=false;row.value.textContent='Check quantity';continue;}const value=MFBPreparation.actual(row.source,qty).value;total+=value;row.value.textContent=money(value);if(qty!==row.previousQty||row.skip.checked!==row.previousSkipped)changed=true;if(qty>Math.max(row.source.ordered,row.source.net)*10)large=true;}
   $('billEditLargeLabel').hidden=!large;const delta=order.bill.total-total;
   $('billEditTotals').textContent=valid?'Previous bill: '+money(order.bill.total)+'\nCorrected bill: '+money(total)+'\n'+(delta>0?'Credit back: '+money(delta):delta<0?'Additional deduction: '+money(-delta):'No Coins adjustment'):'Enter a valid quantity for every item, or select Skip.';
   $('saveBillEdit').disabled=saving||!valid||!changed||(large&&!$('billEditLarge').checked);
  }
  $('editFinalBill').onclick=()=>{
   if(!order?.bill||saving)return;$('billEditOrder').textContent=order.bill.id+' · '+order.name;$('billEditLines').replaceChildren();$('billEditReason').value='';$('billEditPin').value='';$('billEditLarge').checked=false;$('billEditStatus').textContent='';pending=null;rows=[];
-  for(const billed of order.bill.lines){const source=order.lines.find(l=>l.lineId===billed.lineId);if(!source)continue;const box=MFB.el('div',undefined,'bill-edit-line');box.append(MFB.el('strong',source.name),MFB.el('small','Previously '+billed.actual+' '+source.unit));const label=MFB.el('label','Correct quantity ('+source.unit+')'),qty=MFB.el('input');qty.type='number';qty.step=['pcs','bunch'].includes(source.unit)?'1':'0.001';qty.min='0.001';qty.max='1000000';qty.value=String(billed.actual);qty.disabled=billed.skipped;label.append(qty);const skipLabel=MFB.el('label'),skip=MFB.el('input');skip.type='checkbox';skip.checked=billed.skipped;skipLabel.append(skip,MFB.el('span','Skip / remove item'));const value=MFB.el('output');box.append(label,skipLabel,value);$('billEditLines').append(box);rows.push({source,billed,qty,skip,value});qty.oninput=preview;skip.onchange=()=>{qty.disabled=skip.checked;preview();};}
+  for(const billed of order.bill.lines){
+   const source=order.lines.find(line=>line.lineId===billed.lineId);
+   if(!source)continue;
+   const packed=order.packed?.find(line=>line.lineId===source.lineId);
+   const previousSkipped=Boolean(billed.skipped??packed?.skipped);
+   const savedQty=billed.actual??packed?.actual;
+   const previousQty=previousSkipped?0:savedQty===''||savedQty==null?null:Number(savedQty);
+   const box=MFB.el('div',undefined,'bill-edit-line');
+   box.append(MFB.el('strong',source.name));
+   if(Number.isFinite(previousQty))box.append(MFB.el('small','Previously '+previousQty+' '+source.unit));
+   const label=MFB.el('label','Correct quantity ('+source.unit+')'),qty=MFB.el('input');
+   const integer=['pcs','bunch'].includes(source.unit);
+   qty.type='number';
+   qty.min=integer?'1':'0.000001';
+   qty.step=integer?'1':'any';
+   qty.max='1000000';
+   qty.value=Number.isFinite(previousQty)?String(previousQty):'';
+   qty.disabled=previousSkipped;
+   label.append(qty);
+   const skipLabel=MFB.el('label'),skip=MFB.el('input');
+   skip.type='checkbox';
+   skip.checked=previousSkipped;
+   skipLabel.append(skip,MFB.el('span','Skip / remove item'));
+   const value=MFB.el('output');
+   box.append(label,skipLabel,value);
+   $('billEditLines').append(box);
+   rows.push({source,previousQty,previousSkipped,qty,skip,value});
+   qty.oninput=preview;
+   skip.onchange=()=>{qty.disabled=skip.checked;preview();};
+  }
   editDialog.showModal();preview();
  };
  editDialog.addEventListener('close',()=>{$('billEditPin').value='';});

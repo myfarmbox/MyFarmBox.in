@@ -9,7 +9,7 @@
 <script src="../staging/order-to-bill/api.js?v=grace2030" defer></script><script src="../assets/team-access.js?v=fast1" defer></script>
 <script src="../assets/vendor/qrcode.min.js?v=1" defer></script>
 <script src="receipt.js?v=print-header2" defer></script>
-<script src="bill-edit.js?v=1" defer></script>
+<script src="bill-edit.js?v=2" defer></script>
 <script src="packing-cycle.js?v=1" defer></script>
 <script src="packing.js?v=cycles1" defer></script><script src="manual-billing.js?v=1" defer></script>
 <link rel="stylesheet" href="bill-edit.css?v=1">
@@ -46,7 +46,7 @@
 </main>
 <dialog id="billEditDialog" aria-labelledby="billEditTitle">
 <form id="billEditForm"><div class="bill-edit-heading"><h2 id="billEditTitle">Edit finalised bill</h2><button id="cancelBillEdit" type="button">Cancel</button></div>
-<p id="billEditOrder"></p><p class="history-note">Check each quantity and unit. Original prices are retained. Saving adjusts only the difference in MFB Coins.</p>
+<p id="billEditOrder"></p><p class="history-note">Saved quantities are filled in. Edit only the lines that need correcting. Original prices are retained. Saving adjusts only the difference in MFB Coins.</p>
 <div id="billEditLines"></div><div id="billEditTotals" role="status" aria-live="polite"></div>
 <label id="billEditLargeLabel" hidden><input id="billEditLarge" type="checkbox"> I checked the units and confirm quantities over 10 times the ordered amount.</label>
 <label>Reason for correction<textarea id="billEditReason" required minlength="3" maxlength="500" rows="2"></textarea></label>
