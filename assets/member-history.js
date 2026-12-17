@@ -124,28 +124,84 @@ window.MFBHistory = (() => {
     card.append(body);
     return card;
   }
-  function render(target, orders, source, now = new Date()) {
-    let visible = 20;
-    const window = recentWindow(now);
-    const sorted = [...orders].sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0));
-    const current = sorted.filter(order => currentOrder(order, source));
-    const past = sorted.filter(order => !currentOrder(order, source));
-    function draw() {
-      target.replaceChildren();
-      if (source === "members_sheet") renderMonthly(target, orders, window);
-      target.append(MFB.el("h3", "Current orders", "order-group-title"));
-      if (!current.length) target.append(MFB.el("p", "No current orders.", "history-note"));
-      current.forEach((order, index) => target.append(orderRow(order, index, source)));
-      target.append(MFB.el("h3", "Past orders", "order-group-title"),
-        MFB.el("p", "All past orders · Tap an order for details.", "history-note"));
-      if (!past.length) target.append(MFB.el("p", "No past orders yet.", "history-note"));
-      past.slice(0, visible).forEach((order, index) => target.append(orderRow(order, index, source)));
-      if (past.length > visible) {
-        const more = MFB.el("button", "Show more orders", "button"); more.type = "button";
-        more.onclick = () => { visible += 20; draw(); }; target.append(more);
+  function pagedRows(target, rows, pageSize, makeRow, buttonLabel) {
+    const list = MFB.el("div");
+    target.append(list);
+    let visible = 0;
+    const more = MFB.el("button", buttonLabel, "account-secondary");
+    more.type = "button";
+    function appendPage(focusNew) {
+      const next = rows.slice(visible, visible + pageSize).map((row, index) => makeRow(row, visible + index));
+      list.append(...next);
+      visible += next.length;
+      more.hidden = visible >= rows.length;
+      if (focusNew && next.length) {
+        const summary = next[0].querySelector?.("summary");
+        if (!summary) next[0].tabIndex = -1;
+        (summary || next[0]).focus?.();
       }
     }
-    draw();
+    appendPage(false);
+    if (!more.hidden) {
+      more.onclick = () => appendPage(true);
+      target.append(more);
+    }
   }
-  return { render, amount, date, monthlyTotals, recentWindow, currentOrder };
+
+  const newestFirst = (a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0);
+  function render(target, orders, source, now = new Date()) {
+    target.replaceChildren();
+    if (!orders.length) {
+      target.append(MFB.el("p", "No orders yet.", "history-note"));
+      return;
+    }
+    const sorted = [...orders].sort(newestFirst);
+    const current = sorted.filter(order => currentOrder(order, source));
+    const featured = current.length ? current : sorted.slice(0, 1);
+    const past = current.length ? sorted.filter(order => !currentOrder(order, source)) : sorted.slice(1);
+    target.append(MFB.el("h3", current.length > 1 ? "Current orders" : current.length ? "Current order" : "Latest order", "order-group-title"));
+    featured.forEach((order, index) => target.append(orderRow(order, index, source)));
+    if (past.length) {
+      target.append(MFB.el("h3", "Past orders", "order-group-title"));
+      pagedRows(target, past, 5, (order, index) => orderRow(order, index, source), "Load more orders");
+    }
+    if (source === "members_sheet" && monthlyTotals(orders).length) {
+      const billing = MFB.el("details", undefined, "account-billing");
+      billing.append(MFB.el("summary", "Monthly billed Coins"));
+      renderMonthly(billing, orders, recentWindow(now));
+      target.append(billing);
+    }
+  }
+
+  function renderWallet(target, activity) {
+    target.replaceChildren();
+    if (!activity) {
+      target.append(MFB.el("p", "Coins transactions are currently unavailable.", "history-note"));
+      return;
+    }
+    const complete = Array.isArray(activity.entries);
+    const rows = [...(complete ? activity.entries : activity.recent || [])]
+      .filter(entry => Number.isSafeInteger(entry.change)).sort(newestFirst);
+    if (!complete) target.append(MFB.el("p", "Showing recent Coins transactions.", "history-note"));
+    if (!rows.length) {
+      target.append(MFB.el("p", "No Coins transactions to show.", "history-note"));
+      return;
+    }
+    const labels = {
+      CREDIT: "Verified top-up", ORDER: "Order debit", CANCEL: "Order refund",
+      OPENING_COINS: "Opening balance", TOP_UP: "Coins top-up", COINS_LOAD: "Coins top-up",
+      REFUND: "Refund", ADJUSTMENT: "Adjustment",
+    };
+    pagedRows(target, rows, 12, ({ type, at, change }) => {
+      const key = String(type || "").toUpperCase().replace(/[^A-Z0-9]+/g, "_");
+      const row = MFB.el("div", undefined, "wallet-entry");
+      const detail = MFB.el("div", labels[key] || type || "Coins transaction");
+      detail.append(MFB.el("small", date(at)));
+      const sign = change > 0 ? "+" : change < 0 ? "−" : "";
+      row.append(detail, MFB.el("strong", sign + MFB.money(Math.abs(change)) + " Coins",
+        change < 0 ? "wallet-debit" : "wallet-credit"));
+      return row;
+    }, "Load more transactions");
+  }
+  return { render, renderWallet, amount, date, monthlyTotals, recentWindow, currentOrder };
 })();

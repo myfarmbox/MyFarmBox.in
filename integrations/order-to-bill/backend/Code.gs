@@ -357,8 +357,8 @@ function walletActivity_(events, member, month) {
   for (const event of events) {
     if (event.data.member !== member) continue;
     const { type, at, data } = event;
-    if (!["CREDIT", "ORDER", "CANCEL"].includes(type)) continue;
-    const change = type === "CREDIT" ? data.amount : type === "ORDER" ? -data.total : data.refund;
+    if (!["OPENING_COINS", "CREDIT", "ORDER", "CANCEL"].includes(type)) continue;
+    const change = type === "ORDER" ? -data.total : type === "CANCEL" ? data.refund : data.amount;
     const entry = { type, at, change };
     entries.push(entry);
     if (type === "CREDIT") {
@@ -366,7 +366,11 @@ function walletActivity_(events, member, month) {
       if (orderMonth_(at) === month) loadedThisMonth += change;
     }
   }
-  return { lastLoaded, loadedThisMonth, recent: entries.slice(-8).reverse() };
+  entries.sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0));
+  return {
+    lastLoaded, loadedThisMonth, entries,
+    recent: entries.filter(entry => entry.type !== "OPENING_COINS").slice(0, 8),
+  };
 }
 function stock_(events) {
   const result = {};

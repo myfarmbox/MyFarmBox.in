@@ -20,9 +20,9 @@ This update connects My Account to the private **MyFarmBox IN 3.0 - Members Orde
 - Shows full order IDs, placement date, order value, bill value, Bill minus Order, recorded payment status, matched POS bill number/date, historical balance and confirmed Coins used.
 - Blank amounts are not converted to zero. Historical Coins snapshots are not treated as spending.
 - Existing-bill conflicts from Bills are shown as “Under review” until resolved; no conflicting amount or difference is presented as confirmed.
-- Displays 20 orders initially, with Show more orders. All amounts are converted from sheet INR values to the site's integer subunits.
+- Shows current orders or the latest order first, plus up to five earlier orders with Load more orders. All amounts are converted from sheet INR values to the site's integer subunits.
 - Imports no wallet transactions and changes no payment statuses. Recorded payment statuses remain explicitly labelled as awaiting bank verification.
-- Delivery address and pin are displayed from the new member workbook. Editing is disabled on this view to avoid updating the older workbook through the existing address mutation.
+- Shows the delivery address and landmark from the member profile. When the deployed profile permits editing, the existing Edit action opens the address form and map.
 
 ## Separate transaction migration
 
@@ -35,3 +35,11 @@ This is a profile connection, not a checkout/ledger migration. The cart and ware
 - `git diff --check`
 
 Tests cover private member filtering, duplicate identity rejection, pending/zero balances, bill conflicts, cents conversion, missing values, pagination and regressions in the existing transaction backend. Live Google sign-in and native browser layout still require the deployment check; a working local Chromium binary was unavailable in the build environment.
+
+## Full Coins transaction list
+
+The compact Account page reads `walletActivity.entries` for the full signed-in member ledger and keeps compatibility with the older `walletActivity.recent` response. The older response is displayed as recent transactions only.
+
+In the existing live Apps Script project, check the authenticated handler returning the Account profile and find the wallet activity object it returns. Add `entries` with the complete newest-first list of that member's posted rows. GitHub's `MemberProfile.gs` shows the change for `Coins_Ledger` and `Code.gs` shows it for the older Events wallet. Apply the small change to the current deployed source. The repository versions predate some live actions, so replacing the entire live script with either repository file can remove features added after this setup.
+
+Use the existing member filter and signed subunits for `change`. Include each posted top-up, debit, refund, adjustment and recorded opening balance that exists in the ledger. Leave existing `recent`, top-up totals and order data in the response. Redeploy a new version of the same Apps Script deployment and verify that two authorised test accounts see only their own transactions, including entries beyond the first eight.

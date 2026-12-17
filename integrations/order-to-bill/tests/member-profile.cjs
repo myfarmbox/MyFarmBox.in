@@ -59,6 +59,16 @@ assert.equal(unbilled.paymentStatus,'PAID');
 assert.equal(profile.orders[0].billUnderReview,true);
 assert.equal(profile.orders[0].billValue,null);
 assert.equal(profile.walletActivity.recent.length,0);
+assert.equal(profile.walletActivity.entries.length,1);
+assert.equal(profile.walletActivity.entries[0].change,9637);
+for(let i=1;i<=10;i++) data.Coins_Ledger.push({
+  Member_ID:'M1',Status:'Posted',Transaction_Type:'Top-up',Coins_Change:i,
+  Created_At:'2026-12-'+String(i+3).padStart(2,'0'),
+});
+const loaded=context.action_('memberProfile',{},'one@gmail.com').walletActivity;
+assert.equal(loaded.entries.length,11);
+assert.equal(loaded.recent.length,8);
+assert.equal(loaded.lastLoaded.change,1000);
 const pending=context.action_('memberProfile',{},'two@gmail.com');
 assert.equal(pending.coins,null);
 assert.equal(pending.openingReady,false);
@@ -85,16 +95,35 @@ console.log('PASS private member history, cents, blank/zero, conflicting bills, 
 class Node {
   constructor(tag,text,cls){this.tag=tag;this.textContent=text;this.className=cls;this.children=[];}
   append(...nodes){this.children.push(...nodes);}
+  setAttribute(){}
   replaceChildren(...nodes){this.children=nodes;}
 }
 const ui=vm.createContext({window:{},Intl,Date,MFB:{money:n=>String(n/100),el:(...args)=>new Node(...args)}});
 vm.runInContext(fs.readFileSync(root+'/../../assets/member-history.js','utf8'),ui);
 const target=new Node('div');
-const demo=Array.from({length:25},(_,i)=>({...first,id:'ORDER-'+i,lines:[]}));
-ui.window.MFBHistory.render(target,demo,'members_sheet');
-assert.equal(target.children.filter(n=>n.tag==='article').length,20);
-target.children.at(-1).onclick();
-assert.equal(target.children.filter(n=>n.tag==='article').length,25);
+const ordersIn = Array.from({length:25},(_,i)=>({...first, id:'ORDER-'+i, lines:[]}));
+const count=(node,tag)=>Number(node.tag===tag)+node.children.reduce((sum,child)=>sum+count(child,tag),0);
+ui.window.MFBHistory.render(target,ordersIn,'members_sheet');
+assert.equal(target.children[0].textContent,'Latest order');
+assert.equal(count(target,'details'),7); // Latest order, five past rows, and the billed Coins summary.
+const more=target.children.find(node=>node.tag==='button');
+more.onclick();
+assert.equal(count(target,'details'),12);
+ordersIn[2].liveOrder=true;
+ordersIn[2].state='confirmed';
+ui.window.MFBHistory.render(target,ordersIn,'members_sheet');
+assert.equal(target.children[0].textContent,'Current order');
+assert.equal(target.children[1].children[0].children[1].textContent,'ORDER-2');
+const transactions=new Node('div');
+const entries=Array.from({length:15},(_,i)=>({type:i%2?'ORDER':'CREDIT',change:(i%2?-100:100),at:new Date(Date.UTC(2026,11,i+1)).toISOString()}));
+ui.window.MFBHistory.renderWallet(transactions,{entries,recent:[]});
+assert.equal(transactions.children[0].children.length,12);
+assert.equal(transactions.children[0].children[0].children[1].textContent,'+1 Coins');
+transactions.children[1].onclick();
+assert.equal(transactions.children[0].children.length,15);
+ui.window.MFBHistory.renderWallet(transactions,{recent:[entries[1]]});
+assert.match(transactions.children[0].textContent,/recent/);
+assert.equal(transactions.children[1].children[0].children[1].textContent,'−1 Coins');
 assert.equal(ui.window.MFBHistory.amount(0),'₹0');
 assert.equal(ui.window.MFBHistory.amount(null),'—');
 assert.equal(ui.window.MFBHistory.date('bad'),'Date not recorded');

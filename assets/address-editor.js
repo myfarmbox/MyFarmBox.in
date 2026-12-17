@@ -65,6 +65,8 @@ window.createDeliveryEditor = (refreshAccount) => {
   }
 
   async function displayMap(expected) {
+    const version = editVersion;
+    const isEditing = () => profile === expected && version === editVersion && !form.hidden;
     mapNode.hidden = false;
     const message = "Loading delivery map…";
     const pending = !map && !status.textContent;
@@ -73,21 +75,21 @@ window.createDeliveryEditor = (refreshAccount) => {
     try {
       loading ||= initialize().catch(error => { loading = null; throw error; });
       await loading;
-      if (profile !== expected) return;
-      place(form.hidden ? expected.coordinates : pin);
-      marker.gmpDraggable = !form.hidden && !saving;
+      if (!isEditing()) return;
+      place(pin);
+      marker.gmpDraggable = !saving;
       if (pin && map) map.panTo(pin);
-      $("editDelivery").hidden = !form.hidden || expected.canEditDelivery === false;
     } catch {
-      if (profile === expected) status.textContent = "Map unavailable. Check the Google Maps setup.";
+      if (isEditing()) status.textContent = "Map unavailable. You can still edit the address text and contact details.";
     } finally {
       finish();
-      if (pending && profile === expected && status.textContent === message) status.textContent = "";
+      if (pending && isEditing() && status.textContent === message) status.textContent = "";
     }
   }
 
   function show(next) {
     if (next && next === profile) return;
+    if (next && profile && next.id === profile.id && !form.hidden && !saving && next.canEditDelivery !== false) return;
     profile = next;
     editVersion++;
     form.hidden = true;
@@ -96,25 +98,16 @@ window.createDeliveryEditor = (refreshAccount) => {
     $("editDelivery").hidden = !next || next.canEditDelivery === false;
     $("deliveryProfile").hidden = !next;
     $("savedAddress").textContent = next?.address || "No delivery address saved.";
-    $("savedPin").textContent = next?.coordinates ? "Delivery pin saved" : "No delivery pin saved.";
     const mapLink = $("openDeliveryPin");
     mapLink.hidden = !next?.coordinates;
     if (next?.coordinates) mapLink.href = "https://www.google.com/maps/search/?api=1&query=" +
       encodeURIComponent(next.coordinates.lat + "," + next.coordinates.lng);
-    $("savedContact").textContent = next?.contactNumber ? "+" + next.countryCode + " " + next.contactNumber : "";
     $("savedLandmark").textContent = next?.landmark || "";
-    $("savedAlternateNumber").textContent = next?.alternateNumber ? "Alternate phone " + next.alternateNumber : "";
     status.textContent = "";
-    if (!next) return;
-    if (!settings?.apiKey) {
-      status.textContent = "The address map is awaiting setup.";
-      return;
-    }
-    displayMap(next);
   }
 
   $("editDelivery").onclick = () => {
-    if (profile?.canEditDelivery === false) return;
+    if (!profile || profile.canEditDelivery === false) return;
     editVersion++;
     $("deliveryCountry").value = "+" + (profile.countryCode || "91");
     $("deliveryPhone").value = profile.contactNumber || "";
@@ -128,13 +121,16 @@ window.createDeliveryEditor = (refreshAccount) => {
     $("deliveryAlternate").value = profile.alternateNumber || "";
     form.hidden = false;
     $("editDelivery").hidden = true;
-    if (marker) marker.gmpDraggable = true;
+    if (settings?.apiKey) displayMap(profile);
+    else status.textContent = "The address map is awaiting setup.";
     $("deliveryAddress").focus();
   };
   $("cancelDelivery").onclick = () => {
     editVersion++;
     form.hidden = true;
+    mapNode.hidden = true;
     $("editDelivery").hidden = false;
+    $("editDelivery").focus();
     if (marker) marker.gmpDraggable = false;
     place(profile.coordinates);
     if (pin && map) map.panTo(pin);

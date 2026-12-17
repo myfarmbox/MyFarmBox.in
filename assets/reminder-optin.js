@@ -15,18 +15,21 @@
   const supported=()=>isSecureContext&&'Notification' in window&&'PushManager' in window&&'serviceWorker' in navigator;
   let panel,enable,disable,note,ask;
   if(document.body.dataset.page==='account'){
-    panel=make('section',undefined,'mfb-reminder-settings');panel.setAttribute('aria-label','Harvest reminder settings');
+    panel=make('details',undefined,'mfb-reminder-settings account-preference');
     enable=make('button','Enable reminders');enable.type='button';enable.hidden=true;
     disable=make('button','Turn off reminders');disable.type='button';disable.hidden=true;
     note=make('p','Phone reminders are coming soon. The website cutoff banner is already available.');note.setAttribute('role','status');
-    panel.append(make('h2','Harvest reminders'),make('p','Optional phone reminders on Mondays and Thursdays at 5 PM IST.'),note,enable,disable);
-    document.querySelector('main')?.append(panel);
+    const summary=make('summary','Harvest reminders');
+    summary.append(make('span','Coming soon','mfb-reminder-state'));
+    panel.append(summary,note,enable,disable);
+    document.getElementById('harvestReminderPreference')?.append(panel);
   }
   function settings(){
     if(!panel)return;
     const denied=supported()&&Notification.permission==='denied';
     enable.hidden=!ready||subscribed;disable.hidden=!ready||!subscribed;enable.disabled=busy||denied;disable.disabled=busy;
     if(!ready)return;
+    panel.querySelector('.mfb-reminder-state').textContent=subscribed?'On':'Off';
     note.textContent=denied?'Notifications are blocked on this device. Allow MyFarmBox notifications in your phone or browser settings.':subscribed?'Harvest reminders are enabled on this device.':'Get a reminder before harvest orders close. You can turn this off at any time.';
   }
   async function start(output){
