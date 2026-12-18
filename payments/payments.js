@@ -9,7 +9,7 @@
  function render(){
   const mode=$('filter').value,list=$('requests');list.replaceChildren();
   const pending=['Requested','Awaiting verification','Approval processing'];
-  const visible=requests.filter(r=>mode==='all'||mode==='pending'&&pending.includes(r.status)||mode==='approved'&&['Approved','Verified'].includes(r.status)||mode==='cancelled'&&r.status==='Cancelled');
+  const visible=requests.filter(r=>mode==='all'||mode==='pending'&&pending.includes(r.status)||mode==='approved'&&r.status==='Approved'||mode==='cancelled'&&r.status==='Cancelled');
   for(const r of visible.sort((a,b)=>(Date.parse(b.createdAt)||0)-(Date.parse(a.createdAt)||0))){
    const card=el('article',undefined,'panel payment-card'),left=el('div'),right=el('div');left.append(el('h2',r.name+' · '+r.memberId),el('p',r.id));
    left.append(el('span',r.status==='Approved'?'Coins added · bank reconciliation pending':r.status==='Verified'?'Bank reconciled':r.status,'payment-badge '+(r.status==='Verified'?'payment-paid':r.status==='Approved'?'payment-approved':'payment-pending')));
@@ -33,7 +33,7 @@
   if(!window.confirm('Cancel '+r.id+'? No Coins will be added or deducted.'))return;
   working=true;$('logout').disabled=true;$('reload').disabled=true;
   let saved=false;
-  try{const result=await MFB.mutate('cancelProfileTopup',{topupId:r.id,reason:reason.trim()});if(result?.status!=='Cancelled')throw Error('Cancellation not confirmed');saved=true;await load();$('status').textContent='Request cancelled. Coins balance unchanged.';}
+  try{const result=await MFB.mutate('cancelProfileTopup',{topupId:r.id,reason:reason.trim()});if(result?.status!=='Cancelled')throw Error('Cancellation not confirmed');await load();if(!requests.some(x=>x.id===r.id&&x.status==='Cancelled'&&x.cancelledAt&&x.cancelledBy&&x.cancellationReason))throw Error('Cancellation not verified in payment history. Refresh and check before retrying.');saved=true;$('status').textContent='Request cancelled. Coins balance unchanged.';}
   catch(e){$('status').textContent=saved?'Request cancelled. Refresh to reload the list.':e.message;}
   finally{working=false;$('logout').disabled=false;$('reload').disabled=false;}
  }
