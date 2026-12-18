@@ -46,7 +46,7 @@
       title.id='mfb-install-title';
       const steps=make('ol');
       const instructions=ios?[
-        'Open myfarmbox.in in Safari.',
+        'Open myfarmbox.in/products/ in Safari to launch the app on Harvest.',
         'Tap Share. If it’s hidden, tap the page menu, then Share.',
         'Tap Add to Home Screen.',
         'Turn on Open as Web App if shown, then tap Add.'
@@ -76,29 +76,68 @@
   });
   addEventListener('beforeinstallprompt',event=>{event.preventDefault();promptEvent=event;if(!installed())button.hidden=false;});
   addEventListener('appinstalled',()=>{button.hidden=true;promptEvent=null;if(endpoint)window.dispatchEvent(new CustomEvent('mfb-usage-action',{detail:'install_confirmed'}));});
-  const nav=make('nav',undefined,'mfb-app-nav');nav.setAttribute('aria-label','Member app');
-  const routes=[['Shop','/products/','M3 10 12 3l9 7v11H3Z'],['Cart','/cart/','M3 3h2l3 12h10l3-9H6M9 20h.01M18 20h.01'],['Orders','/account/#orders','M6 3h12v18H6ZM9 8h6M9 12h6M9 16h4'],['Coins','/account/#wallet','M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM14 8h-3a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-3M12 6v12'],['Account','/account/','M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a8 8 0 0 1 16 0v2']];
-  for(const [label,href,path] of routes){
-    const a=make('a');a.href=href;
-    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.6');svg.setAttribute('aria-hidden','true');
-    const p=document.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',path);svg.append(p);a.append(svg,make('span',label));
-    if(href==='/cart/'){
-      const badge=make('span','0','mfb-app-cart-count');
-      badge.setAttribute('data-cart-count','');
-      a.append(badge);
+  const nav = make('nav', undefined, 'mfb-app-nav');
+  nav.setAttribute('aria-label', 'Member app');
+  const routes = [
+    {label: 'Home', href: '/', icon: 'M3 10 12 3l9 7v11h-6v-6H9v6H3Z'},
+    {label: 'Cart', href: '/cart/', icon: 'M3 3h2l3 12h10l3-9H6M9 20h.01M18 20h.01'},
+    {label: 'Harvest', href: '/products/', icon: 'M12 21v-8M12 16C6 16 3 12 3 7c5 0 9 3 9 9ZM12 13c0-6 4-9 9-9 0 6-4 9-9 9Z'},
+    {label: 'Orders', href: '/account/#orders', icon: 'M6 3h12v18H6ZM9 8h6M9 12h6M9 16h4'},
+    {label: 'Account', href: '/account/', icon: 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a8 8 0 0 1 16 0v2'}
+  ];
+  const svgNamespace = 'http://www.w3.org/2000/svg';
+  const links = new Map();
+  for (const {label, href, icon} of routes) {
+    const link = make('a', undefined, 'mfb-app-tab');
+    link.href = href;
+    if (label === 'Harvest') link.classList.add('mfb-app-harvest');
+    const iconWrapper = make('span', undefined, 'mfb-app-tab-icon');
+    iconWrapper.setAttribute('aria-hidden', 'true');
+    const svg = document.createElementNS(svgNamespace, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.7');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    const path = document.createElementNS(svgNamespace, 'path');
+    path.setAttribute('d', icon);
+    svg.append(path);
+    iconWrapper.append(svg);
+    if (label === 'Cart') {
+      const badge = make('span', '0', 'mfb-app-cart-count');
+      badge.setAttribute('data-cart-count', '');
+      iconWrapper.append(badge);
     }
-    nav.append(a);
+    link.append(iconWrapper, make('span', label));
+    links.set(href, link);
+    nav.append(link);
   }
-  const mark=()=>{for(const a of nav.querySelectorAll('a')){const u=new URL(a.href);const active=location.pathname===u.pathname&&(u.hash?location.hash===u.hash:!location.hash);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}};
-  addEventListener('hashchange',mark);mark();document.body.append(nav);
-  if(navigator.standalone===true)document.documentElement.classList.add('mfb-ios-app');
-  const updateCartNavigation=()=>{
-    const useBottomCart=installed()&&Boolean(window.MFBBasket);
-    if(useBottomCart)window.MFBBasket.refresh();
-    document.documentElement.classList.toggle('mfb-app-cart-ready',useBottomCart);
-  };
-  updateCartNavigation();
-  standaloneMode.addEventListener?.('change',updateCartNavigation);
+
+  function markActiveTab() {
+    const path = location.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');
+    const activeRoute = path === '/account/' && location.hash === '#orders'
+      ? '/account/#orders'
+      : path;
+    for (const [href, link] of links) {
+      if (href === activeRoute) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+  }
+  markActiveTab();
+  addEventListener('hashchange', markActiveTab);
+  document.body.append(nav);
+
+  function updateAppMode() {
+    const isInstalled = installed();
+    const useBottomCart = isInstalled && Boolean(window.MFBBasket);
+    document.documentElement.classList.toggle('mfb-installed-app', isInstalled);
+    document.documentElement.classList.toggle('mfb-app-cart-ready', useBottomCart);
+    button.hidden = isInstalled;
+    if (useBottomCart) window.MFBBasket.refresh();
+  }
+  updateAppMode();
+  standaloneMode.addEventListener?.('change', updateAppMode);
   if('serviceWorker' in navigator&&isSecureContext){
     // No reload or skipWaiting: an open checkout or payment form must never be interrupted.
     navigator.serviceWorker.register('/member-app-sw.js',{scope:'/',updateViaCache:'none'}).then(reg=>{
