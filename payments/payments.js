@@ -5,23 +5,28 @@
  let requests=[],selected=null,working=false,version=0;
  const date=v=>{if(!v)return 'Not recorded';const d=new Date(v);return Number.isFinite(d.getTime())?new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}).format(d)+' IST':'Not recorded';};
  const cancellable=r=>['Requested','Awaiting verification'].includes(r.status);
- const option=el('option','Cancelled');option.value='cancelled';$('filter').append(option);
+ const pending=['Requested','Awaiting verification','Approval processing'];
+ const filters=[['pending','Pending'],['approved','Approved'],['cancelled','Cancelled'],['all','All']];
  function render(){
   const mode=$('filter').value,list=$('requests');list.replaceChildren();
-  const pending=['Requested','Awaiting verification','Approval processing'];
-  const visible=requests.filter(r=>mode==='all'||mode==='pending'&&pending.includes(r.status)||mode==='approved'&&r.status==='Approved'||mode==='cancelled'&&r.status==='Cancelled');
+  const groups=[['Pending',requests.filter(r=>pending.includes(r.status))],['Cancelled',requests.filter(r=>r.status==='Cancelled')],['Total requests',requests]];
+  $('paymentSummary').replaceChildren(...groups.map(([label,items])=>{const b=el('div',undefined,'payment-summary-item');b.append(el('span',label),el('strong',String(items.length)),el('small',amount(items.reduce((n,r)=>n+(Number(r.amount)||0),0))));return b;}));
+  $('paymentTabs').replaceChildren(...filters.map(([value,label])=>{const b=el('button',label,'payment-tab');b.type='button';b.setAttribute('aria-pressed',String(mode===value));b.onclick=()=>{$('filter').value=value;render();};return b;}));
+  const visible=requests.filter(r=>mode==='all'||mode==='pending'&&pending.includes(r.status)||mode==='approved'&&['Approved','Verified'].includes(r.status)||mode==='cancelled'&&r.status==='Cancelled');
   for(const r of visible.sort((a,b)=>(Date.parse(b.createdAt)||0)-(Date.parse(a.createdAt)||0))){
-   const card=el('article',undefined,'panel payment-card'),left=el('div'),right=el('div');left.append(el('h2',r.name+' · '+r.memberId),el('p',r.id));
-   left.append(el('span',r.status==='Approved'?'Coins added · bank reconciliation pending':r.status==='Verified'?'Bank reconciled':r.status,'payment-badge '+(r.status==='Verified'?'payment-paid':r.status==='Approved'?'payment-approved':'payment-pending')));
-   left.append(el('p','Requested on: '+date(r.createdAt)));
-   if(r.status==='Cancelled'){left.append(el('p','Cancelled on: '+date(r.cancelledAt)),el('p','Cancelled by: '+(r.cancelledBy||'Not recorded')),el('p','Reason: '+(r.cancellationReason||'Not recorded')));}
-   if(r.paymentReference)left.append(el('p','Merchant reference: '+r.paymentReference));
-   if(r.approvedBy)left.append(el('p','Approved by '+r.approvedBy+' · '+new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}).format(new Date(r.approvedAt))));
-   if(r.bankReference)left.append(el('p','Bank reference: '+r.bankReference));
-   right.append(el('strong',amount(r.amount),'amount'));
-   if(pending.includes(r.status)){const b=el('button',r.status==='Approval processing'?'Finish approval':'Approve & add Coins','button');b.type='button';b.onclick=()=>open(r);right.append(b);}
-   if(cancellable(r)){const b=el('button','Cancel Request','button');b.type='button';b.style.marginTop='8px';b.onclick=()=>cancelRequest(r);right.append(b);}
-   card.append(left,right);list.append(card);
+   const card=el('article',undefined,'panel payment-card'),head=el('div',undefined,'payment-head'),identity=el('div'),details=el('div',undefined,'payment-details'),actions=el('div',undefined,'payment-card-actions');
+   identity.append(el('h2',r.name),el('p',r.memberId));
+   head.append(identity,el('span',r.status==='Approved'?'Reconciliation pending':r.status==='Verified'?'Bank reconciled':r.status,'payment-badge '+(r.status==='Cancelled'?'payment-cancelled':r.status==='Verified'?'payment-paid':r.status==='Approved'?'payment-approved':'payment-pending')));
+   card.append(head,el('strong',amount(r.amount),'amount'),el('p','Requested on: '+date(r.createdAt),'payment-date'));
+   details.append(el('p','Request ID: '+r.id));
+   if(r.status==='Cancelled')details.append(el('p','Cancelled on: '+date(r.cancelledAt)),el('p','Cancelled by: '+(r.cancelledBy||'Not recorded')),el('p','Reason: '+(r.cancellationReason||'Not recorded')));
+   if(r.paymentReference)details.append(el('p','Merchant reference: '+r.paymentReference));
+   if(r.approvedBy)details.append(el('p','Approved by '+r.approvedBy+' · '+date(r.approvedAt)));
+   if(r.bankReference)details.append(el('p','Bank reference: '+r.bankReference));
+   card.append(details);
+   if(cancellable(r)){const b=el('button','Cancel Request','payment-cancel-button');b.type='button';b.onclick=()=>cancelRequest(r);actions.append(b);}
+   if(pending.includes(r.status)){const b=el('button',r.status==='Approval processing'?'Finish approval':'Approve & add Coins','button');b.type='button';b.onclick=()=>open(r);actions.append(b);}
+   if(actions.childElementCount)card.append(actions);list.append(card);
   }
   if(!visible.length)list.append(el('p',mode==='pending'?'No payments awaiting approval.':'No payments in this view.','history-note'));
  }
