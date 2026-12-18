@@ -110,17 +110,29 @@ function render() {
   let total = 0;
   const packTotals=new Map();for(const l of lines)packTotals.set(l.variant,(packTotals.get(l.variant)||0)+l.quantity);
   let valid = catalogueReady && lines.length > 0;
+  let hasUnavailableItems = false;
+  let hasItemSelectionsToFix = false;
   target.replaceChildren();
   for (const [index, line] of lines.entries()) {
     const item = variants.get(line.variant);
     const inRange = item && packTotals.get(line.variant) >= item.min && packTotals.get(line.variant) <= item.max;
+    const unavailable = catalogueReady && !item;
+    hasUnavailableItems ||= unavailable;
     let quote=null,prepError='';try{if(item)quote=MFBPreparation.quote(item,line.quantity,line.preparation,item.preparation);}catch(error){prepError=error.message;valid=false;}
+    hasItemSelectionsToFix ||= Boolean(item && (!inRange || prepError));
     valid = valid && Boolean(inRange);
     total += quote?.total||0;
     const row = el("div", undefined, "cart-line");
     const info = el("div", undefined, "cart-item-info");
     info.append(el("strong",item?.name || line.variant,"cart-item-name"));
-    info.append(el("small",item ? item.label + " · " + line.quantity + (line.quantity===1?" pack":" packs") : catalogueLoading?"Checking availability":"Currently unavailable","cart-item-detail"));
+    if (unavailable) info.append(el("span", "Unavailable", "cart-unavailable-tag"));
+    else info.append(el("small", item ? item.label + " · " + line.quantity + (line.quantity===1?" pack":" packs") : catalogueLoading?"Checking availability":"Availability could not be checked","cart-item-detail"));
+    if (item && !inRange) {
+      const quantityHint = item.min === item.max
+        ? `Choose exactly ${item.min} ${item.min === 1 ? "pack" : "packs"} in total for this pack size.`
+        : `Choose ${item.min} to ${item.max} packs in total for this pack size.`;
+      info.append(el("small", quantityHint, "preparation-breakdown"));
+    }
     if(item){
       let selectedPreparation='';try{selectedPreparation=MFBPreparation.name(line.preparation);}catch{}
       if(selectedPreparation&&selectedPreparation!=='None')info.append(el('small','Preparation: '+selectedPreparation,'preparation-selected'));
@@ -185,6 +197,13 @@ function render() {
       : ". This order leaves a shortfall of " + coins(shortfall) + ".";
     if (required > 0) valid = false;
   }
+  const itemWarning = $("cartItemWarning");
+  const warning = hasUnavailableItems
+    ? "Some items are unavailable for this delivery. Please remove the items marked Unavailable to continue."
+    : hasItemSelectionsToFix
+      ? "Please update the quantities or preparation options flagged in your cart to continue."
+      : "";
+  if (itemWarning && itemWarning.textContent !== warning) itemWarning.textContent = warning;
   $("quickBuy").disabled = busy || !member?.openingReady || !valid;
   $("address").disabled = busy;
   $("logout").disabled = busy;
