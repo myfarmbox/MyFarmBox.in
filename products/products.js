@@ -74,10 +74,14 @@
  if(typeof module!=='undefined')module.exports={catalogToStorefront,harvestType,bounds,addition,variantLabel,cartQuantityLabel,resolveImage,categoryNames,measure,sizeLadder,quantityText,stepBasket};
  if(typeof document==='undefined')return;
  const prepPicker=window.createCompactProductPreparationPicker(document,MFBPreparation);
- const $=id=>document.getElementById(id),grid=$('grid'),template=$('card-template');let products=[],category='All',type='All',search='',updates=[],timer;
+ const $=id=>document.getElementById(id),grid=$('grid'),template=$('card-template');let products=[],selectedCategory=null,type='All',search='',updates=[],timer;
  const number=n=>new Intl.NumberFormat('en-IN',{maximumFractionDigits:2}).format(n);
  function available(p){return Array.isArray(p.variants)&&p.variants.some(v=>v.available&&typeof v.variantId==='string'&&Number.isFinite(Number(v.price))&&bounds(v).max>=bounds(v).min);}
- function filtered(){return products.filter(p=>(category==='All'||p.collection===category)&&(type==='All'||harvestType(p)===type)&&[p.name,p.tanglish,p.collection].join(' ').toLowerCase().includes(search));}
+ function currentCategory(){
+  if(selectedCategory)return selectedCategory;
+  return !search&&products.some(p=>p.collection==='Greens')?'Greens':'All';
+ }
+ function filtered(){const category=currentCategory();return products.filter(p=>(category==='All'||p.collection===category)&&(type==='All'||harvestType(p)===type)&&[p.name,p.tanglish,p.collection].join(' ').toLowerCase().includes(search));}
  function quantities(){const q=new Map();for(const l of MFBBasket.read())q.set(l.variant,(q.get(l.variant)||0)+l.quantity);return q;}
  function refresh(){const q=quantities();$('floatingCart').hidden=MFBBasket.read().reduce((sum,line)=>sum+line.quantity,0)===0;updates.forEach(f=>f(q));MFBBasket.refresh();}
  function pulseCart(){
@@ -86,7 +90,8 @@
  function toast(text){$('toast').textContent=text;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,3000);}
  function button(text,active,handler){const b=document.createElement('button');b.type='button';b.textContent=text;b.className=active?'active':'';b.setAttribute('aria-pressed',String(active));b.onclick=handler;return b;}
  function controls(){
-  $('filters').replaceChildren();for(const name of categoryNames(products))$('filters').append(button(name,category===name,()=>{category=name;if(!/^vegetables$/i.test(category))type='All';controls();render();}));
+  const category=currentCategory();
+  $('filters').replaceChildren();for(const name of categoryNames(products))$('filters').append(button(name,category===name,()=>{selectedCategory=name;if(!/^vegetables$/i.test(name))type='All';controls();render();}));
   $('harvestTabs').hidden=!/^vegetables$/i.test(category);$('harvestTabs').replaceChildren();for(const name of ['All','Essential','Seasonal']){const b=button(name,type===name,()=>{if(!/^vegetables$/i.test(category))return;type=name;controls();render();});b.disabled=name!=='All'&&!products.some(p=>/^vegetables$/i.test(p.collection)&&harvestType(p)===name);b.title=b.disabled?'Awaiting product classification in the master sheet':'';$('harvestTabs').append(b);}
  }
  let detailsDialog;
@@ -97,7 +102,7 @@
   const done=document.createElement('button');done.type='button';done.className='preparation-done';done.textContent='Done';done.onclick=()=>detailsDialog.close();detailsDialog.replaceChildren(title,copy,done);detailsDialog.showModal();
  }
  function render(){
-  prepPicker.close();grid.replaceChildren();updates=[];const shown=filtered();$('categoryTitle').textContent=category==='All'?'All produce':category;$('visibleCount').textContent=shown.length+' items';$('productCount').textContent=products.length+' products available';$('status').textContent=shown.length?'':'No products match. Try another category or search.';
+  prepPicker.close();grid.replaceChildren();updates=[];const shown=filtered(),category=currentCategory();$('categoryTitle').textContent=category==='All'?'All produce':category;$('visibleCount').textContent=shown.length+' items';$('productCount').textContent=products.length+' products available';$('status').textContent=shown.length?'':'No products match. Try another category or search.';
   for(const p of shown){const node=template.content.cloneNode(true),variants=p.variants.filter(v=>v.available&&typeof v.variantId==='string'&&Number.isFinite(Number(v.price))&&bounds(v).max>=bounds(v).min);let selected=variants[0],preparation={peeled:false,chopped:false};
    const prepBox=node.querySelector('.preparation-slot'),stepper=node.querySelector('.pack-stepper'),minus=node.querySelector('.pack-minus'),plus=node.querySelector('.pack-plus'),packCount=node.querySelector('.pack-count');
    const image=node.querySelector('img'),imageBox=node.querySelector('.image'),options=node.querySelector('.options'),add=node.querySelector('.add'),inCart=node.querySelector('.in-cart'),price=node.querySelector('.price');
@@ -112,8 +117,8 @@
    grid.append(node);
   }refresh();
  }
- function apply(data){if(!data?.ok||!Array.isArray(data.products))return false;$('status').removeAttribute('data-mfb-pending');products=data.products.filter(available);if(category!=='All'&&!products.some(p=>p.collection===category))category='All';if(type!=='All'&&!products.some(p=>harvestType(p)===type))type='All';controls();render();return true;}
- $('search').oninput=()=>{search=$('search').value.trim().toLowerCase();render();};window.addEventListener('pageshow',refresh);window.addEventListener('storage',refresh);
+ function apply(data){if(!data?.ok||!Array.isArray(data.products))return false;$('status').removeAttribute('data-mfb-pending');products=data.products.filter(available);if(selectedCategory&&selectedCategory!=='All'&&!products.some(p=>p.collection===selectedCategory))selectedCategory='All';if(type!=='All'&&!products.some(p=>harvestType(p)===type))type='All';controls();render();return true;}
+ $('search').oninput=()=>{const previousCategory=currentCategory();search=$('search').value.trim().toLowerCase();if(currentCategory()!==previousCategory)controls();render();};window.addEventListener('pageshow',refresh);window.addEventListener('storage',refresh);
  const memberLoaderSource=document.currentScript?.src||'';
  function productProcessStart(){
   try{

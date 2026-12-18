@@ -46,7 +46,15 @@ button,input{font-family:'DM Sans',sans-serif}h1,h2,h3{font-family:Manrope,sans-
 .mobile-cart{position:fixed;display:flex;align-items:center;gap:10px;bottom:max(18px,env(safe-area-inset-bottom));right:18px;left:auto;width:auto;min-height:48px;padding:12px 17px;background:#315b3e;color:white;border-radius:16px;text-decoration:none;font-size:.9rem;font-weight:700;box-shadow:0 8px 26px #203c2b33;z-index:30}
 .mobile-cart [data-cart-count]{background:#ffffff24;border-radius:7px;padding:2px 7px}.toast{bottom:82px}
 @media(max-width:600px){
- header{padding:14px 14px 12px;gap:10px}.brand img{width:44px;height:44px}.heading h1{font-size:1.2rem}.heading .eyebrow{margin-bottom:5px}#productCount{margin-top:5px}nav{gap:16px}nav a{font-size:.75rem}
+ header{padding:8px 12px;gap:8px;flex-wrap:nowrap}
+ header .heading{min-width:0}
+ header .heading h1{font-size:clamp(1rem,5vw,1.35rem);line-height:1.1}
+ .heading .eyebrow{margin-bottom:3px}
+ #productCount{margin-top:3px}
+ header nav{width:auto;flex:none;gap:6px}
+ header nav a{font-size:.75rem;white-space:nowrap}
+ header nav .cart-link{padding-inline:8px}
+ header nav .cart-link span{margin-left:3px}
  main{padding:0 12px 85px}.shop-layout{display:block}.search-label{margin:0 0 8px}.search-label input{width:100%;font-size:16px;padding:8px 12px}
  .shop-toolbar{gap:5px;padding:7px 0}.shop-toolbar #filters button{padding:8px 12px;min-height:40px}.shop-toolbar .harvest-tabs button{font-size:.7rem;min-height:32px;padding:5px 10px}
  .section-heading{margin:13px 0 11px}.section-heading h2{font-size:1.05rem}.grid{gap:10px}.card{border-radius:16px}.image{aspect-ratio:1.45}.content{padding:10px}
