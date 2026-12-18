@@ -3,3 +3,28 @@
 #manualDialog{width:min(540px,calc(100% - 28px));max-width:none;max-height:90dvh;overflow:auto}#manualDialog h2{font-size:1.6rem}#manualForm>label:not(.receipt-confirm),#manualRefGroup>label,.manual-search>label{display:block;margin:14px 0 5px}#manualForm>input,#manualForm>select,#manualForm>textarea,#manualRefGroup>input,.manual-search>input{width:100%;box-sizing:border-box}#manualDialog small{display:block;color:#596650;margin:5px 0}.manual-search button{margin-top:8px}.manual-preview{font-weight:700;background:#eef2e5;padding:12px;border-radius:10px}.manual-preview:empty{display:none}.payments-toolbar{flex-wrap:wrap}#manualHistory{margin-top:32px}
 
 .payments-toolbar button.button{background:#315c3f;color:#fff;border:1px solid #315c3f}
+
+/* Coins request workspace only; manual receipt styles remain unchanged. */
+#paymentSummary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0 16px}
+.payment-summary-item{border:1px solid #e0e5da;border-radius:14px;background:#fff;padding:16px;display:grid;gap:5px}
+.payment-summary-item span,.payment-summary-item small{font-size:.82rem;color:#64735a}
+.payment-summary-item strong{font-size:1.65rem;color:#28583e;line-height:1.15}
+#paymentTabs{display:flex;gap:5px;padding:5px;border:1px solid #e0e5da;border-radius:12px;background:#f5f7f1;margin-bottom:16px}
+#paymentTabs .payment-tab{flex:1;border:0;background:transparent;color:#53634d;border-radius:8px;padding:10px 4px;font-size:.85rem;cursor:pointer}
+#paymentTabs .payment-tab[aria-pressed=true]{background:#fff;color:#28583e;font-weight:700;box-shadow:0 1px 4px #00000014}
+#requests{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#requests .payment-card{display:flex;flex-direction:column;gap:10px;margin:0;padding:20px;border:1px solid #dfe5d9;border-radius:16px;background:#fff}
+#requests .payment-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+#requests .payment-head h2{margin:0;font-size:1.1rem;overflow-wrap:anywhere}
+#requests .payment-head p{margin:4px 0 0}
+#requests .payment-badge{display:inline-block;flex-shrink:0;max-width:48%;white-space:normal;text-align:center;font-size:.72rem;border-radius:20px;margin:0;padding:6px 10px}
+#requests .payment-cancelled{background:#edf0ed;color:#59635c}
+#requests .payment-pending{background:#fff3d7;color:#805b16}
+#requests .amount{font-size:1.85rem;color:#243b2b;margin:2px 0 0}
+#requests .payment-date{margin:0;color:#52654e;font-size:.85rem}
+#requests .payment-details{border-top:1px solid #edf0e9;padding-top:6px;flex:1}
+#requests .payment-card-actions{display:flex;gap:8px;border-top:1px solid #edf0e9;padding-top:12px}
+#requests .payment-card-actions button{flex:1;min-width:0;white-space:normal;font-size:.83rem;padding:10px 8px;border-radius:9px}
+#requests .payment-card-actions .button{background:#28583e;color:white;border:1px solid #28583e}
+#requests .payment-cancel-button{background:white;color:#a03939;border:1px solid #e5c5c5;cursor:pointer}
+@media(max-width:700px){#requests{grid-template-columns:1fr}.payment-summary-item{padding:11px 8px}#paymentSummary{gap:6px}.payment-summary-item small{overflow-wrap:anywhere}}
