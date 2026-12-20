@@ -9,10 +9,10 @@
 <script src="../staging/order-to-bill/api.js?v=grace2030" defer></script><script src="../assets/team-access.js?v=fast1" defer></script>
 <script src="../assets/vendor/qrcode.min.js?v=1" defer></script>
 <script src="receipt.js?v=print-header2" defer></script>
-<script src="bill-edit.js?v=staffcatalog1" defer></script>
+<script src="bill-edit.js?v=compact2" defer></script>
 <script src="packing-cycle.js?v=1" defer></script>
 <script src="packing.js?v=teamprint1" defer></script><script src="manual-billing.js?v=teamprint1" defer></script>
-<link rel="stylesheet" href="bill-edit.css?v=1">
+<link rel="stylesheet" href="bill-edit.css?v=compact2">
   <link rel="stylesheet" href="../assets/interface.css?v=studio1">
 <link rel="stylesheet" href="packing.css?v=cycles1">
 <link rel="stylesheet" href="../assets/team-nav.css?v=1"><script src="../assets/team-nav.js?v=billpayments2" defer></script><link rel="stylesheet" href="../assets/preparation.css?v=prep1"><script src="../assets/preparation.js?v=price4"></script><script src="../assets/site-footer.js?v=clean2" defer></script><link rel="stylesheet" href="../assets/brand.css?v=logo1"></head>
@@ -46,12 +46,12 @@
 </main>
 <dialog id="billEditDialog" aria-labelledby="billEditTitle">
 <form id="billEditForm"><div class="bill-edit-heading"><h2 id="billEditTitle">Edit finalised bill</h2><button id="cancelBillEdit" type="button">Cancel</button></div>
-<p id="billEditOrder"></p><p class="history-note">Saved quantities are filled in. Edit only the lines that need correcting. Original prices are retained. Saving adjusts only the difference in MFB Coins.</p>
-<div id="billEditLines"></div><div id="billEditTotals" role="status" aria-live="polite"></div>
+<p id="billEditOrder"></p><div id="billEditWorkspace">
+<div id="billEditLines"></div></div><div id="billEditTotals" role="status" aria-live="polite"></div><button id="reviewBillEdit" type="button" class="button">Save revised bill</button><section id="billEditConfirm" hidden><h3>Confirm correction</h3><button id="backBillEdit" type="button">Back to items</button>
 <label id="billEditLargeLabel" hidden><input id="billEditLarge" type="checkbox"> I checked the units and confirm quantities over 10 times the ordered amount.</label>
 <label>Reason for correction<textarea id="billEditReason" required minlength="3" maxlength="500" rows="2"></textarea></label>
 <label>Super Admin PIN<input id="billEditPin" type="password" inputmode="numeric" pattern="[0-9]{6,12}" minlength="6" maxlength="12" autocomplete="off" required></label>
-<p id="billEditStatus" role="status" aria-live="polite"></p><button id="saveBillEdit" type="submit">Save corrected bill &amp; adjust Coins</button></form></dialog>
+<p id="billEditStatus" role="status" aria-live="polite"></p><button id="saveBillEdit" type="submit">Confirm &amp; adjust Coins</button></section></form></dialog>
 <dialog id="billPinDialog" aria-labelledby="billPinTitle"><form id="billPinForm"><h2 id="billPinTitle">Super Admin PIN</h2><p>Choose 6–12 digits. Share this PIN only with people allowed to approve bill corrections.</p>
 <label>New PIN<input id="newBillPin" type="password" inputmode="numeric" pattern="[0-9]{6,12}" minlength="6" maxlength="12" autocomplete="new-password" required></label>
 <label>Confirm PIN<input id="confirmBillPin" type="password" inputmode="numeric" pattern="[0-9]{6,12}" minlength="6" maxlength="12" autocomplete="new-password" required></label>
