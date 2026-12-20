@@ -32,6 +32,6 @@
  }catch(e){if(request===version){source=null;$('status').textContent=e.message;}}finally{$('load').disabled=false;}}
  $('copyWhatsApp').onclick=async()=>{if(!message)return;const request=version,text=message;try{await navigator.clipboard.writeText(text);if(request!==version)return;$('copyStatus').textContent='Copied. Paste into your team’s WhatsApp chat.';$('copyFallback').hidden=true;}catch{if(request!==version)return;$('copyFallback').hidden=false;$('whatsappMessage').value=text;$('whatsappMessage').focus();$('whatsappMessage').select();$('copyStatus').textContent='Automatic copy is unavailable. Select and copy the message below.';}};
  document.addEventListener('warehouse-orders-changed',()=>{clear();});$('workTab').addEventListener('click',()=>{if(!source)load();});
- $('dates').onsubmit=e=>{e.preventDefault();load();};$('print').onclick=()=>{if(source&&selected.size)window.print();};$('logout').onclick=()=>{clear();MFB.signout();$('work').hidden=true;$('googleLogin').hidden=false;$('logout').hidden=true;};MFB.auth(()=>{$('work').hidden=false;$('googleLogin').hidden=true;$('logout').hidden=false;return load();});
+ $('dates').onsubmit=e=>{e.preventDefault();load();};$('print').onclick=()=>{if(source&&selected.size)window.MFBTeamPrint?window.MFBTeamPrint.print():window.print();};$('logout').onclick=()=>{clear();MFB.signout();$('work').hidden=true;$('googleLogin').hidden=false;$('logout').hidden=true;};MFB.auth(()=>{$('work').hidden=false;$('googleLogin').hidden=true;$('logout').hidden=false;return load();});
 })();
 
