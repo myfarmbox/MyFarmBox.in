@@ -50,7 +50,10 @@
     $('savePacked').hidden=!['Confirmed','Opened'].includes(order.state);$('finalizeBill').hidden=order.state!=='Packed'||Boolean(order.bill);$('markDelivered').hidden=order.state!=='Packed'||!order.bill;$('printBill').hidden=!order.bill;
     extraTools(order);
     globalThis.MFBBillEdit?.open(order,async()=>{const id=order.id;await load();open(orders.find(o=>o.id===id));status('Corrected bill saved and Coins adjusted. Print the revised bill.',true);});
-    $('billQrOption').hidden=!order.bill||order.bill.total<=0||order.payment?.due===0;$('includePaymentQr').checked=false;
+    $('cancelFinalBill').hidden=!order.bill||!['Packed','Delivered'].includes(order.state);
+    $('cancelFinalBill').onclick=()=>MFBCancelBill.open(order,async()=>{await load();$('orderDialog').close();status('Bill cancelled and Coins reversed.',true);});
+    $('printBill').hidden=!order.bill||order.state==='Cancelled';
+    $('billQrOption').hidden=order.state==='Cancelled'||!order.bill||order.bill.total<=0||order.payment?.due===0;$('includePaymentQr').checked=false;
     if($('previewKind')) {$('previewKind').value=order.bill?'bill':'slip';$('previewKind').querySelector('option[value="bill"]').disabled=!order.bill;}
     if($('previewPanel'))$('previewPanel').open=Boolean(desktop?.matches);
     summary();if(!$('orderDialog').open){if(desktop?.matches)$('orderDialog').show();else $('orderDialog').showModal();}
