@@ -97,7 +97,7 @@
  function drawOrders(){const box=$('orderChecklist');box.replaceChildren();for(const order of source.orders){const row=el('label',undefined,'farm-order-row'),check=el('input');check.type='checkbox';check.checked=selectedOrders.has(order.id);check.disabled=/^(cancelled|canceled)$/i.test(order.status);const details=el('span');details.append(el('strong',order.id+' · '+order.name),el('small','Delivery '+order.deliveryDate+' · '+order.status));row.append(check,details);check.onchange=()=>{if(check.checked)selectedOrders.add(order.id);else selectedOrders.delete(order.id);recalculate();};box.append(row);}$('ordersPanel').hidden=false;}
  $('selectOrders').onclick=()=>{if(!source)return;selectedOrders=new Set(source.orders.filter(o=>!/^(cancelled|canceled)$/i.test(o.status)).map(o=>o.id));drawOrders();recalculate();};
  $('clearOrders').onclick=()=>{selectedOrders.clear();drawOrders();if(source)recalculate();};
- $('printFarm').onclick=()=>{if(!$('printFarm').disabled)window.print();};
+ $('printFarm').onclick=()=>{if(!$('printFarm').disabled)window.MFBTeamPrint?window.MFBTeamPrint.print():window.print();};
  async function login(){++epoch;if(config.mode!=='live'){$('status').textContent='Use the connected service for farm consolidation.';return;}$('work').hidden=false;$('logout').hidden=false;$('googleLogin').hidden=true;await load(true);restoreFarm();}
  $('dates').onsubmit=event=>{event.preventDefault();return load(false);};
  $('all').onchange=()=>{for(const c of $('items').querySelectorAll('input[type=checkbox]'))c.checked=$('all').checked;clearMessage();};
