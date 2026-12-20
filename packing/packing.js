@@ -89,7 +89,7 @@
       const matches=catalog.filter(product=>String(product.name||'').trim().toLocaleLowerCase().startsWith(query));
       let count=0;
       for(const product of matches)for(const variant of product.variants){
-        count++;const button=el('button',product.name+' · '+variant.label+' · '+amount(variant.price),'add-item-result');button.type='button';
+        count++;const button=el('button',product.name+' · '+variant.label+' · '+amount(variant.price)+(variant.status&&variant.status!=='Active'?' · ['+variant.status+']':''),'add-item-result');button.type='button';
         button.onclick=()=>{if(working||!editable())return;$('addVariant').value=variant.id;$('selectedAddItem').textContent='Selected: '+product.name+' · '+variant.label;$('addQuantity').min=String(variant.min||1);$('addQuantity').max=String(variant.max||99);$('addQuantity').value=String(variant.min||1);$('addDraftItem').disabled=false;};
         $('addItemResults').append(button);
       }
@@ -100,7 +100,7 @@
       if(query.length<3){renderAddSearch();return;}
       if(!catalogReady){
         $('addSearchHint').textContent='Loading products…';
-        try{catalogPromise=catalogPromise||MFB.api('catalog').then(value=>{catalog=value;catalogReady=true;}).finally(()=>{catalogPromise=null;});await catalogPromise;}
+        try{catalogPromise=catalogPromise||MFB.api('packingOrders',{staffCatalog:true}).then(value=>{catalog=value.catalog||[];catalogReady=true;}).finally(()=>{catalogPromise=null;});await catalogPromise;}
         catch(error){$('addSearchHint').textContent='Products could not load. Type again to retry.';return;}
       }
       if($('addItemSearch').value.trim().toLocaleLowerCase()===query)renderAddSearch();
