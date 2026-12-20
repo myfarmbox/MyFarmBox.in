@@ -11,7 +11,7 @@
 <script src="receipt.js?v=print-header2" defer></script>
 <script src="bill-edit.js?v=compact2" defer></script>
 <script src="packing-cycle.js?v=1" defer></script>
-<script src="packing.js?v=teamprint1" defer></script><script src="manual-billing.js?v=teamprint1" defer></script>
+<script src="packing.js?v=teamprint1" defer></script><script src="manual-billing.js?v=reviewfix2" defer></script>
 <link rel="stylesheet" href="bill-edit.css?v=compact2">
   <link rel="stylesheet" href="../assets/interface.css?v=studio1">
 <link rel="stylesheet" href="packing.css?v=cycles1">
@@ -38,8 +38,8 @@
 </dialog>
 </div></div><section id="manualBillPane" role="tabpanel" aria-labelledby="manualBillTab" hidden>
 <div class="panel"><h2>Manual bill</h2><p>Select a member or enter a new name. A new member gets a Member ID and a negative Coins balance for this bill; details can be completed later.</p><p id="manualStatus" role="status" aria-live="polite"></p>
-<form id="manualBillForm"><div class="fields"><label>Member / bill name<input id="manualName" type="search" maxlength="120" placeholder="Type a member name or phone" autocomplete="off" required></label><label>Phone (optional)<input id="manualPhone" type="tel" maxlength="25" placeholder="Mobile number"></label></div><div id="manualMatches" class="manual-results" aria-label="Matching members"></div><p id="manualMemberHint" role="status"></p><label>Address (optional)<textarea id="manualAddress" maxlength="1500" rows="2"></textarea></label>
-<h3>Items</h3><label>Find a product<input id="manualProductSearch" type="search" autocomplete="off" placeholder="Type a product name"></label><div id="manualProducts" class="manual-results" aria-label="Matching products"></div><div id="manualLines"></div><p id="manualTotal"></p><button id="manualReview" type="submit">Review bill</button></form>
+<form id="manualBillForm" novalidate><div class="fields"><label>Member / bill name<input id="manualName" type="search" maxlength="120" placeholder="Type a member name or phone" autocomplete="off" required></label><label>Phone (optional)<input id="manualPhone" type="tel" maxlength="25" placeholder="Mobile number"></label></div><div id="manualMatches" class="manual-results" aria-label="Matching members"></div><p id="manualMemberHint" role="status"></p><label>Address (optional)<textarea id="manualAddress" maxlength="1500" rows="2"></textarea></label>
+<h3>Items</h3><label>Find a product<input id="manualProductSearch" type="search" autocomplete="off" placeholder="Type a product name"></label><div id="manualProducts" class="manual-results" aria-label="Matching products"></div><div id="manualLines"></div><p id="manualTotal"></p><button id="manualReview" type="submit">Review bill</button><p id="manualReviewStatus" role="status" aria-live="polite"></p></form>
 <section id="manualReviewPanel" hidden><h3>Review before saving</h3><p id="manualReviewText"></p><p>Generating this bill deducts Coins. A negative balance means the member owes this amount. This does not record a cash or UPI payment.</p><button id="manualConfirm" type="button">Generate bill &amp; deduct Coins</button><button id="manualBack" type="button">Edit bill</button></section>
 <section id="manualSaved" hidden><h3>Bill saved</h3><p id="manualSavedText"></p><iframe id="manualReceipt" title="Manual bill preview" sandbox="allow-same-origin"></iframe><button id="manualPrint" type="button">Print bill</button><button id="manualAnother" type="button">Create another bill</button></section>
 <button id="manualDiscard" type="button" hidden>Discard pending request after checking bills</button></div></section></section>
