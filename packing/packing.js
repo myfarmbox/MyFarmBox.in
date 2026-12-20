@@ -166,7 +166,7 @@
       await Promise.all([...win.document.images].map(image=>image.complete?Promise.resolve():new Promise(resolve=>{image.onload=resolve;image.onerror=resolve;setTimeout(resolve,4000);})));
       if(paymentQr&&!win.document.querySelector('.payment-qr')?.naturalWidth)throw new Error('Payment QR did not load. Please print again.');
       if(win.document.fonts?.ready)await win.document.fonts.ready;
-      if(!win.closed){win.focus();win.print();}
+      if(!win.closed){window.MFBTeamPrint?window.MFBTeamPrint.print(win):(win.focus(),win.print());}
     } catch(e){status('Could not prepare the receipt. '+e.message,true);}
   }
   $('printSlip').onclick=()=>print(false);$('printBill').onclick=()=>print(true);
