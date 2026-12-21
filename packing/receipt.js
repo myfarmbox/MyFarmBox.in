@@ -6,7 +6,7 @@ window.MFBReceipt = (() => {
   function lineDetails(line){
     const rawVariant=String(line.label||line.variantLabel||'').trim(),legacy=rawVariant.match(/^(?:cleaned\s+)?(with|without)\s+stem$/i),variant=legacy?'Cleaned '+legacy[1].toLowerCase()+' stem':rawVariant,prep=typeof line.preparation==='string'?line.preparation.trim():'';
     const result=[];if(variant)result.push(variant);
-    if(prep&&prep!=='None'&&!variant.toLowerCase().includes(prep.toLowerCase()))result.push(prep+(prep==='Chopped'?' (includes peeling)':''));
+    if(prep&&prep!=='None'&&!variant.toLowerCase().includes(prep.toLowerCase()))result.push(prep+(['Chopped','Shredded','Diced (Cubes)'].includes(prep)?' (includes peeling)':''));
     return result;
   }
   const css = `
