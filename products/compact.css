@@ -4,20 +4,13 @@
 #grid .card:hover{transform:none;box-shadow:0 3px 12px #203c2b0a}
 #grid .card .image{aspect-ratio:1.8;flex:none}
 #grid .produce-badge,#grid .collection{display:none}
-#grid .card .content{display:grid;grid-template-rows:36px 16px 36px 50px 52px 44px;gap:4px;padding:10px;height:274px;min-height:274px;flex:none;overflow:visible}
+#grid .card .content{display:grid;grid-template-rows:36px 16px 32px minmax(0,1fr) minmax(44px,auto) 44px;gap:4px;padding:10px;height:auto;min-height:0;flex:1;overflow:visible}
 #grid .card h3{font-size:.875rem;line-height:18px;font-weight:600;letter-spacing:-.02em;margin:0;min-height:0;max-height:36px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 #grid .card .tanglish{font-size:.75rem;line-height:16px;font-weight:400;color:#7b8475;margin:0;min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #grid .card .options{display:flex;flex-wrap:nowrap;align-items:start;gap:4px;height:36px;min-height:0;max-width:100%;margin:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 #grid .card .options::-webkit-scrollbar{display:none}
 #grid .card .options button{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal;min-height:32px;height:32px;font-size:.75rem;line-height:16px;padding:7px 6px;border:1px solid #e5e9df;border-radius:6px;background:#fafbf6;color:#64735b;font-weight:400}
 #grid .card .options button.selected{background:#edf3e6;color:#315b3e;border-color:#a8bc99;font-weight:600}
-#grid .card .preparation-slot{height:50px;min-height:0;display:block;margin:0}
-#grid .card .preparation-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:5px;row-gap:0;width:100%;padding:0;margin:0;border:0;height:50px;min-width:0}
-#grid .card .preparation-options legend{font-weight:400;font-size:.75rem;line-height:12px;color:#798571;margin:0;padding:0}
-#grid .card .preparation-options label{display:flex;align-items:center;gap:5px;min-width:0;min-height:38px;height:38px;padding:0;font-size:.75rem;line-height:16px;cursor:pointer}
-#grid .card .preparation-options label span{white-space:nowrap;min-width:0}
-#grid .card .preparation-options input{flex:none;width:16px!important;height:16px;min-width:16px;margin:0;accent-color:#315b3e}
-#grid .prep-pack-fee{display:block;font-size:.6875rem;line-height:13px;font-weight:400;color:#89917f;margin:0}
 #grid .card .price-row{height:52px;min-height:0;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;gap:2px;margin:0;overflow:visible}
 #grid .card .price{display:block;width:100%;text-align:left;font-size:.875rem;line-height:18px;font-weight:600;white-space:normal}
 #grid .card .price .rupee-value{display:inline;width:auto;text-align:left;margin:0 0 0 4px;color:#89917f;font-size:.75rem;line-height:16px;font-weight:400;white-space:nowrap}
@@ -45,15 +38,18 @@ main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 /* Square imagery and closer price/action grouping. */
 #grid .card .image{aspect-ratio:1}
 #grid .card .image img{object-fit:contain}
-#grid .card .content{grid-template-rows:36px 16px 32px 46px 44px 44px;gap:3px;height:253px;min-height:253px}
 #grid .card .options{height:32px}
 #grid .card .options button{font-size:.6875rem;min-height:30px;height:30px;padding:6px}
-#grid .card .preparation-slot,#grid .card .preparation-options{height:46px}
-#grid .card .preparation-options label{font-size:.6875rem;min-height:34px;height:34px}
-#grid .card .preparation-options legend{font-size:.6875rem}
-#grid .prep-pack-fee{font-size:.6875rem}
-#grid .card .preparation-unavailable{display:flex;align-items:center;height:46px;font-size:.6875rem;color:#87907e;line-height:1.3}
-#grid .card .price-row{height:44px;justify-content:flex-end;padding-bottom:2px}
+#grid .card .price-row{height:auto;min-height:44px;justify-content:flex-end;padding-bottom:2px}
 #grid .card .price{font-size:.8125rem;line-height:17px}
 #grid .card .price .rupee-value,#grid .card .in-cart,#grid .card .preparation-breakdown{font-size:.6875rem;line-height:12px}
 .pack-count{font-size:.6875rem}
+
+/* Use two short rows when a card has several preparation choices. */
+#grid .card .preparation-slot{display:block;height:auto;min-height:0;margin:0}
+#grid .card .preparation-slot[hidden]{display:none}
+#grid .preparation-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#grid .preparation-choices button{min-width:0;min-height:35px;padding:4px 2px;border:1px solid #e0e7d8;border-radius:6px;background:#fafbf6;color:#4b6349;font-family:inherit;font-size:.6875rem;line-height:1.1;font-weight:600}
+#grid .preparation-choices button[aria-pressed="true"]{background:#edf3e6;color:#315b3e;border-color:#a8bc99}
+#grid .preparation-choices button:focus-visible{outline:2px solid #315b3e;outline-offset:1px}
+#grid .card .image.preparation-swipe{touch-action:pan-y pinch-zoom}
