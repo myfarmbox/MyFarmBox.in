@@ -14,6 +14,10 @@ var MFBPreparation = (() => {
   return {peeled:input.peeled||input.chopped,chopped:input.chopped,...(cutStyle?{cutStyle}:{})};
  }
  function name(input){const s=choice(input);return s.cutStyle?cutNames[s.cutStyle]:s.chopped?'Chopped':s.peeled?'Skin Peeled':'None';}
+ function displayName(input){
+  const s=choice(input);
+  return s.cutStyle==='diced'?'Cubes':s.cutStyle==='shredded'?'Shredded':s.chopped?'Chopped':s.peeled?'Peeled':'Whole';
+ }
  function key(input){return name(input);}
  function group(lines){const groups=new Map();for(const l of lines){const s=choice(l.preparation),id=l.variant+'|'+key(s),previous=groups.get(id);if(previous)previous.quantity+=l.quantity;else groups.set(id,{...l,preparation:s});}return [...groups.values()];}
  function weight(v){const unit=String(v.unit||'').toLowerCase(),net=Number(v.net);return net>0&&Number.isFinite(net)?unit==='kg'?net:unit==='g'?net/1000:null:null;}
@@ -77,6 +81,6 @@ var MFBPreparation = (() => {
   chop.onchange=()=>{s={peeled:chop.checked||Boolean(config?.peeled&&s.peeled),chopped:chop.checked};sync();onchange(s);};sync();
   return box;
  }
- return {choice,name,key,group,weight,rate,quote,actual,controls,cutStyles};
+ return {choice,name,displayName,key,group,weight,rate,quote,actual,controls,cutStyles};
 })();
 if(typeof module!=='undefined')module.exports=MFBPreparation;

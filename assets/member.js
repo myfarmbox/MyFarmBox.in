@@ -134,8 +134,8 @@ function render() {
       info.append(el("small", quantityHint, "preparation-breakdown"));
     }
     if(item){
-      let selectedPreparation='';try{selectedPreparation=MFBPreparation.name(line.preparation);}catch{}
-      if(selectedPreparation&&selectedPreparation!=='None')info.append(el('small','Preparation: '+selectedPreparation,'preparation-selected'));
+      let selectedPreparation='';try{selectedPreparation=MFBPreparation.displayName(line.preparation);}catch{}
+      if(selectedPreparation&&selectedPreparation!=='Whole')info.append(el('small','Preparation: '+selectedPreparation,'preparation-selected'));
       if(quote?.preparation)info.append(el('small','Includes '+preciseCoins(quote.preparation)+' Coins preparation','preparation-breakdown'));
       if(prepError)info.append(el('small','Remove this item and choose it again from Products to update preparation.','preparation-breakdown'));
     }
