@@ -15,6 +15,18 @@
     peel.value=String((config?.peelRate||0)/100);chop.value=String((config?.chopRate||0)/100);
     for(const [text,input] of [['Skin Peeled · '+currency+'/kg',peel],['Chopped · '+currency+'/kg',chop]]){const label=el('label',text);input.setAttribute('aria-label',p.name+' '+market+' '+text);label.append(input);grid.append(label);}field.append(legend,switchLabel,grid);card.append(field);controls.push({market,toggle,peel,chop});
    }
+   const cuts=[];
+   if(Array.isArray(p.cutStylesIN)){
+    const field=el('fieldset',undefined,'prep-market');
+    field.append(el('legend','India cut styles'));
+    for(const [value,title] of [['shredded','Shredded'],['diced','Diced (Cubes)']]){
+     const input=el('input'),label=el('label',undefined,'market-toggle');
+     input.type='checkbox';input.checked=p.cutStylesIN.includes(value);
+     label.append(input,el('span',title));field.append(label);cuts.push({value,input});
+    }
+    field.append(el('p','Both use the India Chop fee. Clear both to offer the standard Chop option.','prep-edit-hint'));
+    card.append(field);
+   }
    const save=el('button','Save product settings'),note=el('span','','save-note');note.setAttribute('role','status');card.append(el('p','0 = option unavailable. Positive rates enable the option when preparation and the market are checked. Switching off retains your rates.','prep-edit-hint'),save,note);
    function state(){mode.disabled=save.disabled=working;for(const c of controls){c.toggle.disabled=working;c.peel.disabled=working;c.chop.disabled=working;}}
    mode.onchange=state;controls.forEach(c=>c.toggle.onchange=state);states.push(state);state();
@@ -22,7 +34,7 @@
     if(working)return;const a=controls[0],b=controls[1];
     for(const c of controls){const x=Number(c.peel.value),y=Number(c.chop.value);if([x,y].some(v=>!Number.isFinite(v)||v<0||v>100000||Math.abs(v*100-Math.round(v*100))>1e-6)||(c.toggle.checked&&mode.checked&&x>0&&y>0&&y<=x)){note.textContent=c.market+': enter rates with up to 2 decimals. Chopped must be higher than peeling.';return;}}
     working=true;document.querySelectorAll('#work button,#work input,#work select').forEach(n=>n.disabled=true);note.textContent='Saving to Products_3.0…';
-    try{const result=await MFB.api('teamAvailabilitySave',{mode:'preparation',id:p.id,before:p.before,enabled:mode.checked,inEnabled:a.toggle.checked,sgEnabled:b.toggle.checked,peelRate:Number(a.peel.value),chopRate:Number(a.chop.value),peelRateSG:Number(b.peel.value),chopRateSG:Number(b.chop.value)});Object.assign(p,result);note.textContent=mode.checked?'Saved. Positive-price options are enabled for the selected markets. Refresh Products to see changes.':'Saved. Preparation is off; your rates have been retained.';counts(shown);}
+    try{const result=await MFB.api('teamAvailabilitySave',{mode:'preparation',id:p.id,before:p.before,enabled:mode.checked,inEnabled:a.toggle.checked,sgEnabled:b.toggle.checked,peelRate:Number(a.peel.value),chopRate:Number(a.chop.value),peelRateSG:Number(b.peel.value),chopRateSG:Number(b.chop.value),...(cuts.length?{cutStylesIN:cuts.filter(c=>c.input.checked).map(c=>c.value)}:{})});Object.assign(p,result);note.textContent=mode.checked?'Saved. Positive-price options are enabled for the selected markets. Refresh Products to see changes.':'Saved. Preparation is off; your rates have been retained.';counts(shown);}
     catch(error){note.textContent=error.message;}
     finally{working=false;document.querySelectorAll('#work button,#work input,#work select').forEach(n=>n.disabled=false);states.forEach(f=>f());}
    };$('products').append(card);
