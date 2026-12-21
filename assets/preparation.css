@@ -40,3 +40,5 @@
    The subset covers U+20B9 only, leaving other text in the normal brand font. */
 @font-face{font-family:'MFB Rupee';src:url('fonts/mfb-rupee.woff') format('woff');font-style:normal;font-weight:400;font-display:swap;unicode-range:U+20B9}
 .preparation-options label span,.preparation-dialog-total,.card .preparation-breakdown{font-family:'MFB Rupee','DM Sans',Arial,sans-serif}
+
+.preparation-style select{width:100%;min-height:44px;padding:8px;border:1px solid #c5d4bd;border-radius:8px;background:#fffefa;color:#203c2b;font:inherit}
