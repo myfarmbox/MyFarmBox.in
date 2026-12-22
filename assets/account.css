@@ -101,3 +101,26 @@ body[data-page="account"] #coinsLoadDialog .topup-quick button { background:#f1f
 
 .account-consent { display:flex; gap:10px; align-items:flex-start; }
 .account-consent input[type="checkbox"] { width:20px; min-height:20px; flex:none; }
+
+/* A fixed map pin marks the draft delivery entrance while the map moves below it. */
+.account-map-frame { position:relative; overflow:hidden; margin:10px 0 12px; border:1px solid #dce5d4; border-radius:12px; background:#eef2e8; }
+body[data-page="account"] #deliveryMap { height:clamp(166px, 42vw, 220px); min-height:0; margin:0; border-radius:0; }
+body[data-page="account"] .account-delivery.is-editing #deliveryMap { height:clamp(228px, 68vw, 330px); }
+.account-map-pin { position:absolute; top:50%; left:50%; width:22px; height:22px; transform:translate(-50%,-100%) rotate(-45deg); border:2px solid #fff; border-radius:50% 50% 50% 0; background:#31583a; box-shadow:0 2px 6px #203c2b59; pointer-events:none; }
+.account-map-pin::after { content:""; position:absolute; inset:5px; border-radius:50%; background:#fff; }
+.account-map-note { margin:6px 0; color:#52644e; font-size:.78rem; }
+#deliveryMapStatus:empty, #deliveryPin:empty, #addressSuggestion:empty { display:none; }
+.account-delivery-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; margin-top:12px; }
+#deliveryFields { padding:0; border:0; margin:0; min-width:0; }
+.account-map-search { display:flex; align-items:stretch; gap:8px; }
+.account-map-search input { min-width:0; flex:1; }
+#deliveryForm button:not(.button) { min-height:44px; margin:0; }
+#deliveryForm #lookupAddress { margin-block:8px 2px; }
+.account-phone-fields { display:grid; grid-template-columns:6rem minmax(0,1fr); gap:10px; }
+.account-phone-fields input { width:100%; }
+.account-profile-details > summary { cursor:pointer; color:#203c2b; font-size:1rem; font-weight:700; }
+.account-details-list { margin:8px 0 0; }
+.account-details-list > div { display:grid; grid-template-columns:minmax(90px,.85fr) minmax(0,1.15fr); gap:10px; padding:8px 0; }
+.account-details-list > div + div { border-top:1px solid #dce5d4; }
+.account-details-list dt { color:#52644e; font-size:.78rem; }
+.account-details-list dd { margin:0; font-size:.85rem; overflow-wrap:anywhere; }

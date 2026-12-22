@@ -39,6 +39,33 @@ if (!isCart) {
   showAccountActivity();
 }
 
+function renderAccountDetails(profile) {
+  const contactNumber = String(profile.contactNumber || profile.mobileNumber || "").trim();
+  const countryCode = String(profile.countryCode || "").replace(/^\+/, "");
+  $("accountContactName").textContent = profile.name || "Not on file";
+  $("accountContactPhone").textContent = contactNumber
+    ? countryCode && !contactNumber.startsWith("+") ? "+" + countryCode + " " + contactNumber : contactNumber
+    : "Not on file";
+  $("accountContactAlternate").textContent = profile.alternateNumber || "Not on file";
+  $("accountContactEmail").textContent = /^[^\s@]+@[^\s@]+$/.test(profile.email || "") ? profile.email : "Not on file";
+
+  const household = [["accountHousehold", profile.householdSize], ["accountAdults", profile.adults],
+    ["accountChildren", profile.children]];
+  let hasFamily = false;
+  for (const [id, value] of household) {
+    const present = value != null && String(value).trim() !== "" &&
+      Number.isSafeInteger(Number(value)) && Number(value) >= 0;
+    $(id + "Row").hidden = !present;
+    $(id).textContent = present ? String(Number(value)) : "";
+    hasFamily ||= present;
+  }
+  $("accountFamilyDetails").hidden = !hasFamily;
+  $("accountFamilyEmpty").hidden = hasFamily;
+  $("accountBags").textContent = Number.isInteger(profile.bagsWithMember) && profile.bagsWithMember >= 0
+    ? String(profile.bagsWithMember) : "Not on file";
+  $("accountWaste").textContent = ({ Yes: "Enabled", No: "Off" })[profile.wasteCollection] || "Not on file";
+}
+
 function renderProfile() {
   const dashboard = $("profileDashboard");
   if (!dashboard) return;
@@ -49,6 +76,7 @@ function renderProfile() {
   topupUI?.sync(member);
   if (!member) return;
 
+  renderAccountDetails(member);
   const firstName = member.name?.trim().split(/\s+/)[0];
   $("profileName").textContent = firstName ? "Hello, " + firstName + "!" : "Hello!";
   $("profileCode").textContent = member.memberCode || member.id;
