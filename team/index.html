@@ -1,1 +1,138 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Team Desk | MyFarmBox</title><link rel="stylesheet" href="../styles.css"><link rel="stylesheet" href="../assets/member.css"><link rel="stylesheet" href="../assets/interface.css"><link rel="stylesheet" href="team.css?v=1"><link rel="stylesheet" href="../assets/team-nav.css?v=1"><script src="https://accounts.google.com/gsi/client" async defer></script><script src="../staging/order-to-bill/config.js" defer></script><script src="../staging/order-to-bill/api.js?v=grace2030" defer></script><script src="../assets/team-access.js?v=1" defer></script><script src="../assets/team-nav.js?v=billpayments2" defer></script><script src="team.js?v=1" defer></script><script src="../assets/site-footer.js?v=clean2" defer></script><link rel="stylesheet" href="../assets/brand.css?v=logo1"></head><body data-page="team"><header class="header team-header"><a class="brand" href="../team/"><img src="../assets/myfarmbox-logo.webp" alt="MyFarmBox"><span>Team Desk</span></a><nav aria-label="Team Desk" hidden><a href="../team/">Team Desk</a><a href="../members/">Members</a><a href="../packing/">Packing &amp; billing</a><a href="../payments/">Coins payments</a><a href="../consolidation/">Farm consolidation</a><button id="logout" hidden>Sign out</button></nav></header><main class="team-home"><div class="page-intro"><p class="eyebrow">MYFARMBOX OPERATIONS</p><h1>Team Desk</h1><p class="page-lead">One place for the team’s daily work.</p></div><p id="stage" hidden></p><div id="googleLogin"></div><button id="demoLogin" hidden>Sign in</button><p id="status" role="status">Sign in with an authorised team Google account.</p><div id="teamWork" hidden><section class="team-cards" aria-label="Team workspaces"><a class="team-card" href="../members/"><span class="eyebrow">01</span><h2>Members</h2><p>Find a member and view their Coins, orders, delivery details, bags and waste collection.</p><span class="team-open">Open workspace <span aria-hidden="true">↗</span></span></a><a class="team-card" href="../packing/"><span class="eyebrow">02</span><h2>Packing &amp; billing</h2><p>Open orders, save packing progress, finalise bills, print slips and manage returns.</p><span class="team-open">Open workspace <span aria-hidden="true">↗</span></span></a><a class="team-card" href="../payments/"><span class="eyebrow">03</span><h2>Coins payments</h2><p>Review Coins load requests, confirm receipts and follow bank reconciliation.</p><span class="team-open">Open workspace <span aria-hidden="true">↗</span></span></a><a class="team-card" href="../consolidation/"><span class="eyebrow">04</span><h2>Farm consolidation</h2><p>Combine orders by delivery date and prepare harvest lists for farms.</p><span class="team-open">Open workspace <span aria-hidden="true">↗</span></span></a><a class="team-card" href="../phone-orders/"><h2>Phone orders</h2><p>Take orders for members. Save a draft or confirm and send to Packing.</p><span class="team-open">Open workspace ↗</span></a><a class="team-card" href="../availability/"><h2>Product availability</h2><p>Review whole-product India and Singapore switches. Save for later or apply together.</p><span class="team-open">Open workspace ↗</span></a><a class="team-card" href="../preparation/"><h2>Preparation</h2><p>Set preparation options and service rates for IN and SG.</p><span class="team-open">Open workspace ↗</span></a><a class="team-card" href="../warehouse/"><h2>Warehouse</h2><p>Delivery-wise cleaning, chopping, peeling and packing quantities.</p><span class="team-open">Open workspace ↗</span></a><a class="team-card" href="../bill-payments/"><h2>Bill payments</h2><p>Record bill receipts, view current Coins and credit the amount received.</p><span class="team-open">Open workspace ↗</span></a></section><aside class="team-help"><h2>Keep this link handy</h2><p>Bookmark this page or add it to your tablet’s home screen. Every workspace has the same menu, and the MyFarmBox logo brings you back here.</p><p>Open a workspace and sign in with your authorised team Google account. Member information and operational actions require staff access.</p></aside></div></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#203d30">
+<title>Team Desk | MyFarmBox</title>
+<link rel="icon" href="../assets/myfarmbox-logo.webp">
+<link rel="stylesheet" href="../assets/site-fonts.css">
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="../assets/member.css">
+<link rel="stylesheet" href="../assets/interface.css">
+<link rel="stylesheet" href="../assets/team-nav.css?v=1">
+<script src="https://accounts.google.com/gsi/client" async defer>
+</script>
+<script src="../staging/order-to-bill/config.js" defer>
+</script>
+<script src="../staging/order-to-bill/api.js?v=grace2030" defer>
+</script>
+<script src="../assets/team-access.js?v=1" defer>
+</script>
+<script src="../assets/team-nav.js?v=billpayments2" defer>
+</script>
+<script src="team.js?v=premium1" defer>
+</script>
+<script src="../assets/site-footer.js?v=clean2" defer>
+</script>
+<link rel="stylesheet" href="../assets/brand.css?v=logo1">
+<link rel="stylesheet" href="team.css?v=premium1">
+</head>
+<body data-page="team">
+  <header class="header team-header">
+    <a class="brand" href="../team/" aria-label="MyFarmBox Team Desk">
+      <img src="../assets/myfarmbox-logo.webp" alt="" width="52" height="52">
+      <span>MyFarmBox</span>
+    </a>
+    <details class="team-menu">
+      <summary>Workspace menu</summary>
+      <nav aria-label="Team Desk" hidden>
+        <button id="logout" type="button" hidden>Sign out</button>
+      </nav>
+    </details>
+  </header>
+  <main class="team-home">
+    <div class="team-hero">
+      <h1>Team Desk</h1>
+      <p>Manage orders, harvest preparation and member accounts.</p>
+    </div>
+    <section class="team-signin" aria-labelledby="signin-title">
+      <h2 id="signin-title">Team sign-in</h2>
+      <p id="stage" hidden></p>
+      <p id="status" role="status">Sign in with an authorised team Google account.</p>
+      <div id="googleLogin"></div>
+      <button id="demoLogin" type="button" hidden>Sign in</button>
+    </section>
+    <div id="teamWork" hidden>
+      <a class="team-card team-dashboard" href="../dashboard/" data-permission="packing" hidden>
+        <div>
+          <h2>Operations Dashboard</h2>
+          <p>See order totals and track packing, billing and delivery by cycle.</p>
+        </div>
+        <span class="team-arrow" aria-hidden="true">→</span>
+      </a>
+      <p class="team-empty" hidden>No workspaces are assigned to this account.</p>
+      <section class="team-group" aria-labelledby="fulfilment-title" hidden>
+        <h2 id="fulfilment-title">Order fulfilment</h2>
+        <div class="team-cards">
+          <a class="team-card" href="../consolidation/" data-permission="consolidation" hidden>
+            <h3>Farm consolidation</h3>
+            <p>Turn orders into harvest lists by delivery date.</p>
+            <span class="team-arrow" aria-hidden="true">→</span>
+          </a>
+          <a class="team-card" href="../warehouse/" data-permission="warehouse" hidden>
+            <h3>Warehouse</h3>
+            <p>Plan cleaning, chopping, peeling and packing quantities.</p>
+            <span class="team-arrow" aria-hidden="true">→</span>
+          </a>
+          <a class="team-card" href="../packing/" data-permission="packing" hidden>
+            <h3>Packing &amp; billing</h3>
+            <p>Pack orders, finalise bills, print slips and manage returns.</p>
+            <span class="team-arrow" aria-hidden="true">→</span>
+          </a>
+        </div>
+      </section>
+      <section class="team-group" aria-labelledby="member-service-title" hidden>
+        <h2 id="member-service-title">Member service</h2>
+        <div class="team-cards">
+          <a class="team-card" href="../members/" data-permission="members" hidden>
+            <h3>Members</h3>
+            <p>Find member orders, Coins, delivery details, bags and waste collection.</p>
+            <span class="team-arrow" aria-hidden="true">→</span>
+          </a>
+          <a class="team-card" href="../phone-orders/" data-permission="phone-orders" hidden>
+            <h3>Phone orders</h3>
+            <p>Take orders for members and send confirmed orders to Packing.</p>
+            <span class="team-arrow" aria-hidden="true">→</span>
+          </a>
+        </div>
+      </section>
+      <section class="team-group" aria-labelledby="catalogue-title" hidden>
+        <h2 id="catalogue-title">Product setup</h2>
+        <div class="team-cards">
+          <a class="team-card" href="../availability/" data-permission="availability" hidden>
+            <h3>Product availability</h3>
+            <p>Manage product availability for India and Singapore.</p>
+            <span class="team-arrow" aria-hidden="true">→</span>
+          </a>
+          <a class="team-card" href="../preparation/" data-permission="preparation" hidden>
+            <h3>Preparation</h3>
+            <p>Set preparation options and prices for India and Singapore.</p>
+            <span class="team-arrow" aria-hidden="true">→</span>
+          </a>
+        </div>
+      </section>
+      <section class="team-group" aria-labelledby="finance-title" hidden>
+        <h2 id="finance-title">Finance</h2>
+        <div class="team-cards">
+          <a class="team-card" href="../payments/" data-permission="payments" hidden>
+            <h3>Coins payments</h3>
+            <p>Verify Coins loads and reconcile bank receipts.</p>
+            <span class="team-arrow" aria-hidden="true">→</span>
+          </a>
+          <a class="team-card" href="../bill-payments/" data-permission="bill-payments" hidden>
+            <h3>Bill payments</h3>
+            <p>Record bill receipts and credit members’ Coins balances.</p>
+            <span class="team-arrow" aria-hidden="true">→</span>
+          </a>
+          <a class="team-card" href="../finance/" data-permission="finance" hidden>
+            <h3>Finance overview</h3>
+            <p>Review billed sales, receipts, outstanding bills and reconciliation gaps.</p>
+            <span class="team-arrow" aria-hidden="true">→</span>
+          </a>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
