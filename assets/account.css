@@ -106,7 +106,7 @@ body[data-page="account"] #coinsLoadDialog .topup-quick button { background:#f1f
 .account-map-frame { position:relative; overflow:hidden; margin:10px 0 12px; border:1px solid #dce5d4; border-radius:12px; background:#eef2e8; }
 body[data-page="account"] #deliveryMap { height:clamp(166px, 42vw, 220px); min-height:0; margin:0; border-radius:0; }
 body[data-page="account"] .account-delivery.is-editing #deliveryMap { height:clamp(228px, 68vw, 330px); }
-.account-map-pin { position:absolute; top:50%; left:50%; width:22px; height:22px; transform:translate(-50%,-100%) rotate(-45deg); border:2px solid #fff; border-radius:50% 50% 50% 0; background:#31583a; box-shadow:0 2px 6px #203c2b59; pointer-events:none; }
+.account-map-pin { position:absolute; top:50%; left:50%; width:22px; height:22px; transform-origin:left bottom; transform:translateY(-100%) rotate(-45deg); border:2px solid #fff; border-radius:50% 50% 50% 0; background:#31583a; box-shadow:0 2px 6px #203c2b59; pointer-events:none; }
 .account-map-pin::after { content:""; position:absolute; inset:5px; border-radius:50%; background:#fff; }
 .account-map-note { margin:6px 0; color:#52644e; font-size:.78rem; }
 #deliveryMapStatus:empty, #deliveryPin:empty, #addressSuggestion:empty { display:none; }
