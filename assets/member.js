@@ -53,10 +53,9 @@ function renderAccountDetails(profile) {
   if (requestLink) {
     const link = new URL(requestLink.href);
     link.searchParams.set("text", [
-      "Hi MyFarmBox team, I’d like to update my profile.",
+      "Hi MyFarmBox team, I’d like to update the Gmail address I use to sign in.",
       "Member name — " + (profile.name || "[Your name]"),
-      "Member ID — " + (profile.memberCode || profile.id || "[Your member ID]"),
-      "Please update — [Field and new value]",
+      "New Gmail address — [Enter a Gmail address you can sign in to]",
     ].join("\n"));
     requestLink.href = link.href;
   }
