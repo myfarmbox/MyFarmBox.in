@@ -15,15 +15,15 @@
   <script src="../assets/basket.js" defer></script>
   <script src="../assets/mobile-login.js" defer></script>
   <script src="../assets/maps-config.js" defer></script>
-  <script src="../assets/address-editor.js?v=compact1" defer></script>
+  <script src="../assets/address-editor.js?v=map-first1" defer></script>
   <script src="../assets/member-history.js?v=compact1" defer></script>
   <script src="../assets/vendor/qrcode.min.js?v=1" defer></script>
   <script src="../assets/member-topup.js?v=approve1" defer></script>
   <script src="../assets/member-signup.js?v=consent1" defer></script>
   <script src="../assets/welcome-confetti.js?v=1" data-mfb-welcome="member" defer></script>
-  <script src="../assets/member.js?v=compact1" defer></script>
+  <script src="../assets/member.js?v=map-first1" defer></script>
   <link rel="stylesheet" href="../assets/interface.css?v=studio1">
-  <link rel="stylesheet" href="../assets/account.css?v=compact1">
+  <link rel="stylesheet" href="../assets/account.css?v=map-first1">
   <script src="../assets/whatsapp-consent.js?v=compact1" defer></script>
 <script src="../assets/site-footer.js?v=clean2" defer></script><link rel="stylesheet" href="../assets/brand.css?v=logo1"><link rel="stylesheet" href="../assets/account-status.css?v=1"><script src="../assets/account-status.js?v=1" defer></script><link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../dashboard/icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="MyFarmBox"><link rel="stylesheet" href="../assets/member-app.css?v=harvest-nav1"><script src="../assets/member-app.js?v=harvest-nav1" defer></script><link rel="stylesheet" href="../assets/reminder-optin.css?v=1"><script src="../assets/reminder-optin.js?v=compact1" defer></script><meta name="mfb-usage-endpoint" content="https://myfarmbox-website-usage.myfarmbox.workers.dev/collect"></head>
 <body data-page="account">
@@ -107,41 +107,81 @@
         </section>
       </section>
 
-      <section id="deliveryProfile" class="panel account-delivery" hidden>
-        <div class="account-section-heading">
-          <h2>My address</h2>
-          <button id="editDelivery" class="account-edit" type="button" hidden>Edit</button>
+      <section id="deliveryProfile" class="panel account-delivery" aria-labelledby="deliveryTitle" hidden>
+        <div class="account-section-heading"><h2 id="deliveryTitle" tabindex="-1">Delivery address</h2></div>
+        <div id="deliveryMapFrame" class="account-map-frame" hidden>
+          <div id="deliveryMap" aria-label="Delivery location map"></div>
+          <div id="deliveryCenterMarker" class="account-map-pin" aria-hidden="true" hidden></div>
         </div>
-        <p id="savedAddress"></p>
-        <p id="savedLandmark"></p>
+        <p id="deliveryMapStatus" class="account-map-note" role="status"></p>
+        <div id="deliveryReadView">
+          <p id="savedAddress"></p>
+          <p id="savedLandmark"></p>
+          <div class="account-delivery-actions">
+            <button id="editDelivery" class="account-edit" type="button" hidden>Edit delivery address</button>
+            <a id="openDeliveryPin" target="_blank" rel="noopener noreferrer" hidden>Open in Google Maps</a>
+          </div>
+        </div>
         <form id="deliveryForm" hidden>
-          <div id="deliveryMap" aria-label="Delivery location map" hidden></div>
-          <a id="openDeliveryPin" target="_blank" rel="noopener noreferrer" hidden>Open saved pin in Google Maps</a>
-          <label for="deliverySearch">Search address or landmark</label>
-          <input id="deliverySearch" type="search">
-          <button id="findDelivery" type="button">Search map</button>
-          <button id="centrePin" type="button">Set pin at map centre</button>
-          <button id="lookupAddress" type="button">Get address from pin</button>
-          <p id="deliveryPin"></p>
-          <p id="addressSuggestion" aria-live="polite"></p>
-          <label for="deliveryAddress">Delivery address</label>
-          <textarea id="deliveryAddress" rows="4" maxlength="1500" required autocomplete="street-address"></textarea>
-          <label for="deliveryCountry">Country code</label>
-          <input id="deliveryCountry" type="tel" maxlength="5" required autocomplete="tel-country-code">
-          <label for="deliveryPhone">Contact number</label>
-          <input id="deliveryPhone" type="tel" maxlength="20" required autocomplete="tel-national">
-          <p id="contactEditNote" class="history-note" hidden>Your sign-in number needs verification to change. You can add an alternate contact number below.</p>
-          <label for="deliveryLandmark">Landmark or delivery instructions (optional)</label>
-          <textarea id="deliveryLandmark" rows="2" maxlength="500"></textarea>
-          <label for="deliveryAlternate">Alternate phone number (optional)</label>
-          <input id="deliveryAlternate" type="tel" maxlength="30">
-          <button id="saveDelivery" class="button">Save details</button>
-          <button id="cancelDelivery" type="button">Cancel</button>
+          <p id="deliveryMapHelp" class="account-map-note" hidden>Move the map until the pin is over your delivery entrance.</p>
+          <fieldset id="deliveryFields">
+            <label for="deliverySearch">Search address or landmark</label>
+            <div class="account-map-search">
+              <input id="deliverySearch" type="search">
+              <button id="findDelivery" type="button" disabled>Search map</button>
+            </div>
+            <button id="lookupAddress" type="button" disabled>Get address from pin</button>
+            <p id="deliveryPin" class="account-map-note" aria-live="polite"></p>
+            <p id="addressSuggestion" aria-live="polite"></p>
+            <label for="deliveryAddress">Delivery address</label>
+            <textarea id="deliveryAddress" rows="3" maxlength="1500" required autocomplete="street-address"></textarea>
+            <label for="deliveryLandmark">Landmark or delivery instructions (optional)</label>
+            <textarea id="deliveryLandmark" rows="2" maxlength="500"></textarea>
+            <div class="account-phone-fields">
+              <div>
+                <label for="deliveryCountry">Country code</label>
+                <input id="deliveryCountry" type="tel" maxlength="5" required autocomplete="tel-country-code">
+              </div>
+              <div>
+                <label for="deliveryPhone">Primary phone</label>
+                <input id="deliveryPhone" type="tel" maxlength="20" required autocomplete="tel-national">
+              </div>
+            </div>
+            <p id="contactEditNote" class="history-note" hidden>Your sign-in number needs verification to change. You can add an alternative number below.</p>
+            <label for="deliveryAlternate">Alternative phone (optional)</label>
+            <input id="deliveryAlternate" type="tel" maxlength="30">
+            <div class="account-delivery-actions">
+              <button id="saveDelivery" class="button" type="submit">Save delivery address</button>
+              <button id="cancelDelivery" type="button">Cancel</button>
+            </div>
+          </fieldset>
         </form>
         <p id="deliveryStatus" role="status"></p>
       </section>
-      <section class="panel account-preferences" aria-labelledby="accountPreferencesTitle">
-        <h2 id="accountPreferencesTitle">Preferences</h2>
+      <details class="panel account-profile-details">
+        <summary>Contact details</summary>
+        <dl class="account-details-list">
+          <div><dt>Member name</dt><dd id="accountContactName"></dd></div>
+          <div><dt>Primary phone</dt><dd id="accountContactPhone"></dd></div>
+          <div><dt>Alternative phone</dt><dd id="accountContactAlternate"></dd></div>
+          <div><dt>Email</dt><dd id="accountContactEmail"></dd></div>
+        </dl>
+      </details>
+      <details class="panel account-profile-details">
+        <summary>Family details</summary>
+        <p id="accountFamilyEmpty" class="account-map-note">No family details are on file yet.</p>
+        <dl id="accountFamilyDetails" class="account-details-list" hidden>
+          <div id="accountHouseholdRow"><dt>Household size</dt><dd id="accountHousehold"></dd></div>
+          <div id="accountAdultsRow"><dt>Adults</dt><dd id="accountAdults"></dd></div>
+          <div id="accountChildrenRow"><dt>Children</dt><dd id="accountChildren"></dd></div>
+        </dl>
+      </details>
+      <details class="panel account-profile-details account-preferences">
+        <summary>MyFarmBox preferences</summary>
+        <dl class="account-details-list">
+          <div><dt>Jute bags with you</dt><dd id="accountBags"></dd></div>
+          <div><dt>Waste collection</dt><dd id="accountWaste"></dd></div>
+        </dl>
         <div id="harvestReminderPreference"></div>
         <details id="whatsappPreference" class="account-preference" hidden>
           <summary>WhatsApp updates <span id="whatsappPreferenceState"></span></summary>
@@ -153,7 +193,7 @@
             <p id="whatsappConsentStatus" role="status" aria-live="polite"></p>
           </form>
         </details>
-      </section>
+      </details>
     </div>
     <dialog id="coinsLoadDialog" aria-labelledby="coinsLoadTitle">
       <div class="topup-heading"><h2 id="coinsLoadTitle">Load MFB Coins</h2><button id="closeCoinsLoad" type="button">Close</button></div>
