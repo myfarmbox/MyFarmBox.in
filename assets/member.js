@@ -49,6 +49,18 @@ function renderAccountDetails(profile) {
   $("accountContactAlternate").textContent = profile.alternateNumber || "Not on file";
   $("accountContactEmail").textContent = /^[^\s@]+@[^\s@]+$/.test(profile.email || "") ? profile.email : "Not on file";
 
+  const requestLink = $("requestProfileEdit");
+  if (requestLink) {
+    const link = new URL(requestLink.href);
+    link.searchParams.set("text", [
+      "Hi MyFarmBox team, I’d like to update my profile.",
+      "Member name — " + (profile.name || "[Your name]"),
+      "Member ID — " + (profile.memberCode || profile.id || "[Your member ID]"),
+      "Please update — [Field and new value]",
+    ].join("\n"));
+    requestLink.href = link.href;
+  }
+
   const household = [["accountHousehold", profile.householdSize], ["accountAdults", profile.adults],
     ["accountChildren", profile.children]];
   let hasFamily = false;
