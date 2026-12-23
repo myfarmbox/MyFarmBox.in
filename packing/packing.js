@@ -66,9 +66,9 @@
     $('savePacked').disabled=!complete||working;
     renderReceiptPreview();
   }
-  async function load(){
+  async function load(background=false){
     const request=++loadVersion;
-    try{if(config.mode!=='live')throw Error('This desk requires the connected Sheets service.');const boot=globalThis.MFBTeamAccess?.current;const data=boot?.initialPacking||await MFB.api('packingOrders',{omitCatalog:true});if(boot?.initialPacking)delete boot.initialPacking;if(request!==loadVersion)return;if(!data.catalogOmitted){catalog=data.catalog||[];catalogReady=true;}orders=MFBPackingCycle.numbered(data.orders);billPayment=data.billPayment||null;globalThis.MFBBillEdit?.configure(data.billEdit);$('work').hidden=false;$('logout').hidden=false;$('googleLogin').hidden=true;render();status(orders.length+' orders loaded.');}
+    try{if(config.mode!=='live')throw Error('This desk requires the connected Sheets service.');const boot=globalThis.MFBTeamAccess?.current;const data=boot?.initialPacking||await MFB.api('packingOrders',{omitCatalog:true},{background});if(boot?.initialPacking)delete boot.initialPacking;if(request!==loadVersion)return;if(!data.catalogOmitted){catalog=data.catalog||[];catalogReady=true;}orders=MFBPackingCycle.numbered(data.orders);billPayment=data.billPayment||null;globalThis.MFBBillEdit?.configure(data.billEdit);$('work').hidden=false;$('logout').hidden=false;$('googleLogin').hidden=true;render();status(orders.length+' orders loaded.');}
     catch(e){status(e.message);throw e;}
   }
   async function save(action,data){
@@ -173,7 +173,7 @@
     } catch(e){status('Could not prepare the receipt. '+e.message,true);}
   }
   $('printSlip').onclick=()=>print(false);$('printBill').onclick=()=>print(true);
-  document.addEventListener?.('mfb:manual-bill-saved',()=>load().catch(()=>{}));
+  document.addEventListener?.('mfb:manual-bill-saved',()=>load(true).catch(()=>{}));
   MFB.auth(()=>load().catch(()=>{}));
 })();
 
