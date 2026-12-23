@@ -1,31 +1,35 @@
 body[data-page="team"] {
-  --ink: #20392e;
-  --line: #d9dbce;
-  --forest: #19392c;
-  --sage: #e4eddf;
-  --paper: #f7f3e9;
+  /* Match the MyFarmBox homepage palette. */
+  --ink: #233c2d;
+  --line: #d8dfcf;
+  --forest: #284d36;
+  --sage: #e9eddf;
+  --paper: #faf8f0;
+  --surface: #fffdf8;
+  --muted: #59664f;
+  --focus: #a38041;
   --gutter: clamp(16px, 4vw, 42px);
   background: var(--paper);
-  font-family: "DM Sans", system-ui, sans-serif;
+  font-family: "DM Sans", Arial, sans-serif;
 }
 
 body[data-page="team"] .team-header {
   max-width: none;
   min-height: 60px;
-  padding: max(8px, env(safe-area-inset-top)) max(var(--gutter), calc((100% - 1060px) / 2)) 8px;
+  padding: max(4px, env(safe-area-inset-top)) max(var(--gutter), calc((100% - 1060px) / 2)) 4px;
   justify-content: space-between;
   align-items: center;
   flex-wrap: nowrap;
   gap: 10px;
   border: 0;
-  background: var(--forest);
-  color: #fffdf6;
+  background: var(--paper);
+  color: var(--ink);
 }
 
-.team-header .brand {
-  color: inherit;
-  font: 800 1.1rem/1.25 "Manrope", system-ui, sans-serif;
-  letter-spacing: -.02em;
+body[data-page="team"] .team-header .brand img {
+  width: 52px !important;
+  height: 52px !important;
+  min-width: 52px !important;
 }
 
 .team-shell {
@@ -55,7 +59,8 @@ body[data-page="team"] .team-header {
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 1px solid #96aa9d;
+  border: 1px solid var(--line);
+  color: var(--forest);
   border-radius: 50%;
   cursor: pointer;
   list-style: none;
@@ -79,8 +84,8 @@ body[data-page="team"] .team-menu nav {
   overflow-y: auto;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: #fffdf8;
-  box-shadow: 0 14px 36px #20392e1c;
+  background: var(--surface);
+  box-shadow: 0 14px 36px #233c2d1c;
 }
 
 body[data-page="team"] .team-menu nav a {
@@ -100,23 +105,23 @@ body[data-page="team"] .team-menu nav a {
 
 .team-hero {
   padding: 5px 0 21px;
-  background: var(--forest);
-  color: #fffdf6;
+  background: var(--paper);
+  color: var(--ink);
 }
 
 .team-hero h1 {
   margin: 0;
-  font: 400 clamp(2.35rem, 7vw, 4rem)/1.04 Georgia, serif;
-  letter-spacing: -.04em;
+  font: 600 clamp(2.1rem, 6vw, 3.35rem)/1.12 "Manrope", Arial, sans-serif;
+  letter-spacing: -.055em;
 }
 
 .team-cycle {
   max-width: 760px;
   margin-top: 15px;
   padding: 14px 16px;
-  border: 1px solid #597563;
+  border: 1px solid var(--line);
   border-radius: 16px;
-  background: #294d3d;
+  background: var(--sage);
 }
 
 body[data-page="team"]:has(#teamWork[hidden]) .team-cycle,
@@ -133,13 +138,13 @@ body[data-page="team"]:has(#teamWork[hidden]) .team-cycle,
 
 .cycle-heading h2 {
   margin: 0 0 2px;
-  color: #e2ede3;
-  font: 500 .88rem/1.3 "DM Sans", system-ui, sans-serif;
+  color: var(--muted);
+  font: 500 .88rem/1.3 "DM Sans", Arial, sans-serif;
 }
 
 .cycle-heading p {
   margin: 0;
-  font: 800 clamp(1.18rem, 4.8vw, 1.65rem)/1.3 "Manrope", system-ui, sans-serif;
+  font: 600 clamp(1.18rem, 4.8vw, 1.65rem)/1.3 "Manrope", Arial, sans-serif;
 }
 
 .cycle-link {
@@ -148,8 +153,8 @@ body[data-page="team"]:has(#teamWork[hidden]) .team-cycle,
   flex: 0 0 44px;
   height: 44px;
   border-radius: 50%;
-  background: #fbf6e8;
-  color: var(--forest);
+  background: var(--forest);
+  color: var(--surface);
 }
 
 .cycle-metrics {
@@ -157,7 +162,7 @@ body[data-page="team"]:has(#teamWork[hidden]) .team-cycle,
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 11px 0 0;
   padding-top: 11px;
-  border-top: 1px solid #6b8776;
+  border-top: 1px solid #c5cfbc;
 }
 
 .cycle-metrics div {
@@ -168,17 +173,17 @@ body[data-page="team"]:has(#teamWork[hidden]) .team-cycle,
 
 .cycle-metrics div + div {
   padding-left: 13px;
-  border-left: 1px solid #6b8776;
+  border-left: 1px solid #c5cfbc;
 }
 
 .cycle-metrics dt {
-  color: #e2ede3;
+  color: var(--muted);
   font-size: .81rem;
 }
 
 .cycle-metrics dd {
   margin: 0;
-  font: 800 clamp(1.28rem, 5.5vw, 1.85rem)/1.05 "Manrope", system-ui, sans-serif;
+  font: 600 clamp(1.28rem, 5.5vw, 1.85rem)/1.05 "Manrope", Arial, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
@@ -192,18 +197,18 @@ body[data-page="team"]:has(#teamWork[hidden]) .team-cycle,
   padding: 20px;
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: #fffdf8;
+  background: var(--surface);
 }
 
 .team-signin h2,
 .team-quick h2 {
   margin: 0;
-  font: 800 1.28rem/1.3 "Manrope", system-ui, sans-serif;
-  letter-spacing: -.024em;
+  font: 600 1.28rem/1.3 "Manrope", Arial, sans-serif;
+  letter-spacing: -.035em;
 }
 
 .team-signin p {
-  color: #485d50;
+  color: var(--muted);
 }
 
 #teamAccessSwitch {
@@ -212,7 +217,7 @@ body[data-page="team"]:has(#teamWork[hidden]) .team-cycle,
   padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #fffdf8;
+  background: var(--surface);
   color: inherit;
   font: inherit;
   cursor: pointer;
@@ -239,11 +244,11 @@ body[data-page="team"]:has(#teamWork[hidden]) .team-cycle,
   padding: clamp(9px, 2.55vw, 16px);
   border: 1px solid var(--line);
   border-radius: 13px;
-  background: #fffdf8;
+  background: var(--surface);
   color: inherit;
   font-size: clamp(.78rem, 3.55vw, 1rem);
   line-height: 1.2;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
   overflow-wrap: anywhere;
 }
@@ -267,7 +272,7 @@ body[data-page="team"]:has(#teamWork[hidden]) .team-cycle,
   border-radius: 12px;
   background: var(--sage);
   color: var(--forest);
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
 }
 
@@ -278,12 +283,12 @@ body[data-page="team"]:has(#teamWork[hidden]) .team-cycle,
 .team-workspaces {
   border: 1px solid var(--line);
   border-radius: 13px;
-  background: #fffdf8;
+  background: var(--surface);
 }
 
 .team-workspaces summary {
   padding: 11px 14px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -309,23 +314,19 @@ body[data-page="team"]:has(#teamWork[hidden]) .team-cycle,
 
 .team-card:hover,
 .team-workspaces a:hover {
-  background: #edf2e8;
+  background: #f0f2e7;
 }
 
 .team-delivery:hover {
-  background: #dbe8d6;
+  background: #dce4d1;
 }
 
 .team-home :focus-visible,
 .team-header :focus-visible {
-  outline: 3px solid #4d825e;
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 
-.team-header summary:focus-visible,
-.team-hero :focus-visible {
-  outline-color: #f2d598;
-}
 
 .team-dock {
   display: none;
@@ -351,7 +352,7 @@ body[data-page="team"]:has(#teamWork[hidden]) .team-cycle,
     gap: 1px;
     padding: 5px max(10px, env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
     border-top: 1px solid var(--line);
-    background: #fffdf8;
+    background: var(--surface);
   }
 
   .team-dock a {
@@ -364,7 +365,7 @@ body[data-page="team"]:has(#teamWork[hidden]) .team-cycle,
     color: var(--forest);
     font-size: .72rem;
     line-height: 1.1;
-    font-weight: 700;
+    font-weight: 600;
     text-decoration: none;
   }
 
@@ -379,4 +380,4 @@ body[data-page="team"]:has(#teamWork[hidden]) .team-cycle,
   }
 }
 
-.team-install{display:inline-flex;align-items:center;gap:10px;margin-top:16px;min-height:48px;padding:8px 16px 8px 8px;border:1px solid #203d30;border-radius:12px;background:#fff;color:#203d30;font:inherit;font-weight:700;cursor:pointer}.team-install img{width:36px;height:36px;border-radius:8px}.team-install[hidden],.team-install-help[hidden]{display:none!important}.team-install-help{max-width:620px;margin-top:14px;padding:16px;border:1px solid #dce1d5;border-radius:12px;background:#fff}.team-install-help li{margin:8px 0}.team-install-help p{font-size:.95rem;line-height:1.5}.team-install-help button{min-height:44px}@media print{.team-install,.team-install-help{display:none!important}}
+.team-install{display:inline-flex;align-items:center;gap:10px;margin-top:16px;min-height:48px;padding:8px 16px 8px 8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--forest);font:inherit;font-weight:700;cursor:pointer}.team-install img{width:36px;height:36px;border-radius:8px}.team-install[hidden],.team-install-help[hidden]{display:none!important}.team-install-help{max-width:620px;margin-top:14px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}.team-install-help li{margin:8px 0}.team-install-help p{font-size:.95rem;line-height:1.5}.team-install-help button{min-height:44px}@media print{.team-install,.team-install-help{display:none!important}}
