@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#203d30">
 <title>Team Desk | MyFarmBox</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -26,30 +26,90 @@
 <script src="../assets/team-nav.js?v=billpayments2" defer>
 </script>
 <script src="../assets/team-install.js?v=1" defer></script>
-<script src="team.js?v=premium2" defer>
+<script src="team.js?v=mobile-desk1" defer>
 </script>
 <script src="../assets/site-footer.js?v=clean2" defer>
 </script>
 <link rel="stylesheet" href="../assets/brand.css?v=logo1">
-<link rel="stylesheet" href="team.css?v=install1">
+<link rel="stylesheet" href="team.css?v=mobile-desk1">
 </head>
-<body data-page="team">
+<body data-page="team" id="team-home">
   <header class="header team-header">
-    <a class="brand" href="../team/" aria-label="MyFarmBox Team Desk">
-      <img src="../assets/myfarmbox-logo.webp" alt="" width="52" height="52">
-      <span>MyFarmBox</span>
-    </a>
-    <details class="team-menu">
-      <summary>Workspace menu</summary>
-      <nav aria-label="Team Desk" hidden>
+    <a class="brand" href="../team/" aria-label="MyFarmBox Team Desk">MyFarmBox</a>
+    <details class="team-menu" id="team-account">
+      <summary><span class="sr-only">Team account and menu</span><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2Z"/></svg></summary>
+      <nav aria-label="Team Desk menu" hidden>
         <button id="logout" type="button" hidden>Sign out</button>
       </nav>
     </details>
   </header>
   <main class="team-home">
     <div class="team-hero">
-      <h1>Team Desk</h1>
-      <p>Manage orders, harvest preparation and member accounts.</p>
+      <div class="team-shell">
+        <h1>Team Desk</h1>
+        <section class="team-cycle" aria-labelledby="team-cycle-label" data-permission="packing" hidden>
+          <div class="cycle-heading">
+            <div>
+              <h2 id="team-cycle-label">Next delivery</h2>
+              <p id="teamCycleDate" role="status">Loading delivery cycle…</p>
+            </div>
+            <a href="../dashboard/" class="cycle-link" aria-label="Open Operations Dashboard"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
+          </div>
+          <dl class="cycle-metrics" id="teamCycleMetrics" hidden>
+            <div><dt>Orders</dt><dd id="teamCycleOrders"></dd></div>
+            <div><dt>To pack</dt><dd id="teamCyclePacking"></dd></div>
+            <div><dt>Ready</dt><dd id="teamCycleReady"></dd></div>
+          </dl>
+        </section>
+      </div>
+    </div>
+    <div class="team-shell team-content">
+      <section class="team-signin" aria-labelledby="signin-title">
+        <h2 id="signin-title">Team sign-in</h2>
+        <p id="stage" hidden></p>
+        <p id="status" role="status">Sign in with an authorised team Google account.</p>
+        <div id="googleLogin"></div>
+        <button id="demoLogin" type="button" hidden>Sign in</button>
+      </section>
+      <div id="teamWork" hidden>
+        <section class="team-quick" aria-labelledby="quick-title" hidden>
+          <h2 id="quick-title">Quick actions</h2>
+          <div class="team-cards">
+            <a class="team-card" href="../consolidation/" data-permission="consolidation" hidden><span class="team-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-8m0 3C6 16 3 13 3 8c5 0 9 3 9 8Zm0-4c0-5 3-8 9-9 0 6-3 9-9 9Z"/></svg></span><span>Farm consolidation</span></a>
+            <a class="team-card" href="../warehouse/" data-permission="warehouse" hidden><span class="team-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M3 14h18m-14-7h1m8 0h1m-10 9v1m10-1v1"/></svg></span><span>Warehouse</span></a>
+            <a class="team-card" href="../packing/" data-permission="packing" hidden><span class="team-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16v12H4zM4 8l3-4h10l3 4m-10 0v6l2-1 2 1V8"/></svg></span><span>Packing &amp; billing</span></a>
+            <a class="team-card" href="../members/" data-permission="members" hidden><span class="team-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2Zm13-15a3 3 0 0 1 0 6m2 3a4 4 0 0 1 3 4v2"/></svg></span><span>Members</span></a>
+            <a class="team-card" href="../phone-orders/" data-permission="phone-orders" hidden><span class="team-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h4l2 5-3 2a13 13 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2C10 21 3 14 3 5a2 2 0 0 1 2-2Z"/></svg></span><span>Phone orders</span></a>
+            <a class="team-card" href="../payments/" data-permission="payments" hidden><span class="team-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="15" cy="6" rx="6" ry="3"/><path d="M21 6v8c0 2-3 3-6 3m6-7c0 2-3 3-6 3"/><ellipse cx="8" cy="13" rx="5" ry="3"/><path d="M3 13v5c0 2 2 3 5 3s5-1 5-3v-5"/></svg></span><span>Coins payments</span></a>
+          </div>
+        </section>
+        <a class="team-delivery" href="../delivery/" data-permission="packing" hidden><span class="team-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h12v12H3zm12 5h4l3 4v3h-7"/><circle cx="7" cy="18" r="2" fill="var(--icon-fill, #edf2e8)"/><circle cx="18" cy="18" r="2" fill="var(--icon-fill, #edf2e8)"/></svg></span>Delivery Console<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+        <p class="team-empty" hidden>No workspaces are assigned to this account.</p>
+        <details class="team-workspaces" id="team-workspaces" hidden>
+          <summary>All workspaces</summary>
+          <ul>
+            <li data-permission="consolidation" hidden><a href="../consolidation/">Farm consolidation<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></li>
+            <li data-permission="warehouse" hidden><a href="../warehouse/">Warehouse<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></li>
+            <li data-permission="packing" hidden><a href="../packing/">Packing &amp; billing<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></li>
+            <li data-permission="members" hidden><a href="../members/">Members<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></li>
+            <li data-permission="phone-orders" hidden><a href="../phone-orders/">Phone orders<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></li>
+            <li data-permission="payments" hidden><a href="../payments/">Coins payments<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></li>
+            <li data-permission="packing" hidden><a href="../dashboard/">Operations Dashboard<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></li>
+            <li data-permission="packing" hidden><a href="../delivery/">Delivery Console<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></li>
+            <li data-permission="availability" hidden><a href="../availability/">Product availability<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></li>
+            <li data-permission="preparation" hidden><a href="../preparation/">Preparation<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></li>
+            <li data-permission="bill-payments" hidden><a href="../bill-payments/">Bill payments<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></li>
+            <li data-permission="finance" hidden><a href="../finance/">Finance overview<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></li>
+          </ul>
+        </details>
+        <nav class="team-dock" aria-label="Team navigation">
+          <a href="#team-home" aria-current="page"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10h-6v-6H9v6H3Z"/></svg><span>Home</span></a>
+          <a href="#team-workspaces" id="teamBrowse" hidden><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Workspaces</span></a>
+          <a href="../delivery/" data-permission="packing" hidden><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h12v12H3zm12 5h4l3 4v3h-7"/><circle cx="7" cy="18" r="2" fill="var(--icon-fill, #edf2e8)"/><circle cx="18" cy="18" r="2" fill="var(--icon-fill, #edf2e8)"/></svg><span>Deliveries</span></a>
+          <a href="#team-account" id="teamAccountLink"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2Z"/></svg><span>Account</span></a>
+        </nav>
+      </div>
+      <div class="team-install-area">
       <button id="installTeamDesk" class="team-install" type="button" aria-expanded="false" aria-controls="teamInstallHelp"><img src="app-icon-192.png" alt="" width="36" height="36"><span>Install Team Desk</span></button>
       <div id="teamInstallHelp" class="team-install-help" hidden>
         <p><strong>Add Team Desk to your home screen</strong></p>
@@ -57,93 +117,7 @@
         <p>On iPhone or iPad, use Safari → Share → Add to Home Screen. If Team Desk is already installed, open its black icon from your home screen.</p>
         <button id="closeTeamInstallHelp" type="button">Close</button>
       </div>
-    </div>
-    <section class="team-signin" aria-labelledby="signin-title">
-      <h2 id="signin-title">Team sign-in</h2>
-      <p id="stage" hidden></p>
-      <p id="status" role="status">Sign in with an authorised team Google account.</p>
-      <div id="googleLogin"></div>
-      <button id="demoLogin" type="button" hidden>Sign in</button>
-    </section>
-    <div id="teamWork" hidden>
-      <a class="team-card team-dashboard" href="../dashboard/" data-permission="packing" hidden>
-        <div>
-          <h2>Operations Dashboard</h2>
-          <p>See order totals and track packing, billing and delivery by cycle.</p>
-        </div>
-        <span class="team-arrow" aria-hidden="true">→</span>
-      </a>
-      <p class="team-empty" hidden>No workspaces are assigned to this account.</p>
-      <section class="team-group" aria-labelledby="fulfilment-title" hidden>
-        <h2 id="fulfilment-title">Order fulfilment</h2>
-        <div class="team-cards">
-          <a class="team-card" href="../consolidation/" data-permission="consolidation" hidden>
-            <h3>Farm consolidation</h3>
-            <p>Turn orders into harvest lists by delivery date.</p>
-            <span class="team-arrow" aria-hidden="true">→</span>
-          </a>
-          <a class="team-card" href="../warehouse/" data-permission="warehouse" hidden>
-            <h3>Warehouse</h3>
-            <p>Plan cleaning, chopping, peeling and packing quantities.</p>
-            <span class="team-arrow" aria-hidden="true">→</span>
-          </a>
-          <a class="team-card" href="../packing/" data-permission="packing" hidden>
-            <h3>Packing &amp; billing</h3>
-            <p>Pack orders, finalise bills, print slips and manage returns.</p>
-            <span class="team-arrow" aria-hidden="true">→</span>
-          </a>
-        </div>
-      </section>
-      <section class="team-group" aria-labelledby="member-service-title" hidden>
-        <h2 id="member-service-title">Member service</h2>
-        <div class="team-cards">
-          <a class="team-card" href="../members/" data-permission="members" hidden>
-            <h3>Members</h3>
-            <p>Find member orders, Coins, delivery details, bags and waste collection.</p>
-            <span class="team-arrow" aria-hidden="true">→</span>
-          </a>
-          <a class="team-card" href="../phone-orders/" data-permission="phone-orders" hidden>
-            <h3>Phone orders</h3>
-            <p>Take orders for members and send confirmed orders to Packing.</p>
-            <span class="team-arrow" aria-hidden="true">→</span>
-          </a>
-        </div>
-      </section>
-      <section class="team-group" aria-labelledby="catalogue-title" hidden>
-        <h2 id="catalogue-title">Product setup</h2>
-        <div class="team-cards">
-          <a class="team-card" href="../availability/" data-permission="availability" hidden>
-            <h3>Product availability</h3>
-            <p>Manage product availability for India and Singapore.</p>
-            <span class="team-arrow" aria-hidden="true">→</span>
-          </a>
-          <a class="team-card" href="../preparation/" data-permission="preparation" hidden>
-            <h3>Preparation</h3>
-            <p>Set preparation options and prices for India and Singapore.</p>
-            <span class="team-arrow" aria-hidden="true">→</span>
-          </a>
-        </div>
-      </section>
-      <section class="team-group" aria-labelledby="finance-title" hidden>
-        <h2 id="finance-title">Finance</h2>
-        <div class="team-cards">
-          <a class="team-card" href="../payments/" data-permission="payments" hidden>
-            <h3>Coins payments</h3>
-            <p>Verify Coins loads and reconcile bank receipts.</p>
-            <span class="team-arrow" aria-hidden="true">→</span>
-          </a>
-          <a class="team-card" href="../bill-payments/" data-permission="bill-payments" hidden>
-            <h3>Bill payments</h3>
-            <p>Record bill receipts and credit members’ Coins balances.</p>
-            <span class="team-arrow" aria-hidden="true">→</span>
-          </a>
-          <a class="team-card" href="../finance/" data-permission="finance" hidden>
-            <h3>Finance overview</h3>
-            <p>Review billed sales, receipts, outstanding bills and reconciliation gaps.</p>
-            <span class="team-arrow" aria-hidden="true">→</span>
-          </a>
-        </div>
-      </section>
+      </div>
     </div>
   </main>
 </body>
