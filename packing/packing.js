@@ -162,15 +162,17 @@
   }
   async function print(bill){
     if(!selected||bill&&!selected.bill)return;
+    let win;
     try {
-      const paymentQr=makePaymentQr(bill);
-      const win=window.open('','_blank');if(!win)return status('Allow popups to print.',true);
-      MFBReceipt.render(win.document,selected,{bill,logoUrl:new URL('../assets/myfarmbox-logo.webp',location.href).href,paymentQr});
-      await Promise.all([...win.document.images].map(image=>image.complete?Promise.resolve():new Promise(resolve=>{image.onload=resolve;image.onerror=resolve;setTimeout(resolve,4000);})));
+      const paymentQr=makePaymentQr(bill),order=selected;
+      win=window.open('','_blank');if(!win)return status('Allow popups to print.',true);
+      const logo=MFBReceipt.render(win.document,order,{bill,logoUrl:new URL('../assets/myfarmbox-logo.webp',location.href).href,paymentQr});
+      await Promise.all([...win.document.images].map(image=>image.complete?Promise.resolve():new Promise(resolve=>{image.addEventListener('load',resolve,{once:true});image.addEventListener('error',resolve,{once:true});setTimeout(resolve,4000);})));
+      if(logo&&!logo.naturalWidth)logo.remove();
       if(paymentQr&&!win.document.querySelector('.payment-qr')?.naturalWidth)throw new Error('Payment QR did not load. Please print again.');
-      if(win.document.fonts?.ready)await win.document.fonts.ready;
+      if(win.document.fonts?.ready)await Promise.race([win.document.fonts.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
       if(!win.closed){window.MFBTeamPrint?window.MFBTeamPrint.print(win):(win.focus(),win.print());}
-    } catch(e){status('Could not prepare the receipt. '+e.message,true);}
+    } catch(e){if(win&&!win.closed)win.close();status('Could not prepare the receipt. '+e.message,true);}
   }
   $('printSlip').onclick=()=>print(false);$('printBill').onclick=()=>print(true);
   document.addEventListener?.('mfb:manual-bill-saved',()=>load(true).catch(()=>{}));
