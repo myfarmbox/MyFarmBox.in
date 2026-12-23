@@ -302,8 +302,8 @@ window.MFB = (() => {
     clearTimeout(processTimer);processTimer=setTimeout(()=>{if(teamProcesses.size)processDetail.textContent='Still working. Please keep this page open.';},15000);
     return ()=>{teamProcesses.delete(key);clearTimeout(processTimer);processRender();};
   }
-  async function api(action, data = {}) {
-    let finish=()=>{};try{finish=document.querySelector?.('.team-header')?processStart(action):memberProcessStart(action);}catch{/* A display failure must not prevent the request. */}
+  async function api(action, data = {}, options = {}) {
+    let finish=()=>{};try{if(!(options.background===true&&action==='packingOrders'&&document.querySelector?.('.team-header')))finish=document.querySelector?.('.team-header')?processStart(action):memberProcessStart(action);}catch{/* A display failure must not prevent the request. */}
     try{return await apiImpl(action,data);}finally{try{finish();}catch{/* Existing page handlers still receive the response/error. */}}
   }
   async function apiImpl(action, data = {}) {
