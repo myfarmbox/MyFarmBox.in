@@ -261,6 +261,8 @@ window.MFB = (() => {
     teamPhoneSave:['Saving phone order','Saving this draft…'],
     teamAvailabilitySubmit:['Updating availability','Applying the reviewed product changes…'],
     teamAvailabilitySave:['Saving changes','Recording the product draft…'],
+    staffMemberCreateBoot:['Preparing member form','Checking member creation access…'],
+    staffMemberCreate:['Creating member','Opening the member account with 0 MFB Coins…'],
     catalog:['Loading products','Preparing the product list…']
   };
   function processPlace(){

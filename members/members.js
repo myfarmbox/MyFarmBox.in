@@ -35,7 +35,7 @@
   $('searchStatus').textContent=query?'Searching…':'Loading members…';$('previousMembers').disabled=true;$('nextMembers').disabled=true;$('results').replaceChildren();
   try{const result=await MFB.api('staffMemberSearch',{query,browse:true,offset,filters:listFilters});if(signedOut||version!==searchVersion)return;
    renderList(result);
-   if(initial){$('work').hidden=false;$('googleLogin').hidden=true;$('logout').hidden=false;$('status').textContent='Select a member or use search. View only.';}
+   if(initial){$('work').hidden=false;$('googleLogin').hidden=true;$('logout').hidden=false;$('status').textContent='Select a member, search, or add a new member.';}
   }catch(e){if(!signedOut&&version===searchVersion){$('searchStatus').textContent=e.message;if(initial){$('work').hidden=true;$('status').textContent=e.message;}}}
  }
  function search(event){event?.preventDefault();const query=$('search').value.trim();if(query.length===1){$('searchStatus').textContent='Type at least 2 characters, or clear the search to see all members.';return;}return list(query);}
@@ -48,5 +48,6 @@
  for(const id of ['filterActive','filterInactive','filterBags','filterBalance','filterActivity'])$(id).onchange=()=>list(listQuery);
  $('resetFilters').onclick=()=>{$('filterActive').checked=true;$('filterInactive').checked=false;$('filterBags').value='name';$('filterBalance').value='all';$('filterActivity').value='all';$('search').value='';list('');};
  $('logout').onclick=()=>{window.MFBCoinsReminder?.close();signedOut=true;searchVersion++;profileVersion++;selected='';$('work').hidden=true;$('results').replaceChildren();$('profile').replaceChildren();$('search').value='';MFB.signout();location.reload();};
+ document.addEventListener('mfb:member-created',event=>{if(signedOut)return;list('',0,false);open(event.detail.id);});
  MFB.auth(load);
 })();
