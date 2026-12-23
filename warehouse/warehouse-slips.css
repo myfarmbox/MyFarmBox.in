@@ -1,3 +1,5 @@
+body[data-warehouse-tab="stocks"] #usbPrintTools,body[data-warehouse-tab="orders"] #usbPrintTools{display:none}
+#usbPrintTools{margin-top:12px}#usbPrintTools summary{cursor:pointer;font-weight:700}#usbPrintTools button{margin:6px 8px 6px 0}
 body[data-warehouse-tab="stocks"] #printSectionControl,body[data-warehouse-tab="stocks"] #sectionPrintHint,body[data-warehouse-tab="orders"] #printSectionControl,body[data-warehouse-tab="orders"] #sectionPrintHint{display:none}
 #warehouseSlips{display:none}
 @media print{
