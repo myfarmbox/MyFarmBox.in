@@ -1,8 +1,8 @@
 #warehouseSlips{display:none}
 @media print{
- body:not([data-warehouse-tab="stocks"]):not([data-warehouse-tab="orders"]) main.harvest-page>*:not(#warehouseSlips){display:none!important}
- body:not([data-warehouse-tab="stocks"]):not([data-warehouse-tab="orders"]) main.harvest-page>#work{display:none!important}
- body:not([data-warehouse-tab="stocks"]):not([data-warehouse-tab="orders"]) #warehouseSlips{display:block!important;font-size:var(--warehouse-print-font,10pt);line-height:1.35;color:#000}
+ body[data-slip-print-ready="true"]:not([data-warehouse-tab="stocks"]):not([data-warehouse-tab="orders"]) main.harvest-page>*:not(#warehouseSlips){display:none!important}
+ body[data-slip-print-ready="true"]:not([data-warehouse-tab="stocks"]):not([data-warehouse-tab="orders"]) main.harvest-page>#work{display:none!important}
+ body[data-slip-print-ready="true"]:not([data-warehouse-tab="stocks"]):not([data-warehouse-tab="orders"]) #warehouseSlips{display:block!important;font-size:var(--warehouse-print-font,10pt);line-height:1.35;color:#000}
  .warehouse-slip{padding:0 0 8mm;overflow-wrap:anywhere}
  .warehouse-slip+.warehouse-slip{break-before:page;page-break-before:always}
  .slip-brand{text-align:center;break-inside:avoid;break-after:avoid}
