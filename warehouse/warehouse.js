@@ -3,10 +3,20 @@
  const $=id=>document.getElementById(id),{el}=MFB,{day,select,packLine}=MFBWarehouseShare;
  let version=0,message='',source=null,selected=new Set(),includeDelivered=false,catalog=null,printBusy=false;
  let defaultRange=MFBWarehousePrint.warehouseRange();$('from').value=defaultRange.from;$('to').value=defaultRange.to;
+ function applyPrintSection(){
+  const section=$('printSection').value||'all';
+  for(const slip of $('warehouseSlips').querySelectorAll('[data-slip]')){
+   slip.hidden=section!=='all'&&slip.dataset.slip!==section;
+   slip.classList.toggle('slip-single',section!=='all');
+  }
+  const option=$('printSection').querySelector('option[value="'+section+'"]');
+  $('print').textContent=section==='all'?'Print list':'Print '+(option?.textContent||'section');
+ }
+ $('printSection').onchange=applyPrintSection;
  function dateLabel(){const cycle=$('from').value===defaultRange.from&&$('to').value===defaultRange.to;$('dateRangeLabel').textContent=day($('from').value)+(cycle?' · 8:30 pm IST internal close':'')+' → '+day($('to').value)+' delivery';}
  dateLabel();$('changeDates').onclick=()=>{const open=$('dateFields').hidden;$('dateFields').hidden=!open;$('changeDates').setAttribute('aria-expanded',String(open));};$('resetDates').onclick=()=>{defaultRange=MFBWarehousePrint.warehouseRange();$('from').value=defaultRange.from;$('to').value=defaultRange.to;dateLabel();load();};
  function resetCopy(){message='';$('copyWhatsApp').disabled=true;$('copyStatus').textContent='';$('copyFallback').hidden=true;$('whatsappMessage').value='';}
- function clear(){version++;document.body.dataset.slipPrintReady='false';$('warehouseSlips').replaceChildren();$('reportBrand').hidden=true;$('consolidatedAt').textContent='';$('groupSummary').replaceChildren();$('groupSummary').hidden=true;source=null;selected.clear();resetCopy();$('orderRoster').replaceChildren();$('orderRoster').hidden=true;$('groups').replaceChildren();$('summary').textContent='Load the work list for these dates.';$('print').disabled=true;}
+ function clear(){version++;$('printSection').disabled=true;document.body.dataset.slipPrintReady='false';$('warehouseSlips').replaceChildren();$('reportBrand').hidden=true;$('consolidatedAt').textContent='';$('groupSummary').replaceChildren();$('groupSummary').hidden=true;source=null;selected.clear();resetCopy();$('orderRoster').replaceChildren();$('orderRoster').hidden=true;$('groups').replaceChildren();$('summary').textContent='Load the work list for these dates.';$('print').disabled=true;}
  for(const id of ['from','to','delivered'])$(id).onchange=()=>{clear();dateLabel();};
  function draw(){
   resetCopy();const d=select(source,selected);d.generatedAt=new Date().toISOString();$('consolidatedAt').textContent='Consolidated on: '+MFBWarehouseShare.timestamp(d.generatedAt);$('reportBrand').hidden=['stocks','orders'].includes(document.body.dataset.warehouseTab);document.body.dataset.reportActor=d.preparedBy||'';const days=[...new Set(d.orders.map(o=>o.deliveryDate))].sort();
@@ -23,7 +33,8 @@
   $('status').textContent=d.orderCount?'Work list updated for selected orders.':'No orders selected. Tick an order to include it.';
   $('warehouseSlips').replaceChildren();
   document.body.dataset.slipPrintReady='false';
-  if(d.orderCount)try{$('warehouseSlips').innerHTML=MFBWarehouseSlips.html(d,catalog||[],includeDelivered);document.body.dataset.slipPrintReady='true';}catch(error){$('status').textContent='Work list ready to print using the standard layout. '+error.message;}
+  $('printSection').disabled=!d.orderCount;
+  if(d.orderCount)try{$('warehouseSlips').innerHTML=MFBWarehouseSlips.html(d,catalog||[],includeDelivered);document.body.dataset.slipPrintReady='true';applyPrintSection();}catch(error){$('printSection').disabled=true;$('print').textContent='Print list';$('status').textContent='Work list ready to print using the standard layout. '+error.message;}
 
  }
  function roster(){const box=$('orderRoster');box.replaceChildren();const title=el('h2');title.id='rosterTitle';box.append(title);const allLabel=el('label',undefined,'order-selection-control'),all=el('input');all.id='selectAllOrders';all.type='checkbox';allLabel.append(all,el('span','Select all orders'));box.append(allLabel,el('p','Uncheck orders to exclude them from this list only. Reloading starts with all orders selected.','order-selection-control'));
