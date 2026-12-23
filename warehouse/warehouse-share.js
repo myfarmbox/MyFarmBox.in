@@ -9,11 +9,11 @@
   const groups=data.groups.map(group=>{const products=new Map();
    for(const item of group.items){const allocations=item.allocations.filter(a=>allowed.has(a.orderId));if(!allocations.length)continue;
     const key=JSON.stringify([item.product,item.unit]);
-    if(!products.has(key))products.set(key,{name:item.name,product:item.product,unit:item.unit,micro:0,breakdown:[],orders:new Set()});
+    if(!products.has(key))products.set(key,{name:item.name,product:item.product,category:item.category||item.collection||'',unit:item.unit,micro:0,breakdown:[],orders:new Set()});
     const product=products.get(key),micro=allocations.reduce((sum,a)=>sum+Math.round(a.quantity*1000000),0),packs=allocations.reduce((sum,a)=>sum+a.packs,0),ids=[...new Set(allocations.map(a=>a.orderId))];
-    product.micro+=micro;ids.forEach(id=>product.orders.add(id));product.breakdown.push({label:item.label||'Standard pack',cleaning:group.name==='Cleaning',packs,orderCount:ids.length,orderIds:ids});
+    product.micro+=micro;ids.forEach(id=>product.orders.add(id));product.breakdown.push({label:item.label||'Standard pack',cleaning:group.name==='Cleaning',quantity:micro/1000000,unit:item.unit,packs,orderCount:ids.length,orderIds:ids});
    }
-   return {name:group.name,items:[...products.values()].map(p=>({name:p.name,unit:p.unit,quantity:p.micro/1000000,breakdown:p.breakdown,orderIds:[...p.orders].sort(),orderCount:p.orders.size}))};
+   return {name:group.name,items:[...products.values()].map(p=>({name:p.name,product:p.product,category:p.category,unit:p.unit,quantity:p.micro/1000000,breakdown:p.breakdown,orderIds:[...p.orders].sort(),orderCount:p.orders.size}))};
   });return {...data,orders,orderCount:orders.length,groups};
  }
  function groupTotal(group){

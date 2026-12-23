@@ -1,0 +1,70 @@
+'use strict';
+(() => {
+ const share=typeof module!=='undefined'?require('./warehouse-share.js'):window.MFBWarehouseShare;
+ const qty=n=>new Intl.NumberFormat('en-IN',{maximumFractionDigits:6}).format(n);
+ const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const total=items=>share.groupTotal({items});
+ function category(value){
+  const name=String(value||'').toLowerCase();
+  if(/green|cleaning/.test(name))return 'greens';
+  if(/vegetable|fruit|peel|chop|shred|dic(?:e|ed|ing)/.test(name))return 'produce';
+  if(/grocer|pantry|snack|staple|grain|pulse|spice|oil|dry good/.test(name))return 'pantry';
+  return '';
+ }
+ function build(data,catalog=[]){
+  const categories=new Map(catalog.map(p=>[String(p.id),p.category]));
+  const sections=[{id:'greens',name:'Greens',taskTitle:'Cleaning & packing',products:new Map()},
+   {id:'produce',name:'Vegetables & Fruits',taskTitle:'Skin peeling, chopping & packing',products:new Map()},
+   {id:'pantry',name:'Grocery & Pantry',taskTitle:'Packing',products:new Map()}];
+  for(const group of data.groups){
+   for(const item of group.items){
+    const kind=category(item.category)||category(categories.get(String(item.product)))||category(group.name);
+    if(!kind)throw Error('Cannot place '+item.name+' in a print section. Check its product category and reload.');
+    const products=sections.find(s=>s.id===kind).products,key=String(item.product||item.name);
+    if(!products.has(key))products.set(key,{id:key,name:item.name,quantities:new Map(),tasks:[],orderIds:new Set()});
+    const product=products.get(key);
+    product.quantities.set(item.unit,(product.quantities.get(item.unit)||0)+Math.round(item.quantity*1000000));
+    item.orderIds.forEach(id=>product.orderIds.add(id));
+    for(const pack of item.breakdown)product.tasks.push({...pack,task:group.name});
+   }
+  }
+  return sections.map(s=>{
+   const products=[...s.products.values()].map(p=>({...p,quantities:[...p.quantities].map(([unit,micro])=>({unit,quantity:micro/1000000})),orderIds:[...p.orderIds].sort()})).sort((a,b)=>a.name.localeCompare(b.name));
+   const quantities=products.flatMap(p=>p.quantities),tasks=products.flatMap(p=>p.tasks);
+   const taskTotals=new Map();
+   for(const task of tasks){if(!taskTotals.has(task.task))taskTotals.set(task.task,[]);taskTotals.get(task.task).push(task);}
+   return {...s,products,total:total(quantities),packs:tasks.reduce((sum,p)=>sum+p.packs,0),taskTotals:[...taskTotals].map(([name,items])=>({name,total:total(items)}))};
+  });
+ }
+ function html(data,catalog=[],includeDelivered=false){
+  const sections=build(data,catalog),stamp=share.timestamp(data.generatedAt),days=[...new Set(data.orders.map(o=>o.deliveryDate))].sort();
+  const line=(name,value)=>'<div class="slip-line"><span>'+escape(name)+'</span><strong>'+escape(value)+'</strong></div>';
+  const brand=title=>'<div class="slip-brand"><img src="../assets/myfarmbox-logo.webp" alt="MyFarmBox"><h2>'+escape(title)+'</h2><p>Delivery: '+escape(days.map(share.day).join('; ')||'No orders selected')+'</p><p>Consolidated: '+escape(stamp)+'</p></div>';
+  const footer=lines=>'<div class="slip-footer">'+lines+'<p>'+escape(data.preparedBy?'Prepared by: '+data.preparedBy:'MyFarmBox')+'</p><p>100% Natural Produce</p></div>';
+  const overall=total(sections.flatMap(s=>s.products.flatMap(p=>p.quantities)));
+  const productCount=new Set(sections.flatMap(s=>s.products.map(p=>p.id))).size;
+  const summary=line('Selected orders',data.orderCount)+line('Products',productCount)+sections.map(s=>line(s.name,s.total)).join('');
+  let output='<section class="warehouse-slip" data-slip="overview">'+brand('Consolidation overview')+
+   '<p>Consolidation: '+escape(share.day(data.from))+' to '+escape(share.day(data.to))+'</p>'+
+   (includeDelivered?'<p>Includes delivered orders</p>':'')+'<h3>Orders list</h3>'+
+   data.orders.map(o=>'<div class="slip-order"><strong>'+escape(o.id)+' · '+escape(o.name)+'</strong><div>'+escape(share.day(o.deliveryDate))+'</div></div>').join('')+
+   '<h3>Summary</h3>'+summary+footer(line('Total quantity',overall)+line('Total packs',qty(sections.reduce((sum,s)=>sum+s.packs,0))))+'</section>';
+  for(const section of sections){
+   output+='<section class="warehouse-slip" data-slip="'+section.id+'">'+brand(section.name)+'<h3>Total · '+escape(section.total)+'</h3>'+
+    section.products.map(p=>line(p.name,total(p.quantities))).join('')+'<h3>'+escape(section.taskTitle)+'</h3>'+
+    '<p>Tick once all listed work for the product is complete.</p>';
+   if(!section.products.length)output+='<p>No work for this section.</p>';
+   for(const product of section.products){
+    output+='<div class="slip-task"><div class="slip-task-title"><span class="slip-checkbox" aria-label="Task complete"></span><strong>'+escape(product.name)+'</strong></div>'+
+     '<strong>'+escape(total(product.quantities))+'</strong>'+
+     product.tasks.map(task=>'<p>'+escape(task.task)+' · '+escape(share.packLine(task))+' · '+escape(qty(task.quantity)+' '+task.unit)+'</p>').join('')+
+     '<small>Orders: '+escape(product.orderIds.join(', '))+'</small></div>';
+   }
+   output+=footer(line('Products',section.products.length)+line('Total quantity',section.total)+section.taskTotals.map(t=>line(t.name,t.total)).join('')+line('Total packs',qty(section.packs)))+'</section>';
+  }
+  return output;
+ }
+ const api={build,html};
+ if(typeof module!=='undefined')module.exports=api;
+ if(typeof window!=='undefined')window.MFBWarehouseSlips=api;
+})();
