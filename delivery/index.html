@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>MyFarmBox – Delivery Dashboard</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    :root{
+      --bg:#F5F5DC;
+      --card:#FFFDF4;
+      --text:#333333;
+      --muted:#6b6b6b;
+      --line:#e6e1c8;
+
+      --brand:#228B22;
+      --brand-strong:#1d741d;
+
+      --accent:#D4AF37;
+      --dark:#333333;
+
+      --shadow:0 10px 30px rgba(51,51,51,.10);
+      --shadow2:0 18px 40px rgba(51,51,51,.14);
+
+      --mfb:#228B22;
+      --phone:#2563eb;
+      --tm:#f59e0b;
+      --picked:#dc2626;
+      --delivered:#16a34a;
+      --partner:#D4AF37;
+
+      --mfbBg:#eaf5e3;
+      --mfbLine:#aad3aa;
+
+      --phoneBg:#eff6ff;
+      --phoneLine:#93c5fd;
+
+      --tmBg:#fff7ed;
+      --tmLine:#fdba74;
+
+      --pickedBg:#fef2f2;
+      --pickedLine:#fecaca;
+
+      --doneBg:#ecfdf5;
+      --doneLine:#86efac;
+
+      --focus:#D4AF37;
+      --appMax:460px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;
+      background:linear-gradient(180deg,#faf8ee 0%, #F5F5DC 100%);
+      color:var(--text);
+    }
+
+    .app{
+      width:100%;
+      max-width:var(--appMax);
+      margin:0 auto;
+      min-height:100vh;
+      background:transparent;
+      position:relative;
+    }
+
+    .app.desktop-view{
+      max-width:1180px;
+    }
+
+    .app.mobile-view{
+      max-width:460px;
+    }
+
+    header{
+      position:sticky;
+      top:0;
+      z-index:20;
+      background:rgba(245,245,220,.92);
+      backdrop-filter:blur(14px);
+      -webkit-backdrop-filter:blur(14px);
+      border-bottom:1px solid rgba(230,225,200,.9);
+      padding:10px 12px;
+      padding-top:max(10px, env(safe-area-inset-top));
+    }
+
+    .top{
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+    }
+
+    .topMain{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+    }
+
+    .brand{
+      font-weight:1000;
+      font-size:18px;
+      letter-spacing:-.2px;
+      color:var(--brand);
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+
+    .brand::before{
+      content:"●";
+      color:var(--brand);
+      font-size:14px;
+      line-height:1;
+    }
+
+    .subTop{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+    }
+
+    .headerControls{
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+    }
+
+    .topActionRow{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+    .pill{
+      display:inline-flex;
+      gap:8px;
+      align-items:center;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      color:var(--muted);
+      font-size:11px;
+      background:#fffdf6;
+      font-weight:800;
+    }
+
+    .livePill{
+      display:inline-flex;
+      gap:8px;
+      align-items:center;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid #b8d7bb;
+      background:#eef8ea;
+      color:#1d741d;
+      font-size:11px;
+      font-weight:900;
+    }
+    .livePill.paused{
+      border-color:#e7d48a;
+      background:#fff7ed;
+      color:#92400e;
+    }
+
+    .btn{
+      border:1px solid var(--line);
+      background:#fffdf6;
+      border-radius:16px;
+      padding:10px 12px;
+      font-weight:1000;
+      cursor:pointer;
+      font-size:13px;
+      min-height:42px;
+      box-shadow:0 2px 10px rgba(51,51,51,.04);
+      color:var(--text);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+    .btn.ghost{background:#fffdf6}
+    .btn.small{
+      padding:9px 11px;
+      border-radius:14px;
+      font-size:12px;
+      min-height:38px;
+    }
+    .btn.disabled{opacity:.45;pointer-events:none}
+    .btn.green{background:var(--delivered);border-color:var(--delivered);color:#fff}
+    .btn.orange{background:var(--tm);border-color:var(--tm);color:#111827}
+    .btn.red{background:var(--picked);border-color:var(--picked);color:#fff}
+    .btn.blue{background:var(--phone);border-color:var(--phone);color:#fff}
+    .btn.tm{background:var(--tm);border-color:var(--tm);color:#111827}
+
+    .btn:active,
+    .pillBtn:active,
+    .stepBtn:active{
+      transform:scale(.98);
+    }
+
+      input,select,textarea{
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:9px 11px;
+      font-size:13px;
+      background:#fffdf6;
+      width:100%;
+      color:var(--text);
+    }
+    textarea{width:100%;min-height:76px;resize:vertical}
+
+    .wrap{
+    padding:8px;
+    display:grid;
+    gap:8px;
+    padding-bottom:calc(120px + env(safe-area-inset-bottom));
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:8px;
+    align-items:start;
+  }
+
+    .card{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:24px;
+      box-shadow:
+        0 8px 24px rgba(15,23,42,.06),
+        0 2px 8px rgba(15,23,42,.04);
+      overflow:hidden;
+      height:auto;
+      scroll-margin-top:120px;
+    }
+
+    #map{
+      height:26vh;
+      min-height:200px;
+      width:100%;
+      border-bottom:1px solid rgba(230,225,200,.7);
+      margin-bottom:18px;
+    }
+
+    .kpis{
+      display:grid;
+      grid-template-columns:repeat(2,1fr);
+      gap:8px;
+      padding:10px;
+    }
+    .kpi{
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:10px 10px;
+      background:#fff;
+      display:flex;
+      flex-direction:column;
+      gap:4px;
+      transition:transform .15s ease, box-shadow .15s ease;
+      min-height:64px;
+    }
+    .kpi:active{transform:translateY(1px)}
+    .kpi .n{
+      font-size:18px;
+      font-weight:1100;
+      line-height:1;
+      letter-spacing:-.2px;
+    }
+    .kpi .t{
+      font-size:11px;
+      font-weight:900;
+      opacity:.95;
+    }
+    .kpi.k-total{ background:#fffdf4; border-color:#e6e1c8; }
+    .kpi.k-delivered{ background:#ecfdf5; border-color:#86efac; }
+    .kpi.k-delivering{ background:#fef2f2; border-color:#fecaca; }
+    .kpi.k-notdelivered{ background:#fff7ed; border-color:#fdba74; }
+
+    .section{padding:14px;border-top:1px solid var(--line)}
+    .h{font-weight:1000}
+    .muted{color:var(--muted);font-size:12px}
+
+    .legend{
+    padding:8px 10px;
+    border-top:1px solid var(--line);
+    display:flex;
+    gap:6px;
+    flex-wrap:wrap;
+    align-items:center;
+    background:rgba(255,253,244,.95);
+    position:sticky;
+    bottom:0;
+    z-index:2;
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+    }
+    .legendItem{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:7px 9px;
+      border:1px solid var(--line);
+      border-radius:999px;
+      background:#fffdf6;
+      font-size:10px;
+      font-weight:900;
+      color:#334155;
+    }
+    .legendShape{display:inline-block;flex:0 0 auto}
+    .shapeCircle{width:12px;height:12px;border-radius:999px;background:var(--mfb);box-shadow:0 2px 8px rgba(0,0,0,.18)}
+    .shapeSquare{width:12px;height:12px;border-radius:3px;background:var(--phone);box-shadow:0 2px 8px rgba(0,0,0,.18)}
+    .shapeDiamond{width:12px;height:12px;background:var(--tm);transform:rotate(45deg);box-shadow:0 2px 8px rgba(0,0,0,.18)}
+    .shapeTriangle{
+      width:0;height:0;
+      border-left:7px solid transparent;
+      border-right:7px solid transparent;
+      border-top:12px solid var(--partner);
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,.18));
+    }
+    .shapeRed{
+      width:12px;height:12px;border-radius:999px;background:var(--picked);box-shadow:0 2px 8px rgba(0,0,0,.18)
+    }
+    .shapeCheck{
+      width:16px;height:16px;border-radius:999px;background:var(--delivered);position:relative;box-shadow:0 2px 8px rgba(0,0,0,.18)
+    }
+    .shapeCheck:after{
+      content:"";
+      position:absolute;
+      left:5px; top:2px;
+      width:4px; height:8px;
+      border:solid #fff;
+      border-width:0 2px 2px 0;
+      transform:rotate(45deg);
+    }
+
+    .listHeader{
+    padding:8px 10px;
+    border-bottom:1px solid var(--line);
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    gap:6px;
+    position:sticky;
+    top:0px;
+    z-index:8;
+    background:rgba(255,253,244,.99);
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+    box-shadow:0 4px 10px rgba(51,51,51,.04);
+    }
+
+    .filterStack{
+      display:grid;
+      gap:6px;
+    }
+
+    .listBody{
+      max-height:none;
+      overflow:visible;
+      min-height:unset;
+      padding-top:14px;
+    }
+
+    .listBody > .item:first-child{
+      margin-top:2px;
+    }
+
+    #listCard{
+      align-self:start;
+      margin-top:0px;
+    }
+
+    #viewerTableSection{
+      margin-top:0;
+    }
+
+    body[data-mode="VIEWER"] #listCard{
+      min-height:auto;
+    }
+
+    body[data-mode="VIEWER"] .listBody{
+      min-height:auto;
+    }
+
+    body[data-mode="VIEWER"] #pickedPremium:empty{
+      display:none;
+    }
+    
+
+    .iname{
+    font-weight:1000;
+    font-size:14px;
+    line-height:1.12;
+    }
+
+    .meta{
+      margin-top:4px;
+      font-size:11px;
+      color:#475569;
+      line-height:1.28;
+    }
+
+    .item{
+      padding:9px 10px;
+      border-bottom:1px solid var(--line);
+      display:flex;
+      gap:8px;
+      justify-content:space-between;
+      align-items:flex-start;
+      transition:transform .15s ease, box-shadow .15s ease, background .15s ease;
+    }
+    .item:last-child{border-bottom:0}
+    .item.alt{background:#fbfcf4}
+    .item:active{
+      transform:scale(.995);
+      background:#f8faf0;
+    }
+
+      .badge{
+      font-size:10px;
+      font-weight:1000;
+      padding:6px 9px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      white-space:nowrap;
+    }
+    
+    .b-orange{background:#fff7ed;border-color:#fdba74;color:#9a3412}
+    .b-green{background:#ecfdf5;border-color:#86efac;color:#14532d}
+    .b-blue{background:#eff6ff;border-color:#93c5fd;color:#1e3a8a}
+    .b-red{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+    .b-grey{background:#f1f5f9;border-color:#cbd5e1;color:#0f172a}
+
+    .actions{
+      margin-top:10px;
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+    .mini{font-size:11px;color:var(--muted);font-weight:900}
+
+    .overlay{
+      position:fixed;inset:0;background:rgba(30,20,10,.38);
+      display:none;align-items:center;justify-content:center;padding:18px;z-index:9999
+    }
+    .panel{
+      width:min(420px,100%);
+      background:#fffdf6;border-radius:24px;border:1px solid var(--line);
+      box-shadow:0 20px 60px rgba(0,0,0,.25);padding:18px
+    }
+    .panelTitle{font-weight:1000;font-size:18px}
+    .panelDesc{color:var(--muted);font-size:13px;margin-top:6px;line-height:1.4}
+    .hr{height:1px;background:var(--line);margin:14px 0}
+    .spinner{display:inline-block;width:12px;height:12px;border:2px solid #cbbf9a;border-top-color:#333333;border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    .toast{
+      position:fixed;left:50%;transform:translateX(-50%);
+      bottom:calc(18px + env(safe-area-inset-bottom));
+      background:#333333;color:#fff;padding:12px 14px;border-radius:999px;
+      font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s ease;z-index:999
+    }
+    .toast.show{opacity:1}
+
+    .refreshBar{
+      position:fixed; left:50%; transform:translateX(-50%);
+      bottom: calc(78px + env(safe-area-inset-bottom));
+      background:#333333; color:#fff;
+      padding:10px 14px; border-radius:999px;
+      font-size:12px; font-weight:900;
+      display:none; gap:8px; align-items:center;
+      z-index:1000; box-shadow:0 10px 24px rgba(0,0,0,.18);
+    }
+    .refreshBar.show{display:inline-flex}
+
+    table{width:100%;border-collapse:collapse}
+    th,td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;font-size:12px}
+    th{color:var(--muted);font-weight:900;background:#faf8ee;position:sticky;top:0}
+
+    .triMarker{
+      width:0;height:0;
+      border-left:9px solid transparent;
+      border-right:9px solid transparent;
+      border-top:16px solid var(--partner);
+      filter: drop-shadow(0 6px 10px rgba(0,0,0,.18));
+    }
+    .partnerLabel{
+      background:rgba(255,253,244,.96);
+      border:1px solid #e5ddbf;
+      border-radius:999px;
+      padding:2px 8px;
+      font-size:11px;
+      font-weight:900;
+      color:#333333;
+      box-shadow:0 8px 18px rgba(0,0,0,.10);
+      white-space:nowrap;
+    }
+
+    .radioPill{
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      border:1px solid var(--line);
+      border-radius:16px;
+      overflow:hidden;
+      background:#fffdf6;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.6);
+    }
+    .radioPill button{
+    border:0;
+    background:transparent;
+    padding:8px 6px;
+    font-weight:1000;
+    cursor:pointer;
+    font-size:11px;
+    color:var(--dark);
+    min-height:36px;
+    transition:background .15s ease, color .15s ease;
+    -webkit-tap-highlight-color: transparent;
+    }
+    .radioPill button.active{background:var(--dark);color:#fff}
+
+    .sharePill{
+      display:inline-flex;
+      border:1px solid var(--line);
+      border-radius:14px;
+      overflow:hidden;
+      background:#fffdf6;
+    }
+    .sharePill button{
+      border:0;background:transparent;padding:9px 12px;font-weight:1000;cursor:pointer;font-size:12px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #shareOffBtn.active{background:var(--picked);color:#fff}
+    #shareOnBtn.active{background:var(--brand);color:#fff}
+
+    .pickedWrap{
+      padding:10px;
+      border:1px solid var(--pickedLine);
+      border-radius:20px;
+      background:linear-gradient(180deg,#fffdf4,#fef2f2);
+      box-shadow:
+        0 8px 24px rgba(15,23,42,.06),
+        0 2px 8px rgba(15,23,42,.04);
+    }
+    .pickedTitleRow{
+      display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap
+    }
+    .pickedTitle{
+      font-weight:1100;font-size:14px;display:flex;gap:8px;align-items:center
+    }
+    .pickedChip{
+      font-size:11px;font-weight:1100;border-radius:999px;padding:5px 9px;
+      background:#fffdf6;border:1px solid #fecaca;color:#991b1b;white-space:nowrap;
+    }
+    .pickedTools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .pickedCard{
+      margin-top:10px;background:#fffdf6;border:1px solid #fecaca;
+      border-radius:20px;box-shadow:0 12px 24px rgba(220,38,38,.07);overflow:hidden;
+      transition:transform .18s ease, box-shadow .18s ease;
+    }
+    .pickedCard:active{transform:scale(.997)}
+    .pickedHead{
+      padding:12px;
+      display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap;
+      background:linear-gradient(180deg,#fff5f5,#fffdf6);
+      border-bottom:1px solid #fecaca;
+      position:relative;
+    }
+    .pickedHead::after{
+      content:"";
+      position:absolute;
+      left:12px;
+      right:12px;
+      bottom:0;
+      height:1px;
+      background:linear-gradient(90deg, transparent, #fecaca, transparent);
+    }
+    .pickedName{
+      font-weight:1100;font-size:17px;display:flex;gap:8px;align-items:center;flex-wrap:wrap
+    }
+    .memberTag{
+      font-size:11px;font-weight:1100;
+      padding:4px 10px;border-radius:999px;
+      background:#ecfdf5;border:1px solid #86efac;color:#14532d;
+      white-space:nowrap;
+    }
+    .nearestBadge{
+      font-size:11px;font-weight:1100;padding:4px 10px;border-radius:999px;
+      background:#fff7ed;border:1px solid #fdba74;color:#9a3412;white-space:nowrap;display:none;
+    }
+    .pickedSub{margin-top:5px;color:#475569;font-size:12px;line-height:1.35}
+    .pickRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+    .pillBtn{
+      border:1px solid var(--line);
+      background:#fffdf6;
+      border-radius:999px;
+      padding:10px 12px;
+      font-weight:1100;
+      cursor:pointer;
+      font-size:12px;
+      color:#0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .pillBtn.selected{border-color: transparent;box-shadow:0 10px 24px rgba(15,23,42,.10);}
+    .pillBtn.selected.sel-green{ background:var(--delivered); color:#fff; border-color:var(--delivered); }
+    .pillBtn.selected.sel-orange{ background:var(--tm); color:#111827; border-color:var(--tm); }
+    .pillBtn.selected.sel-red{ background:var(--picked); color:#fff; border-color:var(--picked); }
+
+    .miniRow{padding:12px;display:flex;flex-direction:column;gap:8px;}
+    .miniStrip{border:1px solid var(--line);border-radius:16px;padding:10px;background:#fffdf6;}
+    .miniStrip.soft{background:linear-gradient(180deg,#ffffff 0%, #f8fafc 100%);border-color:#e2e8f0}
+    .miniStrip.tint2{background:linear-gradient(180deg,#f8fbff 0%, #eff6ff 100%);border-color:#d8d6bc}
+    .miniStrip.neutral{background:#fffdf6;border-color:#e6e1c8;}
+    .miniStrip.activeAction{background:#fff7ed;border-color:#fdba74;box-shadow:0 10px 24px rgba(245,158,11,.10);}
+    .miniT{font-weight:1100;font-size:12px;margin-bottom:8px;color:#0f172a}
+    .miniActions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .focusGlow{outline:3px solid var(--focus);outline-offset:3px;box-shadow:0 18px 40px rgba(167,139,250,.25);}
+
+    .mandStrip{
+      padding:10px;
+      display:grid;
+      grid-template-columns:1fr;
+      gap:8px;
+      border-bottom:1px solid #f3e8c2;
+      background:#fffdf6;
+    }
+    .mandBox{
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:10px;
+      background:linear-gradient(180deg,#ffffff 0%, #fbfdff 100%);
+    }
+    .mandLabel{font-size:11px;color:var(--muted);font-weight:1100;margin-bottom:8px;letter-spacing:.2px}
+    .mandInput{width:100%; padding:10px 10px; border-radius:14px}
+    .mandHint{font-size:10px;color:var(--muted);font-weight:900;margin-top:6px}
+    .detailStrip{border:1px solid var(--line);border-radius:16px;padding:10px;background:#faf8ee;}
+
+    .stepper{display:flex;gap:8px;align-items:center}
+    .stepBtn{
+      width:40px;height:40px;border-radius:14px;border:1px solid var(--line);
+      background:#fffdf6;font-weight:1100;cursor:pointer;display:inline-flex;
+      align-items:center;justify-content:center;user-select:none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .stepBtn:active{transform:scale(.98)}
+    .stepInput{flex:1;min-width:120px}
+
+    .slotPill{
+      display:inline-flex;gap:8px;align-items:center;
+      padding:5px 9px;border-radius:999px;
+      font-weight:1000;font-size:11px;white-space:nowrap;
+    }
+    .slot-morning{border:1px solid #fdba74;background:#fff7ed;color:#9a3412;}
+    .slot-evening{border:1px solid #93c5fd;background:#eff6ff;color:#1e3a8a;}
+
+    .orderPinWrap{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      transform:translateY(-6px);
+    }
+    .shapeWrap{
+      width:18px;height:18px;display:flex;align-items:center;justify-content:center;
+      flex:0 0 auto;filter:drop-shadow(0 2px 8px rgba(0,0,0,.20));
+    }
+    .orderShapeCircle{
+      width:13px;height:13px;border-radius:999px;background:var(--mfb);border:2px solid #fff;
+    }
+    .orderShapeSquare{
+      width:13px;height:13px;border-radius:3px;background:var(--phone);border:2px solid #fff;
+    }
+    .orderShapeDiamond{
+      width:12px;height:12px;background:var(--tm);border:2px solid #fff;transform:rotate(45deg);
+    }
+    .orderShapePicked{
+      width:14px;height:14px;border-radius:999px;background:var(--picked);border:2px solid #fff;
+    }
+    .orderShapeDone{
+      width:16px;height:16px;border-radius:999px;background:var(--delivered);border:2px solid #fff;position:relative;
+    }
+    .orderShapeDone:after{
+      content:"";
+      position:absolute;
+      left:4px; top:1px;
+      width:4px; height:8px;
+      border:solid #fff;
+      border-width:0 2px 2px 0;
+      transform:rotate(45deg);
+    }
+
+    .map-name-pill{
+      background:#fffdf6;
+      color:#111827;
+      padding:4px 10px;
+      border-radius:14px;
+      font-size:12px;
+      font-weight:700;
+      max-width:120px;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      display:inline-block;
+      box-shadow:0 2px 8px rgba(0,0,0,.16);
+      border:1px solid #e5ddbf;
+    }
+    .map-name-pill span{
+      display:inline-block;
+      min-width:max-content;
+      animation:pillScroll 8s linear infinite;
+    }
+    @keyframes pillScroll{
+      0%{transform:translateX(0)}
+      35%{transform:translateX(0)}
+      65%{transform:translateX(-35%)}
+      100%{transform:translateX(0)}
+    }
+
+    .sourceTag{
+      font-size:11px;font-weight:1100;padding:4px 10px;border-radius:999px;white-space:nowrap;
+      box-shadow:0 1px 2px rgba(15,23,42,.05);
+    }
+    .sourceTag.mfb{background:var(--mfbBg);border:1px solid var(--mfbLine);color:#166534}
+    .sourceTag.phone{background:var(--phoneBg);border:1px solid var(--phoneLine);color:#1d4ed8}
+    .sourceTag.tm{background:var(--tmBg);border:1px solid var(--tmLine);color:#9a3412}
+
+    #pickedPremium{
+      display:grid;
+      gap:10px;
+    }
+
+    .nativeBottomPad{height:24px}
+
+    @media(max-width:520px){
+      .topMain{
+        align-items:flex-start;
+      }
+
+      .topMain .btn{
+        min-width:78px;
+      }
+
+      .listHeader{
+        top:20px;
+        padding:12px 12px 10px;
+      }
+
+      .listBody{
+        padding-top:16px;
+      }
+
+      #map{
+      height:26vh;
+      min-height:200px;
+      width:100%;
+      border-bottom:1px solid rgba(230,225,200,.7);
+      margin-bottom:8px;
+      }
+
+      .kpis{
+        gap:8px;
+        padding:8px;
+      }
+
+      .kpi{
+        padding:9px 10px;
+        min-height:58px;
+        border-radius:14px;
+      }
+
+      .kpi .n{
+        font-size:16px;
+      }
+
+      .kpi .t{
+        font-size:10px;
+      }
+
+      .pickedWrap{
+        padding:8px;
+        border-radius:18px;
+      }
+
+      .pickedCard{
+        margin-top:8px;
+        border-radius:18px;
+      }
+
+      .pickedHead{
+        padding:10px;
+      }
+
+      .pickedName{
+        font-size:15px;
+        line-height:1.2;
+      }
+
+      .pickedSub{
+        font-size:11px;
+      }
+
+      .item{
+        padding:10px 12px;
+      }
+
+      .iname{
+        font-size:15px;
+      }
+
+      .meta{
+        font-size:11px;
+      }
+
+      .actions .btn.small{
+        flex:1 1 calc(50% - 8px);
+        justify-content:center;
+      }
+
+      .miniActions .btn.small{
+        flex:1 1 calc(50% - 8px);
+        justify-content:center;
+      }
+
+      .pickRow .pillBtn{
+        flex:1 1 100%;
+        text-align:center;
+      }
+    }
+
+    .card{
+      margin:0;
+    }
+
+    @media(min-width:700px){
+      body{padding:18px}
+      .app{
+        border-radius:32px;
+        overflow:hidden;
+        box-shadow:var(--shadow2);
+        border:1px solid rgba(226,232,240,.8);
+        background:linear-gradient(180deg,#faf8ee 0%, #F5F5DC 100%);
+      }
+      header{border-radius:32px 32px 0 0}
+      .kpis{grid-template-columns:repeat(4,1fr)}
+      .mandStrip{grid-template-columns:1fr 1fr 1fr}
+      #map{height:40vh}
+    }
+  </style>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="../staging/order-to-bill/config.js" defer></script>
+  <script src="../staging/order-to-bill/api.js?v=delivery1" defer></script>
+  <script src="../assets/team-access.js?v=delivery1" defer></script>
+  <script src="delivery.js" defer></script>
+  <style>
+    #work[hidden], #deliverySignIn[hidden], #driverBtn[hidden], #deliveryPilot[hidden] { display: none !important; }
+    #deliverySignIn { max-width: 26rem; margin: 12vh auto; padding: 1.5rem; }
+    #deliverySignIn a, #deliverySignOut { margin-top: 1rem; }
+    #deliveryPilot { padding: 0.5rem 1rem; background: #fff4d8; color: #593e15; }
+  </style>
+</head>
+
+<body data-page="delivery">
+<section id="deliverySignIn">
+  <a href="../team/">Team Desk</a>
+  <h1>Delivery Console</h1>
+  <div id="googleLogin"></div>
+  <p id="status" role="status" aria-live="polite">Sign in with your authorised team Google account.</p>
+  <p id="stage" hidden></p>
+  <button id="demoLogin" type="button" hidden>Sign in</button>
+</section>
+<div id="work" hidden>
+<div class="app">
+<p id="deliveryPilot" hidden>Preview mode. Delivery status and location updates are disabled.</p>
+
+<header>
+  <div class="top">
+    <div class="topMain">
+      <div class="brand">MyFarmBox Delivery</div>
+      <button class="btn ghost" id="switchModeBtn" type="button">Switch</button>
+      <button class="btn ghost" id="deliverySignOut" type="button">Sign out</button>
+    </div>
+
+    <div class="subTop">
+      <div class="pill"><span id="modePill">—</span><strong id="genAt">—</strong></div>
+      <div class="livePill" id="liveStatePill">Live refresh ON</div>
+    </div>
+
+    <div class="headerControls">
+      <div class="row" id="shareWrap" style="display:none">
+        <div class="mini">Share location</div>
+        <div class="sharePill">
+          <button id="shareOffBtn" class="active" type="button">Off</button>
+          <button id="shareOnBtn" type="button">On</button>
+        </div>
+      </div>
+
+      <div class="topActionRow">
+        <button class="btn primary" id="refreshBtn">Refresh</button>
+        <button class="btn ghost" id="myLocBtn">📍 My location</button>
+        <button class="btn ghost" id="viewToggleBtn">Desktop View</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="card">
+    <div class="kpis" id="kpis"></div>
+  </div>
+
+  <div id="pickedPremium"></div>
+
+  <div class="grid">
+    <div class="card">
+      <div id="map"></div>
+
+      <div class="legend">
+        <div class="legendItem"><span class="legendShape shapeCircle"></span> MFB</div>
+        <div class="legendItem"><span class="legendShape shapeSquare"></span> Phone Orders</div>
+        <div class="legendItem"><span class="legendShape shapeDiamond"></span> TM Deliveries</div>
+        <div class="legendItem"><span class="legendShape shapeRed"></span> Picked</div>
+        <div class="legendItem"><span class="legendShape shapeCheck"></span> Delivered</div>
+        <div class="legendItem"><span class="legendShape shapeTriangle"></span> Delivery Partner</div>
+      </div>
+    </div>
+
+    <div class="card" id="listCard">
+      <div class="listHeader">
+        <div style="font-weight:1000" id="listTitle">—</div>
+
+        <div class="filterStack">
+          <div class="radioPill" id="typeFilterPill" title="Filter delivery source">
+            <button id="typeAllBtn" type="button" class="active">All</button>
+            <button id="typeMfbBtn" type="button">MFB</button>
+            <button id="typePhoneBtn" type="button">Phone</button>
+            <button id="typeTmBtn" type="button">TM</button>
+          </div>
+
+          <select id="statusFilter">
+            <option value="ACTIVE" selected>Active deliveries</option>
+            <option value="ALL">All (including delivered)</option>
+            <option value="PENDING">New</option>
+            <option value="OUT_FOR_DELIVERY">Picked</option>
+            <option value="COMPLETED">Delivered</option>
+            <option value="NOT_DELIVERED">Not Delivered</option>
+            <option value="ISSUE">Issue</option>
+            <option value="OTHER">Other</option>
+          </select>
+
+          <input id="searchBox" placeholder="Search order id / name">
+        </div>
+      </div>
+
+      <div class="listBody" id="listBody"></div>
+
+      <div class="section" id="viewerTableSection" style="display:none">
+        <div class="h">Order timeline</div>
+        <div style="height:10px"></div>
+        <div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:14px">
+          <table>
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Name</th>
+                <th>Source</th>
+                <th>Status</th>
+                <th>Picked</th>
+                <th>Delivered</th>
+                <th>Completed</th>
+              </tr>
+            </thead>
+            <tbody id="viewerTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="refreshBar" id="refreshBar">
+  <span class="spinner"></span>
+  <span id="refreshText">Refreshing…</span>
+</div>
+
+<div class="overlay" id="modeModal">
+  <div class="panel">
+    <div class="panelTitle">How are you using this?</div>
+    <div class="panelDesc">Choose Viewer or Partner.</div>
+    <div class="hr"></div>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn ghost" id="viewerBtn">Just viewing</button>
+      <button class="btn primary" id="driverBtn">I'm a Partner</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="driverModal">
+  <div class="panel">
+    <div class="panelTitle">Partner login</div>
+    <div class="panelDesc">Select your name and enter PIN.</div>
+    <div class="hr"></div>
+
+    <div class="row" style="width:100%">
+      <select id="driverSelect" style="min-width:260px">
+        <option value="">Loading partners…</option>
+      </select>
+      <input id="pin" placeholder="PIN" inputmode="numeric" maxlength="6" style="min-width:140px">
+    </div>
+
+    <div style="height:10px"></div>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn ghost" id="driverCloseBtn">Close</button>
+      <button class="btn primary" id="driverLoginBtn">Continue</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="busyOverlay">
+  <div class="panel">
+    <div class="panelTitle"><span class="spinner"></span> <span id="busyTitle">Working…</span></div>
+    <div class="panelDesc" id="busyDesc">Loading data…</div>
+  </div>
+</div>
+
+
+<div class="nativeBottomPad"></div>
+</div>
+</div>
+</body>
+</html>

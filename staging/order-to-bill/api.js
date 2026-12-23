@@ -4,7 +4,7 @@ window.MFB = (() => {
   let token = "";
   let phoneToken = null;
   const memberAuth = window.MFBMemberAuth;
-  const memberPage = ["finance", "dashboard", "bill-payments", "account", "cart", "team", "packing", "members", "phone-orders", "availability", "consolidation", "payments"].includes(document.body?.dataset.page);
+  const memberPage = ["finance", "dashboard", "delivery", "bill-payments", "account", "cart", "team", "packing", "members", "phone-orders", "availability", "consolidation", "payments"].includes(document.body?.dataset.page);
   const persistentMemberPage = ['account','cart'].includes(document.body?.dataset.page);
   const persistentKey = 'mfb-member-session:v1:' + config.googleClientId;
   let memberSession='';
@@ -329,6 +329,29 @@ window.MFB = (() => {
     if (!result.ok) throw Error(result.error || "Request failed");
     return result.result;
   }
+  async function deliveryRequest(action, ...args) {
+    if (document.body?.dataset.page !== "delivery" || !config.deliveryApiUrl) {
+      throw Error("Delivery Console preview is awaiting its backend deployment.");
+    }
+    if (!validGoogleToken(token)) {
+      document.dispatchEvent(new Event("mfb:delivery-access-denied"));
+      throw Error("Your Google session expired. Sign in again.");
+    }
+    const response = await fetch(config.deliveryApiUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=UTF-8" },
+      cache: "no-store",
+      credentials: "omit",
+      body: JSON.stringify({ action, args, credential: token })
+    });
+    if (!response.ok) throw Error("Could not reach the Delivery Console.");
+    const result = await response.json();
+    if (result.code === "TEAM_ACCESS_DENIED") {
+      document.dispatchEvent(new Event("mfb:delivery-access-denied"));
+      throw Error(result.error);
+    }
+    return result;
+  }
   async function mutate(action, data) {
     const key = "mfb-pending:" + action + ":" + JSON.stringify(data);
     let id = sessionStorage.getItem(key);
@@ -408,6 +431,7 @@ window.MFB = (() => {
   }
   return {
     api,
+    deliveryRequest,
     mutate,
     auth,
     money,
