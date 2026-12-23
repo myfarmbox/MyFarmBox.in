@@ -1,55 +1,37 @@
 /**
- * Entry points for the GitHub-hosted console. Use a separate Apps Script
- * project with the delivery functions and bindings from the current console.
+ * Read-only gateway for the GitHub-hosted delivery preview.
+ * Deploy with the existing delivery viewer and its private Sheets bindings.
  */
 function doGet() {
   return deliveryJson_({ ok: false, error: 'Use the Delivery Console in Team Desk.' });
 }
 
 function doPost(event) {
+  const body = event?.postData?.contents;
+  if (typeof body !== 'string' || body.length > 10000) {
+    return deliveryJson_({ ok: false, error: 'Invalid delivery request.' });
+  }
   let request;
   try {
-    request = JSON.parse(event.postData.contents);
+    request = JSON.parse(body);
   } catch (_) {
     return deliveryJson_({ ok: false, error: 'Invalid delivery request.' });
   }
-
-  if (!request || typeof request.action !== 'string' || !Array.isArray(request.args)) {
+  if (!request || !Array.isArray(request.args) || request.args.length !== 0) {
     return deliveryJson_({ ok: false, error: 'Invalid delivery request.' });
   }
-
-  const actions = {
-    api_getViewerData,
-    api_getDriversForLogin,
-    api_driverLoginByPin,
-    api_logoutDriver,
-    api_getDriverData,
-    api_updateDelivery,
-    api_upsertDriverLocation
-  };
-  const accessCheck = request.action === 'deliveryAccess';
-  if (!accessCheck && !Object.prototype.hasOwnProperty.call(actions, request.action)) {
-    return deliveryJson_({ ok: false, error: 'Unknown delivery action.' });
+  if (request.action !== 'deliveryAccess' && request.action !== 'api_getViewerData') {
+    return deliveryJson_({ ok: false, error: 'Updates are disabled during the Delivery Console preview.' });
   }
-
   try {
     if (!hasDeliveryTeamAccess_(request.credential)) {
       return deliveryJson_({ ok: false, error: 'Team Desk session expired or delivery access denied.', code: 'TEAM_ACCESS_DENIED' });
     }
-
-    const live = PropertiesService.getScriptProperties().getProperty('DELIVERY_GITHUB_MODE') === 'live';
-    if (accessCheck) {
-      return deliveryJson_({ ok: true, mode: live ? 'live' : 'preview' });
+    if (request.action === 'deliveryAccess') {
+      return deliveryJson_({ ok: true, mode: 'preview' });
     }
-    if (!live && request.action !== 'api_getViewerData') {
-      return deliveryJson_({ ok: false, error: 'Updates are disabled during the Delivery Console preview.' });
-    }
-
-    return deliveryJson_(actions[request.action].apply(null, request.args));
-  } catch (error) {
-    if (/session expired|login required/i.test(String(error.message))) {
-      return deliveryJson_({ ok: false, error: 'Driver session expired. Sign in as a driver again.' });
-    }
+    return deliveryJson_(api_getViewerData());
+  } catch (_) {
     return deliveryJson_({ ok: false, error: 'The Delivery Console could not complete this request.' });
   }
 }
