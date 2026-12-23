@@ -25,19 +25,19 @@ async function setup(){
  const app=await setup(),button=app.document.getElementById('print');
  // Catalog never resolves: the work list and print button must already be ready.
  assert.equal(button.disabled,false);
- assert.equal(app.document.querySelectorAll('.warehouse-slip').length,4);
+ assert.equal(app.document.querySelectorAll('.warehouse-slip').length,5);
  assert.equal(app.document.body.dataset.slipPrintReady,'true');
  assert(app.document.getElementById('warehouseSlips').textContent.includes('Category to review'));
  // Image decoding failures must not block the Android print dialog.
  app.document.querySelectorAll('#warehouseSlips img').forEach(img=>{img.decode=()=>Promise.reject(Error('Logo unavailable'));});
  await button.onclick();assert.equal(app.printCalls(),1);assert.equal(button.disabled,false);
- assert.deepEqual(app.printJobs[0],['overview','greens','produce','pantry']);
+ assert.deepEqual(app.printJobs[0],['overview','greens','produce','pantry','preparation']);
  const selector=app.document.getElementById('printSection');
- for(const id of ['overview','greens','produce','pantry']){
+ for(const id of ['overview','greens','produce','pantry','preparation']){
   for(const option of selector.querySelectorAll('option'))option.removeAttribute('selected');
   selector.querySelector('option[value="'+id+'"]').setAttribute('selected','');
   selector.onchange();
-  assert.equal(app.document.querySelectorAll('.slip-single').length,4);
+  assert.equal(app.document.querySelectorAll('.slip-single').length,5);
   await button.onclick();
   assert.deepEqual(app.printJobs.at(-1),[id],'Each section must be sent in its own print job');
  }
@@ -48,9 +48,9 @@ async function setup(){
  app.document.getElementById('dates').onsubmit({preventDefault(){}});await new Promise(setImmediate);
  assert.equal(button.disabled,false);assert.equal(app.document.body.dataset.slipPrintReady,'false');
  assert(app.document.getElementById('status').textContent.includes('standard layout'));
- await button.onclick();assert.equal(app.printCalls(),6);
+ await button.onclick();assert.equal(app.printCalls(),7);
  // No selected orders is still a valid reason to disable printing.
  const all=app.document.getElementById('selectAllOrders');all.checked=false;all.onchange();
  assert.equal(button.disabled,true);assert.equal(app.document.querySelectorAll('.warehouse-slip').length,0);
- console.log('Print button regression checks passed: pending catalog, missing category, logo failure, four separate group jobs, template fallback and empty selection.');
+ console.log('Print button regression checks passed: pending catalog, missing category, logo failure, five separate group jobs, template fallback and empty selection.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
- const layouts={thermal58:{page:'auto',margin:'0',width:'48mm',font:'10pt',hint:'Select 58 mm paper, 100% scale; turn browser headers and footers off. Work list: four slips. Enable cut after each page in your print service if supported.'},a5:{page:'A5 portrait',margin:'10mm',width:'128mm',font:'10pt',hint:'Select A5 portrait, 100% scale; turn browser headers and footers off.'},a4:{page:'A4 portrait',margin:'12mm',width:'186mm',font:'11pt',hint:'Select A4 portrait, 100% scale; turn browser headers and footers off.'}};
+ const layouts={thermal58:{page:'auto',margin:'0',width:'48mm',font:'10pt',hint:'Select 58 mm paper, 100% scale; turn browser headers and footers off. Work list: overview, three category slips and one Preparation slip. Enable cut after each page in your print service if supported.'},a5:{page:'A5 portrait',margin:'10mm',width:'128mm',font:'10pt',hint:'Select A5 portrait, 100% scale; turn browser headers and footers off.'},a4:{page:'A4 portrait',margin:'12mm',width:'186mm',font:'11pt',hint:'Select A4 portrait, 100% scale; turn browser headers and footers off.'}};
  const fonts={small:8,medium:10,large:12};
  function nextDelivery(day){const d=new Date(day+'T00:00:00Z');while(![0,3].includes(d.getUTCDay()))d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10);}
  function warehouseRange(now=new Date()){

@@ -23,10 +23,10 @@ const server=http.createServer((req,res)=>{
   },{source,catalog});
   for(const file of ['warehouse-share.js','warehouse-slips.js','warehouse-print.js','warehouse.js'])await page.addScriptTag({url:file});
   await page.waitForSelector('#print:enabled');
-  assert.equal(await page.locator('.warehouse-slip').count(),4);
+  assert.equal(await page.locator('.warehouse-slip').count(),5);
   assert.equal(await page.locator('#warehouseSlips').isVisible(),false);
   await page.locator('[data-order="B"] input').uncheck();
-  assert.equal(await page.locator('#warehouseSlips .slip-checkbox').count(),4);
+  assert.equal(await page.locator('#warehouseSlips .slip-checkbox').count(),7);
   assert(!(await page.locator('#warehouseSlips').textContent()).includes('Excluded member'));
   await page.locator('#print').click();await page.waitForFunction(()=>window.printCalls===1);
   await page.emulateMedia({media:'print'});
@@ -34,7 +34,7 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.locator('#warehouseSlips').isVisible(),true);
   assert.equal(await page.locator('#work').isVisible(),false);
   assert.equal(await page.locator('#reportEnd').isVisible(),false);
-  assert.deepEqual(await page.locator('.warehouse-slip').evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).breakBefore)),['auto','page','page','page']);
+  assert.deepEqual(await page.locator('.warehouse-slip').evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).breakBefore)),['auto','page','page','page','page']);
   assert.equal(await page.locator('.slip-brand img').evaluateAll(nodes=>nodes.every(n=>n.complete&&n.naturalWidth>0)),true);
   const overflow=await page.locator('.warehouse-slip').evaluateAll(nodes=>nodes.some(n=>n.scrollWidth>n.clientWidth+1));
   assert.equal(overflow,false,'Thermal slips must fit their paper width');
@@ -50,6 +50,6 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.locator('.warehouse-slip').count(),0);
   assert.equal(await page.locator('#print').isDisabled(),true);
   assert.deepEqual(errors,[]);
-  console.log('Warehouse browser checks: four slips, thermal width, page breaks, logos, order selection and stock printing passed.');
+  console.log('Warehouse browser checks: five slips, thermal width, page breaks, logos, order selection and stock printing passed.');
  }finally{await browser.close();server.close();}
 })().catch(error=>{console.error(error);server.close();process.exitCode=1;});
