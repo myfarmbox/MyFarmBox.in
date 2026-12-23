@@ -25,12 +25,13 @@
 </script>
 <script src="../assets/team-nav.js?v=billpayments2" defer>
 </script>
+<script src="../assets/team-install.js?v=1" defer></script>
 <script src="team.js?v=premium2" defer>
 </script>
 <script src="../assets/site-footer.js?v=clean2" defer>
 </script>
 <link rel="stylesheet" href="../assets/brand.css?v=logo1">
-<link rel="stylesheet" href="team.css?v=premium1">
+<link rel="stylesheet" href="team.css?v=install1">
 </head>
 <body data-page="team">
   <header class="header team-header">
@@ -49,6 +50,13 @@
     <div class="team-hero">
       <h1>Team Desk</h1>
       <p>Manage orders, harvest preparation and member accounts.</p>
+      <button id="installTeamDesk" class="team-install" type="button" aria-expanded="false" aria-controls="teamInstallHelp"><img src="app-icon-192.png" alt="" width="36" height="36"><span>Install Team Desk</span></button>
+      <div id="teamInstallHelp" class="team-install-help" hidden>
+        <p><strong>Add Team Desk to your home screen</strong></p>
+        <ol><li>Open this Team Desk page in your browser.</li><li>In Brave, tap the ⋮ menu and choose Add to Home screen. Older versions may say Install and create shortcut. In Chrome, choose Add to Home screen or Install app.</li><li>Confirm Add or Install. Look for the black MyFarmBox icon on your home screen.</li></ol>
+        <p>On iPhone or iPad, use Safari → Share → Add to Home Screen. If Team Desk is already installed, open its black icon from your home screen.</p>
+        <button id="closeTeamInstallHelp" type="button">Close</button>
+      </div>
     </div>
     <section class="team-signin" aria-labelledby="signin-title">
       <h2 id="signin-title">Team sign-in</h2>

@@ -277,3 +277,5 @@ body[data-page="team"] .team-menu nav a {
     transition: none;
   }
 }
+
+.team-install{display:inline-flex;align-items:center;gap:10px;margin-top:16px;min-height:48px;padding:8px 16px 8px 8px;border:1px solid #203d30;border-radius:12px;background:#fff;color:#203d30;font:inherit;font-weight:700;cursor:pointer}.team-install img{width:36px;height:36px;border-radius:8px}.team-install[hidden],.team-install-help[hidden]{display:none!important}.team-install-help{max-width:620px;margin-top:14px;padding:16px;border:1px solid #dce1d5;border-radius:12px;background:#fff}.team-install-help li{margin:8px 0}.team-install-help p{font-size:.95rem;line-height:1.5}.team-install-help button{min-height:44px}@media print{.team-install,.team-install-help{display:none!important}}
