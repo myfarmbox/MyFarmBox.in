@@ -44,7 +44,8 @@ td:first-child { font-weight:700; font-size:11px; padding-right:4px; }
 .payment-section { text-align:center; border-top:1px dashed #000; padding-top:8px; margin-top:10px; break-inside:avoid; }
 .payment-qr { display:block; width:40mm; height:40mm; padding:3mm; background:#fff; margin:4px auto; image-rendering:pixelated; }
 .payment-note { font-size:9px; }
-footer { border-top:1px dashed #000; padding-top:10px; margin-top:12px; font-size:10px; }
+footer { border-top:1px dashed #000; padding-top:8px; margin-top:10px; font-size:10px; break-inside:avoid; }
+.receipt-end { height:15mm; display:block; }
 .tagline { font-weight:700; }
 .contact { font-size:8px; white-space:nowrap; margin-top:8px; }
 @media print { body { -webkit-print-color-adjust:exact; print-color-adjust:exact; } tr { break-inside:avoid; } }
@@ -106,7 +107,7 @@ footer { border-top:1px dashed #000; padding-top:10px; margin-top:12px; font-siz
       const qr=make('img',undefined,'payment-qr');qr.src=paymentQr;qr.alt='UPI payment QR for the final billed amount';section.append(qr);
       section.append(make('p','Order '+order.id,'payment-note'),make('p','Payment subject to verification','payment-note'));doc.body.append(section);
     }
-    const footer=make('footer');footer.append(make('p','We Harvest For Families, Not For Shelves.','tagline'),make('p','100% Natural Produce'),make('p','myfarmbox.in | +91 94296 93559','contact'));doc.body.append(footer);
+    const footer=make('footer');footer.append(make('p','We Harvest For Families.','tagline'),make('p','Not For Shelves.','tagline'),make('p','100% Natural Produce'),make('p','myfarmbox.in | +91 94296 93559','contact'));doc.body.append(footer,make('div',undefined,'receipt-end'));
     return logo;
   }
   return {render,css,number,signed,paymentLink,lineDetails};
