@@ -168,7 +168,7 @@
     try {
       const paymentQr=makePaymentQr(bill),order=selected;
       const doc=document.implementation.createHTMLDocument('');
-      MFBReceipt.render(doc,order,{bill,logoUrl:bill?undefined:new URL('../assets/myfarmbox-logo.webp',location.href).href,paymentQr});
+      MFBReceipt.render(doc,order,{bill,logoUrl:new URL('../assets/myfarmbox-logo.webp',location.href).href,paymentQr});
       root=document.createElement('section');root.id='mfbReceiptPrintRoot';root.hidden=true;
       root.append(...Array.from(doc.body.childNodes));document.body.append(root);
       style=document.createElement('style');
