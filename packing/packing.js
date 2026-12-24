@@ -160,19 +160,29 @@
       if($('previewStatus'))$('previewStatus').textContent=bill?'Saved final bill':'Packing slip preview';
     }catch(e){doc.body.replaceChildren();if($('previewStatus'))$('previewStatus').textContent=e.message;}
   }
+  let receiptPrintBusy=false;
   async function print(bill){
-    if(!selected||bill&&!selected.bill)return;
-    let win;
+    if(!selected||bill&&!selected.bill||receiptPrintBusy)return;
+    receiptPrintBusy=true;
+    let root,style;
     try {
       const paymentQr=makePaymentQr(bill),order=selected;
-      win=window.open('','_blank');if(!win)return status('Allow popups to print.',true);
-      const logo=MFBReceipt.render(win.document,order,{bill,logoUrl:new URL('../assets/myfarmbox-logo.webp',location.href).href,paymentQr});
-      await Promise.all([...win.document.images].map(image=>image.complete?Promise.resolve():new Promise(resolve=>{image.addEventListener('load',resolve,{once:true});image.addEventListener('error',resolve,{once:true});setTimeout(resolve,4000);})));
-      if(logo&&!logo.naturalWidth)logo.remove();
-      if(paymentQr&&!win.document.querySelector('.payment-qr')?.naturalWidth)throw new Error('Payment QR did not load. Please print again.');
-      if(win.document.fonts?.ready)await Promise.race([win.document.fonts.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
-      if(!win.closed){window.MFBTeamPrint?window.MFBTeamPrint.print(win):(win.focus(),win.print());}
-    } catch(e){if(win&&!win.closed)win.close();status('Could not prepare the receipt. '+e.message,true);}
+      const doc=document.implementation.createHTMLDocument('');
+      MFBReceipt.render(doc,order,{bill,logoUrl:new URL('../assets/myfarmbox-logo.webp',location.href).href,paymentQr});
+      root=document.createElement('section');root.id='mfbReceiptPrintRoot';root.hidden=true;
+      root.append(...Array.from(doc.body.childNodes));document.body.append(root);
+      style=document.createElement('style');
+      style.textContent='@media print {'+MFBReceipt.css.replace(/@media print\s*\{[^}]*\}\s*tr\s*\{[^}]*\}\s*\}/,'')+' body > :not(#mfbReceiptPrintRoot){display:none!important} html,body{width:48mm!important;min-width:0!important;margin:0 auto!important;padding:0!important;overflow:visible!important;height:auto!important} #mfbReceiptPrintRoot{display:block!important;width:48mm!important;margin:0!important;padding:0!important;position:static!important;visibility:visible!important} #mfbReceiptPrintRoot *{visibility:visible!important} }';
+      document.head.append(style);
+      await Promise.all([...root.querySelectorAll('img')].map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.addEventListener('load',resolve,{once:true});img.addEventListener('error',resolve,{once:true});setTimeout(resolve,4000);})));
+      const logo=root.querySelector('.logo');if(logo&&!logo.naturalWidth)logo.remove();
+      if(paymentQr&&!root.querySelector('.payment-qr')?.naturalWidth)throw Error('Payment QR did not load. Please print again.');
+      const cleanup=()=>{root?.remove();style?.remove();receiptPrintBusy=false;};
+      window.addEventListener('afterprint',cleanup,{once:true});
+      window.MFBTeamPrint?window.MFBTeamPrint.print():window.print();
+      // Keep the print DOM available for Android's asynchronous print service.
+      setTimeout(cleanup,120000);
+    }catch(e){root?.remove();style?.remove();receiptPrintBusy=false;status('Could not prepare the receipt. '+e.message,true);}
   }
   $('printSlip').onclick=()=>print(false);$('printBill').onclick=()=>print(true);
   document.addEventListener?.('mfb:manual-bill-saved',()=>load(true).catch(()=>{}));
