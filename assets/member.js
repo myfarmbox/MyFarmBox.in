@@ -222,9 +222,9 @@ function render() {
   $("total").textContent = catalogueReady ? coins(total) : "—";
   if ($("cartListTotal")) $("cartListTotal").textContent = catalogueReady ? coins(total) : "—";
   if ($("cartListTotalRow")) $("cartListTotalRow").hidden = !lines.length;
-  const orderingGrace = Date.now() >= Date.parse('2026-12-11T00:00:00+05:30') && Date.now() < Date.parse('2026-12-25T00:00:00+05:30');
+  const orderingGrace = Date.now() >= Date.parse('2026-12-11T00:00:00+05:30') && Date.now() < Date.parse('2027-02-01T00:00:00+05:30');
   if (member?.openingReady && orderingGrace && total > member.coins) {
-    if ($('cartWalletHint')) $('cartWalletHint').textContent = 'You can place your order during the transition. Please load Coins to settle your balance.';
+    if ($('cartWalletHint')) $('cartWalletHint').textContent = 'You can place orders with a negative balance through 31 January 2027. Please load Coins to settle your balance.';
   } else if (member?.openingReady && member.coins < 0) {
     if ($("cartWalletHint")) $("cartWalletHint").textContent = "Load " + preciseCoins(-member.coins) + " Coins to clear your balance.";
     valid = false;
