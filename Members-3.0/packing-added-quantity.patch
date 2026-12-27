@@ -1,0 +1,5 @@
+--- a/OrderWorkflow.gs
++++ b/OrderWorkflow.gs
+@@ -309 +309 @@
+-          draft.push({lineId,actual:null,skipped:false});
++          draft.push({lineId,actual:packingAddedActual_(input,unit),skipped:false});

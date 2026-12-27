@@ -84,7 +84,7 @@
   });
   function extraTools(order){
     $('saveProgress').hidden=!editable();$('draftTools').hidden=!editable();$('refundTools').hidden=order.state!=='Delivered'||!order.bill;
-    $('addItemSearch').value='';$('addVariant').value='';$('selectedAddItem').textContent='';$('addItemResults').replaceChildren();$('addDraftItem').disabled=true;$('addQuantity').value='1';$('addSearchHint').textContent='Type the first 3 characters of the product name.';
+    $('addItemSearch').value='';$('addVariant').value='';$('selectedAddItem').textContent='';$('addItemResults').replaceChildren();$('addDraftItem').disabled=true;$('addQuantity').value='';$('addQuantityLabel').textContent='Actual quantity';$('addSearchHint').textContent='Type the first 3 characters of the product name.';
     const renderAddSearch=()=>{
       const query=$('addItemSearch').value.trim().toLocaleLowerCase();
       $('addVariant').value='';$('selectedAddItem').textContent='';$('addDraftItem').disabled=true;$('addItemResults').replaceChildren();
@@ -93,7 +93,7 @@
       let count=0;
       for(const product of matches)for(const variant of product.variants){
         count++;const button=el('button',product.name+' · '+variant.label+' · '+amount(variant.price)+(variant.status&&variant.status!=='Active'?' · ['+variant.status+']':''),'add-item-result');button.type='button';
-        button.onclick=()=>{if(working||!editable())return;$('addVariant').value=variant.id;$('selectedAddItem').textContent='Selected: '+product.name+' · '+variant.label;$('addQuantity').min=String(variant.min||1);$('addQuantity').max=String(variant.max||99);$('addQuantity').value=String(variant.min||1);$('addDraftItem').disabled=false;};
+        button.onclick=()=>{if(working||!editable())return;try{const measure=MFBPackingAddedQuantity.settings(variant);$('addVariant').value=variant.id;$('selectedAddItem').textContent='Selected: '+product.name+' · '+variant.label+' · Enter the actual '+measure.unit+' being packed.';$('addQuantityLabel').textContent='Actual quantity ('+measure.unit+')';$('addQuantity').min=measure.min;$('addQuantity').step=measure.step;$('addQuantity').max='1000000';$('addQuantity').value=String(measure.value);$('addDraftItem').disabled=false;}catch(error){$('addSearchHint').textContent=error.message;}};
         $('addItemResults').append(button);
       }
       $('addSearchHint').textContent=count?count+' matching pack options. Select one below.':'No products start with “'+$('addItemSearch').value.trim()+'”.';
@@ -125,7 +125,7 @@
     $('confirmRefund').onclick=()=>save('refundOrderItems',{order:selected.id,items:selections.filter(i=>i.check.checked).map(i=>({lineId:i.lineId,percent:Number(i.range.value)}))});
   }
   $('saveProgress').onclick=()=>save('saveOrderProgress',{order:selected.id,lines:draft});
-  $('addDraftItem').onclick=()=>{if(!editable()||working)return;if(!$('addVariant').value){$('addSearchHint').textContent='Search and select a product and pack first.';return;}save('saveOrderProgress',{order:selected.id,lines:draft,additions:[{variant:$('addVariant').value,quantity:Number($('addQuantity').value)}]});};
+  $('addDraftItem').onclick=()=>{if(!editable()||working)return;const variant=catalog.flatMap(p=>p.variants).find(v=>v.id===$('addVariant').value);if(!variant){$('addSearchHint').textContent='Search and select a product and pack first.';return;}try{const addition=MFBPackingAddedQuantity.request(variant,$('addQuantity').value);save('saveOrderProgress',{order:selected.id,lines:draft,additions:[addition]});}catch(error){$('addSearchHint').textContent=error.message;status(error.message,true);}};
   $('savePacked').onclick=()=>save('packOrder',{order:selected.id,lines:draft});
   $('markDelivered').onclick=()=>save('markOrderDelivered',{order:selected.id});
   $('finalizeBill').onclick=()=>save('finalizeOrderBill',{order:selected.id});
@@ -188,4 +188,5 @@
   document.addEventListener?.('mfb:manual-bill-saved',()=>load(true).catch(()=>{}));
   MFB.auth(()=>load().catch(()=>{}));
 })();
+
 
