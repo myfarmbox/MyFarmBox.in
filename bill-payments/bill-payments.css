@@ -8,3 +8,42 @@
 .bank-review-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.bank-review-grid>div{background:#fffdf7;border:1px solid #dce3d5;border-radius:10px;padding:10px;min-width:0}.bank-review-grid small{display:block;color:#62715c;font-size:12px;margin-bottom:4px}.bank-review-grid strong{display:block;font-size:16px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.bank-review-result{font-weight:600;color:#28543a}.bank-review-result.part{color:#986331}.bank-review-hint{font-size:13px;color:#385941}#statementReviewText .bank-receipt{background:#fffdf7}#statementQuickConfirm{margin:16px 0;font-weight:500}#statementReview [hidden]{display:none!important}
 
 .bank-amount-finder{border-top:1px solid #dce3d5;margin-top:18px;padding-top:16px}.bank-amount-finder h3,.bank-amount-finder h4{margin:0;font-size:15px}.bank-amount-controls{display:flex;align-items:end;flex-wrap:wrap;gap:10px;margin:12px 0}.bank-amount-controls label{display:grid;gap:5px;flex:1;min-width:130px;font-size:13px}.bank-amount-controls input,.bank-amount-controls select{width:100%;box-sizing:border-box}.bank-amount-controls [hidden],.bank-finder-results[hidden]{display:none!important}.bank-finder-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.bank-finder-results>section{min-width:0}.bank-finder-results h4{margin:8px 0}.bank-finder-results h4 span{color:#62715c;font-weight:400}.bank-finder-item{background:#fffdf7;border:1px solid #dce3d5;border-radius:10px;padding:10px;margin-bottom:8px;display:grid;gap:5px;overflow-wrap:anywhere}.bank-finder-item-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.bank-finder-item small{color:#62715c;display:block}.bank-finder-delta{font-size:12px;color:#527850}.bank-finder-item button{justify-self:start;font-size:13px;padding:6px 10px}.bank-finder-results>section>div{max-height:420px;overflow:auto}.bank-secondary{background:#e9f0de!important}@media(max-width:650px){.bank-finder-results{grid-template-columns:1fr}.bank-amount-controls label{min-width:110px}}
+
+/* Payment review: prioritize the result and retain bank evidence. */
+#statementMatchDialog{box-sizing:border-box;max-width:660px;padding:24px;background:#fffdf7}
+#statementMatchDialog:has(#statementChoose:not([hidden])){max-width:850px}
+#statementMatchDialog #statementMatchTitle{font-size:22px;line-height:1.25;letter-spacing:-.02em}
+#statementMatchOrder{color:#62715c;font-size:14px;margin:8px 0 18px;overflow-wrap:anywhere}
+#statementReviewText{background:none;padding:0;border-radius:0;display:grid;gap:15px}
+.bank-review-overview{background:#eef2e5;border:1px solid #dce3d5;border-radius:14px;padding:16px}
+.bank-review-outcome{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px;color:#28543a}
+.bank-review-outcome strong{font-size:15px}.bank-review-outcome span{font-size:12px}
+.bank-review-outcome.part,.bank-review-grid .part strong{color:#986331}
+.bank-review-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+.bank-review-grid>div{background:none;border:0;border-radius:0;padding:0 8px 0 0}
+.bank-review-grid>div+div{border-left:1px solid #cfd8c8;padding-left:12px}
+.bank-review-grid small{font-size:12px}.bank-review-grid strong{font-size:clamp(17px,3vw,24px);line-height:1.25;letter-spacing:-.025em}
+.bank-review-grid .paid strong{color:#28543a}
+.bank-review-receipts h3{font-size:14px;margin:0 0 8px;font-weight:650}
+.bank-review-receipt{border:1px solid #dce3d5;border-radius:10px;padding:12px 14px;margin:6px 0;overflow-wrap:anywhere}
+.bank-review-receipt-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.bank-review-receipt-top strong{font-size:18px;font-variant-numeric:tabular-nums}
+.bank-review-receipt-status{font-size:12px;color:#62715c}
+.bank-review-receipt p{margin:5px 0;font-size:13px;line-height:1.4}
+.bank-review-receipt .bank-review-receipt-ref{color:#62715c;font-size:12px}
+.bank-review-narration{margin-top:8px;font-size:12px;color:#62715c}.bank-review-narration summary{cursor:pointer;font-weight:600;width:fit-content}
+.bank-review-narration p{font-size:12px}
+.bank-review-warning{font-size:12px;color:#986331;margin:10px 0 0}
+.bank-review-coins{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:4px 8px;padding:10px 0;border-top:1px solid #dce3d5;border-bottom:1px solid #dce3d5;font-size:13px}
+.bank-review-coin-amounts{font-variant-numeric:tabular-nums;white-space:nowrap}.bank-review-coin-amounts span,.bank-review-coins small{color:#62715c}.bank-review-coin-amounts strong{font-size:15px}
+.bank-review-coins small{grid-column:1/-1;font-size:12px}
+#statementReview .receipt-confirm{font-size:13px;line-height:1.4;margin:14px 0}
+#statementReview .receipt-confirm input{flex:none}
+#statementQuickConfirm{font-size:12px;font-weight:400;margin:14px 0}
+#statementReview>.bank-heading{gap:10px}
+#statementMatchDialog button{border:1px solid #cbd6c5;border-radius:9px;padding:9px 14px;background:#fffdf7;color:#284e37;font-weight:600;cursor:pointer;min-height:40px}
+#statementMatchDialog #closeStatementMatch{font-size:13px;min-height:34px;padding:6px 12px}
+#statementMatchDialog #confirmStatementCapture,#statementMatchDialog #reviewStatementCapture{background:#284e37;border-color:#284e37;color:#fffdf7}
+#statementMatchDialog button:disabled{opacity:.5;cursor:not-allowed}
+#statementMatchStatus{font-size:13px;margin:12px 0 0;color:#986331}#statementMatchStatus:empty{display:none}
+@media(max-width:600px){#statementMatchDialog{padding:16px;width:calc(100% - 24px)}#statementMatchDialog .bank-heading button{flex:0 0 auto}#statementReview>.bank-heading{flex-wrap:wrap}#statementMatchDialog #confirmStatementCapture{flex:1 1 auto}.bank-review-overview{padding:12px}.bank-review-grid{gap:4px}.bank-review-grid>div{padding-right:4px}.bank-review-grid>div+div{padding-left:7px}.bank-review-grid small{font-size:11px}.bank-review-grid strong{font-size:clamp(14px,4.1vw,19px)}}
