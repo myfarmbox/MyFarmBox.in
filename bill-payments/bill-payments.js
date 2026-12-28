@@ -35,11 +35,12 @@
     };
    }else entry.append(el('p',o.currentCoins===null?'Reconcile opening Coins before receiving a payment here.':o.payment.status.startsWith('Paid')?'Payment already recorded.':'No payment to collect.'));
    if(o.payment.receipts?.length){const history=el('details'),summary=el('summary','Receipts');history.append(summary);for(const p of o.payment.receipts)history.append(el('p',rupees(p.amount)+' · '+p.method+' · '+p.reference+' · '+new Date(p.at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}),'receipt-history'));entry.append(history);}
-   if(o.canRecord){const match=el('button','Match bank receipts');match.type='button';match.className='match-bank-button';match.onclick=()=>globalThis.MFBBankStatements?.open(o,load,()=>busy,controls);entry.prepend(match);}
+   if(o.canRecord){const match=el('button','Match bank receipts');match.type='button';match.dataset.bankOrder=o.id;match.className='match-bank-button';match.onclick=()=>globalThis.MFBBankStatements?.open(o,load,()=>busy,controls);entry.prepend(match);}
    tr.append(identity,bill,wallet,entry);$('bills').append(tr);
   }
+  globalThis.MFBBankStatements?.decorate();
  }
- async function load(){const version=++generation;$('status').textContent='Loading bill payments…';const data=await MFB.api('billPaymentsBoot');if(version!==generation)return;orders=data.orders;const saved=$('delivery').value,dates=[...new Set(orders.map(o=>o.deliveryDate))].sort().reverse();$('delivery').replaceChildren(new Option('All dates',''),...dates.map(d=>new Option(d,d)));$('delivery').value=dates.includes(saved)?saved:'';$('work').hidden=false;$('googleLogin').hidden=true;$('logout').hidden=false;render();$('status').textContent=orders.length+' finalised bills loaded.';}
+ async function load(){const version=++generation;$('status').textContent='Loading bill payments…';const data=await MFB.api('billPaymentsBoot');if(version!==generation)return;orders=data.orders;const saved=$('delivery').value,dates=[...new Set(orders.map(o=>o.deliveryDate))].sort().reverse();$('delivery').replaceChildren(new Option('All dates',''),...dates.map(d=>new Option(d,d)));$('delivery').value=dates.includes(saved)?saved:'';$('work').hidden=false;$('googleLogin').hidden=true;$('logout').hidden=false;render();$('status').textContent=orders.length+' finalised bills loaded.';void globalThis.MFBBankStatements?.refreshSummary(orders);}
  for(const id of ['search','delivery','paymentFilter'])$(id).addEventListener(id==='search'?'input':'change',()=>{if(!busy)render();});
  $('reload').onclick=async()=>{if(busy)return;controls(true);try{await load();}catch(e){$('status').textContent=e.message;}finally{controls(false);}};
  $('logout').onclick=()=>{if(busy)return;clear();MFB.signout();$('logout').hidden=true;$('googleLogin').hidden=false;};
