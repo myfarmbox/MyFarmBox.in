@@ -3,7 +3,10 @@ class Node{constructor(){this.children=[];this.dataset={};this.classList={toggle
 const ids=['floatingCart','grid','status','filters','harvestTabs','productCount','categoryTitle','visibleCount','search','toast'];const nodes=Object.fromEntries(ids.map(id=>[id,new Node()]));
 nodes['card-template']={content:{cloneNode(){const n=new Node();n.nodes=Object.fromEntries(['img','.image','.preparation-slot','.pack-stepper','.pack-minus','.pack-plus','.pack-count','.options','.quantity','.add','.minus','.plus','.in-cart','.price','h3','.collection','.tanglish'].map(s=>[s,new Node()]));return n;}}};
 const data={ok:true,products:[{handleId:'tomato',name:'Tomato',collection:'Vegetables',Harvest_Type:'Essential',variants:[{variantId:'tomato-small',available:true,price:25,option1Value:'250 g',minQty:1,maxQty:3},{variantId:'tomato-big',available:true,price:50,option1Value:'500 g'}]},{name:'Mango',collection:'Fruits',harvestType:'Seasonal',variants:[{variantId:'mango',available:true,price:100,option1Value:'1 kg'}]}]};let basket=[],pulses=0;nodes.floatingCart.animate=()=>{pulses++;};
-const ctx=vm.createContext({URL,location:{href:'https://myfarmbox.github.io/MyFarmBox.in/products/'},document:{getElementById:id=>nodes[id],createElement:()=>new Node(),body:new Node()},window:{MFB_CONFIG:{apiUrl:'https://proxy.test'},addEventListener(){}},Intl,localStorage:{getItem:()=>JSON.stringify(data),setItem(){}},fetch:async()=>({ok:true,json:async()=>({ok:true,result:[{id:'tomato',name:'Tomato',category:'Vegetables',harvestType:'Essential',image:'product-photos/tomato.webp',prepImages:{shredded:'https://photos.test/shredded.webp',diced:'https://photos.test/diced.webp'},preparation:{version:1,chopped:true,chopRate:2000,cutStyles:['shredded','diced']},variants:[{id:'tomato-small',label:'250 g',net:250,unit:'g',price:2500,min:1,max:3},{id:'tomato-big',label:'500 g',net:500,unit:'g',price:5000,min:1,max:99}]},{id:'mango',name:'Mango',category:'Fruits',image:'product-photos/mango.webp',variants:[{id:'mango',label:'1 kg',net:1,unit:'kg',price:10000,min:1,max:99}]}]})}),MFBBasket:{read:()=>basket,write:v=>basket=v,refresh(){}},setTimeout:()=>1,clearTimeout(){}});
+const warmRequests=[];let observer;
+class WarmImage{set src(url){warmRequests.push(url);}}
+class Observer{constructor(callback){this.callback=callback;this.targets=[];observer=this;}observe(target){this.targets.push(target);}unobserve(target){this.targets=this.targets.filter(t=>t!==target);}disconnect(){this.targets=[];}}
+const ctx=vm.createContext({URL,location:{href:'https://myfarmbox.github.io/MyFarmBox.in/products/'},document:{getElementById:id=>nodes[id],createElement:()=>new Node(),body:new Node()},window:{Image:WarmImage,IntersectionObserver:Observer,MFB_CONFIG:{apiUrl:'https://proxy.test'},addEventListener(){}},Intl,localStorage:{getItem:()=>JSON.stringify(data),setItem(){}},fetch:async()=>({ok:true,json:async()=>({ok:true,result:[{id:'tomato',name:'Tomato',category:'Vegetables',harvestType:'Essential',image:'product-photos/tomato.webp',prepImages:{shredded:'https://photos.test/shredded.webp',diced:'https://photos.test/diced.webp'},preparation:{version:1,chopped:true,chopRate:2000,cutStyles:['shredded','diced']},variants:[{id:'tomato-small',label:'250 g',net:250,unit:'g',price:2500,min:1,max:3},{id:'tomato-big',label:'500 g',net:500,unit:'g',price:5000,min:1,max:99}]},{id:'mango',name:'Mango',category:'Fruits',image:'product-photos/mango.webp',variants:[{id:'mango',label:'1 kg',net:1,unit:'kg',price:10000,min:1,max:99}]}]})}),MFBBasket:{read:()=>basket,write:v=>basket=v,refresh(){}},setTimeout:()=>1,clearTimeout(){}});
 vm.runInContext(fs.readFileSync(__dirname+'/../../assets/preparation.js','utf8'),ctx);
 vm.runInContext(fs.readFileSync(__dirname+'/../../assets/product-compact-preparation.js','utf8'),ctx);
 vm.runInContext(fs.readFileSync(__dirname+'/../products.js','utf8'),ctx);
@@ -22,8 +25,15 @@ vm.runInContext(fs.readFileSync(__dirname+'/../products.js','utf8'),ctx);
  assert.equal(whole['aria-pressed'],'true');
  assert.equal(nodes.grid.children[1].nodes['.preparation-slot'].hidden,true);
  assert.equal(image.src,wholeSrc);
+ assert.equal(warmRequests.length,0);
+ assert.deepEqual(observer.targets,[imageBox]);
+ observer.callback([{isIntersecting:true,target:imageBox}]);
+ assert.equal(warmRequests.length,0,'wait for the main photo');
+ image.naturalWidth=1000;image.onload();
+ assert.deepEqual(warmRequests,['https://photos.test/shredded.webp','https://photos.test/diced.webp']);
  shredded.onclick();
  assert.equal(shredded['aria-pressed'],'true');
+ assert.equal(image.loading,'eager');
  assert.equal(image.src,'https://photos.test/shredded.webp');
  assert.equal(card.nodes['.price'].textContent,'30 Coins');
  assert.equal(basket.length,0);
