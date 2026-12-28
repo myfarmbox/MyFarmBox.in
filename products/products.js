@@ -89,7 +89,7 @@
  if(typeof module!=='undefined')module.exports={catalogToStorefront,harvestType,bounds,addition,variantLabel,cartQuantityLabel,resolveImage,categoryNames,measure,sizeLadder,quantityText,stepBasket,createPhotoWarmer};
  if(typeof document==='undefined')return;
  const prepPicker=window.createCompactProductPreparationPicker(document,MFBPreparation);
- const $=id=>document.getElementById(id),grid=$('grid'),template=$('card-template');let products=[],selectedCategory=null,type='All',search='',updates=[],timer;
+ const $=id=>document.getElementById(id),grid=$('grid'),template=$('card-template');let products=[],selectedCategory=null,type='All',search='',updates=[],timer,catalogueReady=false,loading=false;
  const connection=window.navigator?.connection;
  const canWarm=typeof window.Image==='function'&&typeof window.IntersectionObserver==='function'&&!connection?.saveData&&!['slow-2g','2g'].includes(connection?.effectiveType);
  const warmer=canWarm?createPhotoWarmer(window.Image):null,visiblePhotoWarmers=new WeakMap();
@@ -123,6 +123,7 @@
   const done=document.createElement('button');done.type='button';done.className='preparation-done';done.textContent='Done';done.onclick=()=>detailsDialog.close();detailsDialog.replaceChildren(title,copy,done);detailsDialog.showModal();
  }
  function render(){
+  if(!catalogueReady)return;
   photoObserver?.disconnect();warmer?.clearPending();grid.replaceChildren();updates=[];const shown=filtered(),category=currentCategory();$('categoryTitle').textContent=category==='All'?'All produce':category;$('visibleCount').textContent=shown.length+' items';$('productCount').textContent=products.length+' products available';$('status').textContent=shown.length?'':'No products match. Try another category or search.';
   for(const p of shown){const node=template.content.cloneNode(true),variants=p.variants.filter(v=>v.available&&typeof v.variantId==='string'&&Number.isFinite(Number(v.price))&&bounds(v).max>=bounds(v).min);let selected=variants[0],preparation={peeled:false,chopped:false};
    const prepBox=node.querySelector('.preparation-slot'),stepper=node.querySelector('.pack-stepper'),minus=node.querySelector('.pack-minus'),plus=node.querySelector('.pack-plus'),packCount=node.querySelector('.pack-count');
@@ -147,16 +148,16 @@
     displayed=src;
     image.alt=photo&&photo!==fallback?p.name+' · '+MFBPreparation.displayName(preparation):p.name;
     imageBox.classList.toggle('no-image',!src);
-    if(src)image.src=src;
-    else image.removeAttribute('src');
+    if(src){imageBox.setAttribute('data-mfb-photo-pending','');image.src=src;}
+    else{imageBox.removeAttribute('data-mfb-photo-pending');image.removeAttribute('src');}
    }
-   image.onload=()=>{imageBox.classList.toggle('no-image',false);warmPhotos();};
+   image.onload=()=>{imageBox.removeAttribute('data-mfb-photo-pending');imageBox.classList.toggle('no-image',false);warmPhotos();};
    image.onerror=()=>{
     if(fallback&&fallback!==displayed){
      displayed=fallback;
      image.alt=p.name;
      image.src=fallback;
-    }else imageBox.classList.add('no-image');
+    }else{imageBox.removeAttribute('data-mfb-photo-pending');imageBox.classList.add('no-image');}
    };
    imageBox.onpointerdown=event=>{
     if(photoChoices.length>1&&event.isPrimary&&['touch','pen'].includes(event.pointerType)){
@@ -213,7 +214,7 @@
    if(photoObserver&&photoChoices.length>1){visiblePhotoWarmers.set(imageBox,()=>{nearVisible=true;warmPhotos();});photoObserver.observe(imageBox);}
   }refresh();
  }
- function apply(data){if(!data?.ok||!Array.isArray(data.products))return false;$('status').removeAttribute('data-mfb-pending');products=data.products.filter(available);if(selectedCategory&&selectedCategory!=='All'&&!products.some(p=>p.collection===selectedCategory))selectedCategory='All';if(type!=='All'&&!products.some(p=>harvestType(p)===type))type='All';controls();render();return true;}
+ function apply(data){if(!data?.ok||!Array.isArray(data.products))return false;catalogueReady=true;$('status').removeAttribute('data-mfb-pending');grid.setAttribute('aria-busy','false');products=data.products.filter(available);if(selectedCategory&&selectedCategory!=='All'&&!products.some(p=>p.collection===selectedCategory))selectedCategory='All';if(type!=='All'&&!products.some(p=>harvestType(p)===type))type='All';controls();render();return true;}
  $('search').oninput=()=>{const previousCategory=currentCategory();search=$('search').value.trim().toLowerCase();if(currentCategory()!==previousCategory)controls();render();};window.addEventListener('pageshow',refresh);window.addEventListener('storage',refresh);
  const memberLoaderSource=document.currentScript?.src||'';
  function productProcessStart(){
@@ -224,7 +225,10 @@
   }catch{return ()=>{};}
  }
  async function load(){
-  const finish=productProcessStart();
+  if(loading)return;loading=true;
+  const retry=$('harvestRetry');if(retry)retry.hidden=true;
+  $('status').setAttribute('data-mfb-pending','');$('status').textContent='Loading the harvest…';if(!catalogueReady)$('productCount').textContent='Loading products…';grid.setAttribute('aria-busy','true');
+  let finish=()=>{};try{finish=window.MFBLoaders?.start?.('catalog')||productProcessStart();}catch{}
   let presentation={products:[]},catalog=null;
   try{const saved=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(saved?.products)presentation=saved;}catch{}
   // The canonical catalogue now contains images; use the old photo feed only as a fallback.
@@ -243,9 +247,10 @@
    try{localStorage.setItem(CACHE_KEY,JSON.stringify({...catalogToStorefront(catalog,presentation),photosFreshUntil:presentation.photosFreshUntil||0}));}catch{}
   }catch{
    $('status').textContent='We could not check current availability. Please refresh to try again.';
-   $('productCount').textContent='Availability unavailable';
-  }finally{finish();$('status').removeAttribute('data-mfb-pending');}
+   $('productCount').textContent='Availability unavailable';if(retry)retry.hidden=false;
+  }finally{loading=false;try{finish();}catch{}$('status').removeAttribute('data-mfb-pending');grid.setAttribute('aria-busy','false');}
  }
+ const retry=$('harvestRetry');if(retry)retry.onclick=load;
  load();
 })();
 

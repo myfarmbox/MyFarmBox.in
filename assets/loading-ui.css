@@ -1,0 +1,54 @@
+/* MyFarmBox loading states — decorative, never interactive. */
+#mfbProgress{position:fixed;inset:0 0 auto;height:3px;z-index:2147483647;overflow:hidden;background:#dfe8d8;pointer-events:none;display:none}
+html[data-mfb-progress] #mfbProgress{display:block}
+#mfbProgress:after{content:"";position:absolute;height:100%;width:38%;background:#527850;border-radius:3px;animation:mfb-progress 1.25s ease-in-out infinite}
+@keyframes mfb-progress{from{transform:translateX(-110%)}to{transform:translateX(265%)}}
+.mfb-skeleton{display:none;pointer-events:none;user-select:none}
+.mfb-skeleton-tile{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid #e1e6d9;border-radius:14px;background:#fffefa;min-width:0}
+.mfb-skeleton-fill{display:block;background:#e7e9df;border-radius:7px;height:13px;position:relative;overflow:hidden}
+.mfb-skeleton-fill:after,.mfb-history-pending:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 15%,#ffffff80 50%,transparent 85%);transform:translateX(-100%);animation:mfb-shimmer 1.6s 200ms ease-in-out infinite}
+@keyframes mfb-shimmer{to{transform:translateX(100%)}}
+.mfb-skeleton-fill.short{width:47%}.mfb-skeleton-fill.medium{width:74%}.mfb-skeleton-fill.tall{height:32px}.mfb-skeleton-fill.action{height:44px;background:#dce6d7}
+.mfb-skeleton-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.mfb-skeleton-row .mfb-skeleton-fill{width:100%;height:28px}
+#status[data-mfb-pending] + #harvestSkeleton{display:grid}
+#harvestSkeleton{gap:12px;animation:mfb-reveal 0s 200ms both}
+#harvestSkeleton .mfb-skeleton-tile{padding:0;overflow:hidden;gap:0}
+#harvestSkeleton .mfb-skeleton-photo{height:auto;aspect-ratio:1;border-radius:0}
+#harvestSkeleton .mfb-skeleton-content{display:grid;grid-template-rows:34px 15px 32px 44px 44px;gap:5px;padding:10px}
+#harvestSkeleton .mfb-skeleton-content>.mfb-skeleton-fill{align-self:center}
+#harvestSkeleton .mfb-skeleton-content>.action{align-self:stretch}
+#harvestSkeleton .mfb-skeleton-content>.mfb-skeleton-row{align-self:center}
+#harvestRetry{margin:8px 0 12px;background:#315b3e;border:0;border-radius:8px;color:white;padding:10px 16px;font:inherit;cursor:pointer}
+#harvestRetry[hidden]{display:none!important}
+#cartLoading[data-mfb-pending]:not([hidden]) + #cartSkeleton{display:grid;gap:10px;grid-template-columns:1fr;animation:mfb-reveal 0s 200ms both}
+#cartSkeleton .mfb-skeleton-tile{flex-direction:row;align-items:center}
+#cartSkeleton .mfb-skeleton-photo{width:56px;height:56px;flex:0 0 56px}
+#cartSkeleton .mfb-skeleton-text{flex:1;display:grid;gap:10px}
+#signInPanel:not([hidden]):has(#memberStatus[data-mfb-pending]) + #accountSkeleton{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr));animation:mfb-reveal 0s 200ms both;margin:12px 0}
+#accountSkeleton .mfb-skeleton-tile:first-child{grid-column:span 1}
+html[data-mfb-loading-actions~="operationsDashboard"] #dashboardSkeleton:has(+ #work[hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0;animation:mfb-reveal 0s 200ms both}
+html[data-mfb-loading-actions~="operationsDashboard"] #teamCycleSkeleton{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px;animation:mfb-reveal 0s 200ms both}
+.mfb-history-pending{position:relative;padding-bottom:94px;overflow:hidden;background:linear-gradient(#e7e9df,#e7e9df) 0 38px/72% 13px no-repeat,linear-gradient(#e7e9df,#e7e9df) 0 64px/92% 13px no-repeat,linear-gradient(#e7e9df,#e7e9df) 0 90px/51% 13px no-repeat;animation:mfb-reveal 0s 200ms both}
+@keyframes mfb-reveal{from{visibility:hidden}to{visibility:visible}}
+/* Preserve existing messages, dialog placement, and saving controls; remove the global dimmer. */
+#mfbTeamProcess:not([hidden]){inset:auto!important;top:max(9px,env(safe-area-inset-top))!important;left:50%!important;transform:translateX(-50%)!important;width:min(420px,calc(100vw - 24px))!important;padding:0!important;background:transparent!important;display:block!important;animation:mfb-reveal 0s 200ms both}
+#mfbTeamProcess .mfb-process-card{width:100%!important;padding:10px 13px!important;display:grid!important;grid-template-columns:18px 1fr!important;column-gap:10px!important;text-align:left!important;border-radius:13px!important;box-shadow:0 5px 22px #254b3426!important}
+#mfbTeamProcess .mfb-process-spinner{width:17px!important;height:17px!important;margin:3px 0 0!important;border-width:2px!important;grid-row:span 2}
+#mfbTeamProcess .mfb-process-title{font-size:14px!important;line-height:1.35!important;margin:0!important}
+#mfbTeamProcess .mfb-process-detail{font-size:12px!important;line-height:1.35!important}
+#mfbMemberProcess:not([hidden]){animation:mfb-reveal 0s 200ms both}
+body:has(#harvestSkeleton) #mfbMemberProcess{display:none!important}
+[data-mfb-pending]:not(:empty)::before{animation-delay:200ms}
+@media(max-width:600px){#harvestSkeleton{gap:10px}#accountSkeleton .mfb-skeleton-tile{padding:10px}#dashboardSkeleton{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(prefers-reduced-motion:reduce){#mfbProgress:after{animation:none;transform:translateX(80%)}.mfb-skeleton-fill:after,.mfb-history-pending:after{animation:none}#mfbTeamProcess:not([hidden]),#mfbMemberProcess:not([hidden]),.mfb-skeleton,.mfb-history-pending{animation:none!important}}
+@media print{#mfbProgress,.mfb-skeleton,#mfbTeamProcess,#mfbMemberProcess{display:none!important}}
+
+/* Keep the delivery console's save, PIN and mode overlays intact. */
+#refreshBar.show{animation:mfb-reveal 0s 200ms both}
+@media(prefers-reduced-motion:reduce){#refreshBar.show{animation:none}}
+
+/* A slow (unwarmed) preparation image gets a quiet, non-blocking placeholder. */
+#grid .image[data-mfb-photo-pending]{position:relative}
+#grid .image[data-mfb-photo-pending]:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 15%,#fffefa60 50%,transparent 85%);animation:mfb-shimmer 1.6s 200ms ease-in-out infinite both}
+@media(prefers-reduced-motion:reduce){#grid .image[data-mfb-photo-pending]:after{animation:none;display:none}}

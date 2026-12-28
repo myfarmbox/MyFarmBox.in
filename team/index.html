@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head>
+<head><link rel="stylesheet" href="../assets/loading-ui.css?v=1"><script src="../assets/loading-ui.js?v=1" defer></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#faf8f0">
@@ -19,7 +19,7 @@
 </script>
 <script src="../staging/order-to-bill/config.js" defer>
 </script>
-<script src="../staging/order-to-bill/api.js?v=grace2030" defer>
+<script src="../staging/order-to-bill/api.js?v=loader1" defer>
 </script>
 <script src="../assets/team-access.js?v=1" defer>
 </script>
@@ -55,7 +55,7 @@
             </div>
             <a href="../dashboard/" class="cycle-link" aria-label="Open Operations Dashboard"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
           </div>
-          <dl class="cycle-metrics" id="teamCycleMetrics" hidden>
+          <div id="teamCycleSkeleton" class="mfb-skeleton" aria-hidden="true"><div class="mfb-skeleton-tile"><span class="mfb-skeleton-fill medium"></span><span class="mfb-skeleton-fill tall"></span><span class="mfb-skeleton-fill short"></span></div><div class="mfb-skeleton-tile"><span class="mfb-skeleton-fill medium"></span><span class="mfb-skeleton-fill tall"></span><span class="mfb-skeleton-fill short"></span></div><div class="mfb-skeleton-tile"><span class="mfb-skeleton-fill medium"></span><span class="mfb-skeleton-fill tall"></span><span class="mfb-skeleton-fill short"></span></div></div><dl class="cycle-metrics" id="teamCycleMetrics" hidden>
             <div><dt>Orders</dt><dd id="teamCycleOrders"></dd></div>
             <div><dt>To pack</dt><dd id="teamCyclePacking"></dd></div>
             <div><dt>Ready</dt><dd id="teamCycleReady"></dd></div>

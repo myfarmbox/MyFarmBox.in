@@ -112,7 +112,7 @@ function renderProfile() {
       ? coins(activity.loadedThisMonth) : "—";
   }
   if (member.historyPending) {
-    $("walletEntries").replaceChildren(el("p", "Loading your Coins transactions…", "history-note"));
+    $("walletEntries").replaceChildren(el("p", "Loading your Coins transactions…", "history-note mfb-history-pending"));
   } else {
     MFBHistory.renderWallet($("walletEntries"), activity);
   }
@@ -129,7 +129,7 @@ function render() {
     deliveryEditor?.show(member);
     const orderEntries = $("orderEntries");
     if (member?.historyPending) {
-      orderEntries.replaceChildren(el("p", "Loading your order history…", "history-note"));
+      orderEntries.replaceChildren(el("p", "Loading your order history…", "history-note mfb-history-pending"));
     } else {
       MFBHistory.render(orderEntries, member?.orders || [], member?.source);
       if (member?.historyError) {

@@ -303,8 +303,8 @@ window.MFB = (() => {
     return ()=>{teamProcesses.delete(key);clearTimeout(processTimer);processRender();};
   }
   async function api(action, data = {}, options = {}) {
-    let finish=()=>{};try{if(!(options.background===true&&action==='packingOrders'&&document.querySelector?.('.team-header')))finish=document.querySelector?.('.team-header')?processStart(action):memberProcessStart(action);}catch{/* A display failure must not prevent the request. */}
-    try{return await apiImpl(action,data);}finally{try{finish();}catch{/* Existing page handlers still receive the response/error. */}}
+    let finish=()=>{},finishProgress=()=>{};try{if(!(options.background===true&&action==='packingOrders'&&document.querySelector?.('.team-header'))){finishProgress=window.MFBLoaders?.start?.(action)||(()=>{});finish=document.querySelector?.('.team-header')?processStart(action):memberProcessStart(action);}}catch{/* A display failure must not prevent the request. */}
+    try{return await apiImpl(action,data);}finally{try{finish();}catch{/* Existing page handlers still receive the response/error. */}try{finishProgress();}catch{}}
   }
   async function apiImpl(action, data = {}) {
     if (config.mode === "demo") return demo(action, data);

@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict');
+const {makeTracker}=require('../assets/loading-ui.js');
+let seq=0;const timers=new Map(),calls=[];
+const tracker=makeTracker(a=>calls.push(['show',a]),()=>calls.push(['hide']),200,(fn,ms)=>{assert.equal(ms,200);timers.set(++seq,fn);return seq;},id=>timers.delete(id));
+const run=()=>{for(const [id,fn] of [...timers]){timers.delete(id);fn();}};
+let done=tracker.start('fast');done();run();assert.deepEqual(calls,[]);
+const a=tracker.start('catalog'),b=tracker.start('memberAccess');assert.equal(timers.size,1);run();assert.deepEqual(calls,[['show',['catalog','memberAccess']]]);
+a();a();assert.deepEqual(calls.at(-1),['show',['memberAccess']]);b();assert.deepEqual(calls.at(-1),['hide']);
+const c=tracker.start('navigation');tracker.clear();run();c();assert.equal(timers.size,0);
+console.log('PASS delayed progress, concurrent operations, fast requests, cancellation and idempotent cleanup');
