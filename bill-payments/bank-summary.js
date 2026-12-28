@@ -2,7 +2,16 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.MFBBankSummary=api;})(globalThis,()=>{
  const eligible=r=>['Available','Already credited','Confirm member'].includes(r.status);
  const usable=(r,o)=>eligible(r)&&o.canRecord&&(!r.member||r.member===o.member)&&Number.isSafeInteger(r.amount)&&r.amount>0&&Number.isSafeInteger(o.payment?.due)&&o.payment.due>0;
- const matches=(r,o)=>usable(r,o)&&Math.abs(r.amount-o.payment.due)<=100;
+ const DEFAULT_RANGE=500;
+ const within=(value,target,tolerance)=>Number.isSafeInteger(value)&&Number.isSafeInteger(target)&&Number.isSafeInteger(tolerance)&&tolerance>=0&&Math.abs(value-target)<=tolerance;
+ const matches=(r,o,tolerance=DEFAULT_RANGE)=>usable(r,o)&&within(r.amount,o.payment.due,tolerance);
+ function parseAmount(value){const s=String(value??'').trim();if(!/^\d{1,8}(?:\.\d{1,2})?$/.test(s))return null;const [whole,frac='']=s.split('.');return Number(whole)*100+Number(frac.padEnd(2,'0'));}
+ const closest=(rows,target,amount)=>rows.slice().sort((a,b)=>Math.abs(amount(a)-target)-Math.abs(amount(b)-target));
+ function findAmounts(receipts,orders,target,tolerance,receipt=null,basis='due'){
+  const valid=Number.isSafeInteger(target)&&target>0&&Number.isSafeInteger(tolerance)&&tolerance>=0;
+  if(!valid)return {receipts:[],bills:[]};const amount=o=>basis==='total'?o.billTotal:o.payment?.due;
+  return {receipts:closest(receipts.filter(r=>eligible(r)&&r.amount>0&&within(r.amount,target,tolerance)),target,r=>r.amount),bills:closest(orders.filter(o=>o.canRecord&&o.payment?.due>0&&(!receipt||usable(receipt,o))&&within(amount(o),target,tolerance)),target,amount)};
+ }
  const name=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');
  // Only exact full names or an existing member association count as identity evidence.
  function identity(r,o,orders=[]){
@@ -12,7 +21,7 @@
   if(!o.member||orders.some(other=>name(other.name)===n&&other.member!==o.member))return 0;
   return 1;
  }
- const suggested=(r,o,orders)=>matches(r,o)||identity(r,o,orders)>0;
+ const suggested=(r,o,orders,tolerance=DEFAULT_RANGE)=>matches(r,o,tolerance)||identity(r,o,orders)>0;
  function recommend(receipts,o,orders){
   const strong=receipts.filter(r=>identity(r,o,orders)>0);
   // Never choose among competing receipts, or choose on amount alone, or bypass QR review.
@@ -33,11 +42,11 @@
  }
 
  function transactionDate(value){if(typeof value!=='string')return '';if(/^\d{4}-\d{2}-\d{2}$/.test(value))return value;const d=new Date(value);if(!Number.isFinite(d.getTime()))return '';const fields=Object.fromEntries(new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d).map(x=>[x.type,x.value]));return fields.year+'-'+fields.month+'-'+fields.day;}
- function summarize(receipts,orders){
+ function summarize(receipts,orders,tolerance=DEFAULT_RANGE){
   const dates=receipts.map(r=>transactionDate(r.date)).filter(Boolean).sort();
   const captured=receipts.filter(r=>r.status==='Captured').length,available=receipts.filter(eligible).length;
-  const suggestions=new Map(),quick=new Map();for(const o of orders){const n=receipts.filter(r=>suggested(r,o,orders)).length;if(n)suggestions.set(o.id,n);const r=recommend(receipts,o,orders);if(r)quick.set(o.id,r.id);}
+  const suggestions=new Map(),quick=new Map();for(const o of orders){const n=receipts.filter(r=>suggested(r,o,orders,tolerance)).length;if(n)suggestions.set(o.id,n);const r=recommend(receipts,o,orders);if(r)quick.set(o.id,r.id);}
   return {total:receipts.length,captured,available,review:receipts.length-captured-available,conflicts:receipts.filter(r=>r.status==='Conflict').length,first:dates[0]||'',last:dates.at(-1)||'',suggestions,quick};
  }
- return {summarize,matches,usable,identity,suggested,recommend,paymentPreview,transactionDate};
+ return {summarize,matches,usable,identity,suggested,recommend,paymentPreview,transactionDate,parseAmount,within,closest,findAmounts,DEFAULT_RANGE,eligible};
 });
