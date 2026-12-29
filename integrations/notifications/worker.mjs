@@ -36,9 +36,9 @@ async function setup(env){
  }
  return {ok:true};
 }
-async function verified(request,b,admin=false){
+async function verified(request,b,admin=false,env){
  const auth=request.headers.get('Authorization');if(!auth?.startsWith('Bearer '))throw Error('Sign in to MyFarmBox to continue.');
- const response=await fetch(PROXY,{method:'POST',headers:{Origin:ORIGIN,Authorization:auth,'Content-Type':'application/json'},body:JSON.stringify({action:admin?'teamAccess':'memberAccess',data:admin?{workspace:'team'}:{summaryOnly:true},...(b.signInMethod?{signInMethod:b.signInMethod}:{})}),signal:AbortSignal.timeout(20000)});
+ const response=await env.AUTH.fetch(PROXY,{method:'POST',headers:{Origin:ORIGIN,Authorization:auth,'Content-Type':'application/json'},body:JSON.stringify({action:admin?'teamAccess':'memberAccess',data:admin?{workspace:'team'}:{summaryOnly:true},...(b.signInMethod?{signInMethod:b.signInMethod}:{})}),signal:AbortSignal.timeout(20000)});
  const result=await response.json();
  if(!response.ok||!result.ok)throw Error('Could not verify your MyFarmBox sign-in. Sign in again.');
  if(admin&&(!result.result?.allowed||result.result?.owner!==true))throw Error('Only the Team Desk owner can send notifications.');
@@ -104,7 +104,7 @@ export default {
    if(request.method!=='POST')return json({error:'Not found'},404);
    const raw=await request.text();if(raw.length>8192)return json({error:'Request too large'},413);const b=JSON.parse(raw);
    if(path.startsWith('/admin/')){
-    await verified(request,b,true);
+    await verified(request,b,true,env);
     if(path==='/admin/setup')return json(await setup(env));
     if(path==='/admin/status')return json({ready:!!await config(env),members:(await env.DB.prepare("SELECT COUNT(*) n FROM subscriptions WHERE active=1 AND role='member'").first()).n,history:await history(env)});
     if(path==='/admin/publish'){const result=await publish(env,b);ctx.waitUntil(drain(env));return json(result);}
@@ -114,7 +114,7 @@ export default {
     }
    }
    if(path==='/subscribe'||path==='/admin/subscribe'){
-    if(path==='/subscribe')await verified(request,b,false);
+    if(path==='/subscribe')await verified(request,b,false,env);
     const id=await deviceId(b),capability=await hash(b.deviceKey);
     const existing=await env.DB.prepare('SELECT capability FROM subscriptions WHERE id=?').bind(id).first();
     if(existing&&existing.capability!==capability)throw Error('This subscription belongs to another device setting. Reset notifications in your browser.');

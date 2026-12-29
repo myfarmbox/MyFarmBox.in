@@ -11,3 +11,7 @@ database_name = "myfarmbox-notifications"
 database_id = "7c2c9289-a6fb-41ea-bf25-36ab6b2bc1f9"
 [triggers]
 crons = ["* * * * *"]
+
+[[services]]
+binding = "AUTH"
+service = "myfarmbox-sheets-proxy"

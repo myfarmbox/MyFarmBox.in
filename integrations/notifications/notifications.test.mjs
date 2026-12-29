@@ -10,7 +10,7 @@ class DB {
  async batch(q){this.db.exec('BEGIN');try{const r=[];for(const s of q)r.push(await s.run());this.db.exec('COMMIT');return r;}catch(e){this.db.exec('ROLLBACK');throw e;}}
 }
 function request(path,data={},token='test'){return new Request('https://service.test'+path,{method:'POST',headers:{Origin:'https://myfarmbox.in',Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(data)});}
-let env={DB:new DB()},pending=[];const ctx={waitUntil(p){pending.push(p);}};
+let env={DB:new DB(),AUTH:{fetch:(...args)=>globalThis.fetch(...args)}},pending=[];const ctx={waitUntil(p){pending.push(p);}};
 let owner=true,pushStatus=201,pushCalls=0;
 const realFetch=globalThis.fetch;
 globalThis.fetch=async(url,options)=>{
