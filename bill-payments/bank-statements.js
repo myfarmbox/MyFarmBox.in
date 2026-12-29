@@ -1,12 +1,12 @@
 'use strict';
 (()=>{
  const $=id=>document.getElementById(id),{el,money}=MFB;if(!$('bankStatements'))return;
- const rupees=n=>'₹'+money(n);let refreshDesk=async()=>{},deskBusy=()=>false,lockDesk=()=>{},busy=false,version=0,rows=[],prepared=null,receipts=[],order=null,picked=new Set(),columns={},lastReview=null,summaryOrders=[],summarySequence=0,summarySuggestions=null,summaryQuick=null,finderReceipts=[],finderLoaded=false,finderSelected=null,finderSummary=null,activeRange='5',customRange='5';
+ const rupees=n=>'₹'+money(n);let refreshDesk=async()=>{},deskBusy=()=>false,lockDesk=()=>{},busy=false,version=0,rows=[],prepared=null,receipts=[],order=null,picked=new Set(),columns={},lastReview=null,summaryOrders=[],summarySequence=0,summarySuggestions=null,summaryQuick=null,finderReceipts=[],finderLoaded=false,finderSelected=null,finderSummary=null,activeRange='5',customRange='5',inlineRows=[];
  const fieldNames={date:'Transaction date',credit:'Credit / Deposit amount',debit:'Debit / Withdrawal amount (optional)',reference:'Transaction ID / Bank reference',payer:'Payer name (optional)',narration:'Narration / Description (optional)'};
  function pending(value){busy=value;lockDesk(value);for(const id of ['statementUploadDialog','statementMatchDialog'])$(id).querySelectorAll('input,select,button').forEach(n=>n.disabled=value||n.dataset.locked==='true');}
- function clear(){version++;summarySequence++;summaryOrders=[];summarySuggestions=null;summaryQuick=null;finderReceipts=[];finderLoaded=false;finderSelected=null;finderSummary=null;$('bankFinderAmount').value='';renderFinder();$('bankSummary').replaceChildren(el('p','Checking imported receipts…','bank-summary-note'));$('bankSummary').setAttribute('aria-busy','true');receipts=[];rows=[];prepared=null;order=null;picked.clear();lastReview=null;for(const id of ['statementUploadDialog','statementMatchDialog'])if($(id).open)$(id).close();$('statementReceiptList').replaceChildren();$('statementReceiptList').hidden=true;$('statementCandidates').replaceChildren();$('statementReviewText').replaceChildren();$('bankStatus').textContent='';$('statementFile').value='';$('statementAccount').value='';$('statementPreview').replaceChildren();$('statementColumns').replaceChildren();$('statementMapping').hidden=true;$('statementUploadStatus').textContent='';}
+ function clear(){inlineRows=[];version++;summarySequence++;summaryOrders=[];summarySuggestions=null;summaryQuick=null;finderReceipts=[];finderLoaded=false;finderSelected=null;finderSummary=null;$('bankFinderAmount').value='';renderFinder();$('bankSummary').replaceChildren(el('p','Checking imported receipts…','bank-summary-note'));$('bankSummary').setAttribute('aria-busy','true');receipts=[];rows=[];prepared=null;order=null;picked.clear();lastReview=null;for(const id of ['statementUploadDialog','statementMatchDialog'])if($(id).open)$(id).close();$('statementReceiptList').replaceChildren();$('statementReceiptList').hidden=true;$('statementCandidates').replaceChildren();$('statementReviewText').replaceChildren();$('bankStatus').textContent='';$('statementFile').value='';$('statementAccount').value='';$('statementPreview').replaceChildren();$('statementColumns').replaceChildren();$('statementMapping').hidden=true;$('statementUploadStatus').textContent='';}
  const formatDate=d=>{if(!d)return '—';const v=new Date(d.length===10?d+'T00:00:00+05:30':d);return Number.isFinite(v.getTime())?new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',...(d.length===10?{}:{timeStyle:'short'}),timeZone:'Asia/Kolkata'}).format(v):'—';};
- function applySuggestions(suggestions,quick=null){summarySuggestions=suggestions;summaryQuick=quick;for(const b of document.querySelectorAll('[data-bank-order]')){const n=suggestions?.get(b.dataset.bankOrder)||0;const ready=quick?.has(b.dataset.bankOrder);b.textContent=ready?'Review exact payment':n?'Match bank receipts · '+n+' possible':'Match bank receipts';b.dataset.suggested=String(n>0);}}
+ function applySuggestions(suggestions,quick=null){summarySuggestions=suggestions;summaryQuick=quick;renderInlineAll();for(const b of document.querySelectorAll('[data-bank-order]')){const n=suggestions?.get(b.dataset.bankOrder)||0;const ready=quick?.has(b.dataset.bankOrder);b.textContent=ready?'Review exact payment':n?'Match bank receipts · '+n+' possible':'Match bank receipts';b.dataset.suggested=String(n>0);}}
  function renderSummary(result){
   finderSummary=result;finderReceipts=result.receipts;finderLoaded=true;if(finderSelected&&!finderReceipts.some(r=>r.id===finderSelected&&MFBBankSummary.eligible(r)))finderSelected=null;renderFinder();const s=MFBBankSummary.summarize(result.receipts,summaryOrders,rangeCents()),meta=result.summary||{},box=$('bankSummary'),top=el('div',undefined,'bank-summary-meta'),grid=el('div',undefined,'bank-summary-grid');
   const last=meta.lastImport||meta.latestStored;const addMeta=(label,value)=>{const div=el('div');div.append(el('small',label),el('strong',value));top.append(div);};
@@ -23,7 +23,7 @@
  async function readStatement(){let result;try{result=await MFB.api('statementMatches');}catch(error){if(/Missing or invalid text field/.test(error.message))throw Error('The deployed Apps Script does not support statement matching.');throw error;}if(!Array.isArray(result?.receipts))throw Error('Statement matching backend needs an update.');return result;}
  async function fetchReceipts(){const at=version,seq=++summarySequence;const result=await readStatement();if(at!==version)return false;receipts=result.receipts;if(seq===summarySequence)renderSummary(result);return true;}
  async function refreshSummary(orders){if(orders)summaryOrders=orders;finderLoaded=false;finderReceipts=[];finderSummary=null;renderFinder();const at=version,seq=++summarySequence,box=$('bankSummary');box.setAttribute('aria-busy','true');box.replaceChildren(el('p','Checking imported receipts…','bank-summary-note'));applySuggestions(null);
-  try{const result=await readStatement();if(at===version&&seq===summarySequence)renderSummary(result);}catch(e){if(at===version&&seq===summarySequence){box.replaceChildren(el('p','Unable to verify imported receipts: '+e.message+' Use Refresh to retry.','bank-summary-note error'));box.setAttribute('aria-busy','false');finderLoaded=false;renderFinder();}}
+  try{const result=await readStatement();if(at===version&&seq===summarySequence)renderSummary(result);}catch(e){if(at===version&&seq===summarySequence){box.replaceChildren(el('p','Unable to verify imported receipts: '+e.message+' Use Refresh to retry.','bank-summary-note error'));box.setAttribute('aria-busy','false');finderLoaded=false;renderFinder();renderInlineAll();}}
  }
  function receiptNode(r){const card=el('div',undefined,'bank-receipt');card.append(el('strong',rupees(r.amount)+' · '+r.status),el('p',(formatDate(MFBBankSummary.transactionDate(r.date)))+' · '+r.account),el('p','Reference: '+(r.reference||'Missing')),el('p','Payer: '+(r.payer||'Not supplied by bank')),el('small',r.narration||''));if(r.reason)card.append(el('small',r.reason,r.status==='Captured'?'linked':'blocked'));return card;}
  async function view(){if(busy||deskBusy())return;pending(true);$('bankStatus').textContent='Loading imported receipts…';const at=version;try{if(!await fetchReceipts())return;$('statementReceiptList').replaceChildren();for(const r of receipts.slice().reverse().slice(0,150))$('statementReceiptList').append(receiptNode(r));$('statementReceiptList').hidden=false;$('bankStatus').textContent=receipts.length+' imported receipts · showing latest '+Math.min(150,receipts.length)+'. Captured receipts keep their bill links.';}catch(e){if(at===version)$('bankStatus').textContent=e.message;}finally{pending(false);}}
@@ -60,6 +60,63 @@
  }
  $('bankFinderAmount').oninput=()=>{finderSelected=null;renderFinder();};$('bankFinderBasis').onchange=()=>{finderSelected=null;renderFinder();};$('bankFinderClear').onclick=()=>{if(busy||deskBusy())return;finderSelected=null;$('bankFinderAmount').value='';renderFinder();};
  $('bankFinderRange').onchange=()=>rangeChanged('bankFinderRange',false);$('statementRange').onchange=()=>rangeChanged('statementRange',false);$('bankFinderCustom').oninput=()=>rangeChanged('bankFinderCustom',true);$('statementCustomRange').oninput=()=>rangeChanged('statementCustomRange',true);$('statementAmount').oninput=candidates;syncRange();
+ function renderInlineAll(){for(const row of inlineRows)renderInline(row);}
+ function mountInline(o,box,actions){inlineRows.push({o,box,actions});}
+ function inlineMatches(o){
+  const tolerance=rangeCents();
+  return finderReceipts.filter(r=>model.suggested(r,o,summaryOrders,tolerance)).sort((a,b)=>model.identity(b,o,summaryOrders)-model.identity(a,o,summaryOrders)||Math.abs(a.amount-o.payment.due)-Math.abs(b.amount-o.payment.due)||String(b.date).localeCompare(String(a.date)));
+ }
+ function renderInline({o,box,actions}){
+  box.replaceChildren();actions.replaceChildren();
+  const more=el('button','Search all bank receipts','reconcile-more');more.type='button';more.disabled=busy||deskBusy();more.onclick=()=>{if(!busy&&!deskBusy())void open(o,refreshDesk,deskBusy,lockDesk);};
+  if(!finderLoaded){box.append(el('p',$('bankSummary').getAttribute?.('aria-busy')==='false'?'Bank receipts not ready. Refresh to retry.':'Checking bank receipts…','reconcile-muted'));actions.append(more);return;}
+  const list=inlineMatches(o),shown=list.slice(0,3),chosen=new Set();
+  if(!list.length){box.append(el('p','No suggested bank payment','reconcile-muted'));actions.append(more);return;}
+  const stack=el('div',undefined,'reconcile-options'),result=el('p',undefined,'reconcile-result'),confirm=el('button','Confirm payment','reconcile-confirm'),verify=el('input'),verification=el('label',undefined,'reconcile-verify'),verifyText=el('span'),note=el('p',undefined,'reconcile-note'),message=el('p',undefined,'payment-message');
+  verify.type='checkbox';verification.append(verify,verifyText);verification.hidden=true;confirm.type='button';message.setAttribute('role','status');
+  const selection=()=>shown.filter(r=>chosen.has(r.id)),manual=selected=>selected.some(r=>r.requiresManualConfirmation||r.status==='Confirm member'),weak=selected=>selected.some(r=>model.identity(r,o,summaryOrders)===0);
+  function update(reset=false){
+   const selected=selection(),p=model.paymentPreview(selected,o),needs=manual(selected)||weak(selected);
+   if(reset)verify.checked=false;
+   verification.hidden=!selected.length||!needs;verifyText.textContent=manual(selected)?'I verified these QR / unnamed receipts belong to this member, are not combined payments for other members, and have not already been credited.':'I verified the payer, bank reference and member for these receipts.';
+   const ready=!!p&&(!needs||verify.checked);
+   confirm.dataset.locked=String(!ready);confirm.disabled=busy||deskBusy()||!ready;
+   confirm.textContent=p?'Confirm '+rupees(p.total):'Confirm payment';
+   result.textContent=p?(p.remaining?rupees(p.remaining)+' remaining · Part paid':p.excess?rupees(p.excess)+' above bill · Paid in full':'Paid in full'):(selected.length?'Check selection for duplicate references.':'Select payment(s)');
+   result.className='reconcile-result '+(p&&!p.remaining?'paid':p?'part':'');
+   note.textContent=p?(p.credit===0?'Already credited · link only':p.credit!==p.total?'Only '+rupees(p.credit)+' is new Coins credit.':'Confirming verifies the selected bank receipt(s).'):'';
+  }
+  for(const r of shown){
+   const row=el('label',undefined,'reconcile-option'),check=el('input'),body=el('div',undefined,'reconcile-option-body'),head=el('div',undefined,'reconcile-option-head'),info=el('div',undefined,'reconcile-option-info'),diff=r.amount-o.payment.due,id=model.identity(r,o,summaryOrders);
+   check.type='checkbox';check.disabled=busy||deskBusy();check.setAttribute('aria-label','Select '+rupees(r.amount)+' from '+(r.payer||'unknown payer')+' for '+o.id);
+   check.onchange=()=>{check.checked?chosen.add(r.id):chosen.delete(r.id);update(true);};
+   head.append(el('strong',r.payer||'Payer not supplied'),el('strong',rupees(r.amount)));
+   info.append(el('small',formatDate(model.transactionDate(r.date))+' · '+(r.account||'Bank')+' · Ref: '+(r.reference||'Missing')),el('span',(diff===0?'Exact amount':rupees(Math.abs(diff))+(diff<0?' short':' excess'))+(id===2?' · Member linked':id===1?' · Payer matches':' · Verify payer'),diff===0&&id?'reconcile-exact':'reconcile-difference'));
+   if(r.linkedTransactionId)info.append(el('small','Already credited · link only'));if(r.requiresManualConfirmation||r.status==='Confirm member')info.append(el('small','Member verification required','reconcile-difference'));
+   body.append(head,info);row.append(check,body);stack.append(row);
+  }
+  box.append(stack);if(list.length>shown.length)more.textContent='Search all ('+list.length+' suggested)';
+  verify.onchange=()=>update();
+  confirm.onclick=async()=>{
+   if(busy||deskBusy()||confirm.disabled)return;
+   const selected=selection(),p=model.paymentPreview(selected,o),needsManual=manual(selected);
+   if(!p||(needsManual||weak(selected))&&!verify.checked)return;
+   const at=version,manualConfirmed=needsManual&&verify.checked;
+   pending(true);message.textContent='Checking & recording…';let saved=false;
+   try{
+    const fresh=await readStatement();if(at!==version)return;
+    const current=selected.map(r=>fresh.receipts.find(f=>f.id===r.id));
+    const keys=['id','amount','status','member','reference','payer','date','account','narration','linkedTransactionId','requiresManualConfirmation'];
+    if(current.some((r,i)=>!r||keys.some(k=>r[k]!==selected[i][k]))||!model.paymentPreview(current,o))throw Error('A selected receipt changed. Refresh and select again.');
+    const data={order:o.id,billVersion:o.billVersion,billTotal:o.billTotal,expectedCoins:o.currentCoins,receiptIds:selected.map(r=>r.id),confirmed:true,manualReceiptConfirmed:manualConfirmed};
+    await MFB.mutate('captureStatementPayments',data);saved=true;if(at!==version)return;
+    finderLoaded=false;finderReceipts=[];finderSummary=null;receipts=[];renderInlineAll();
+    await refreshDesk();$('bankStatus').textContent='Payment recorded for '+o.name+' · '+o.id+'. '+(p.remaining?rupees(p.remaining)+' remaining.':'Paid in full.');
+   }catch(e){if(at===version){finderLoaded=false;finderReceipts=[];finderSummary=null;renderFinder();renderInlineAll();$('bankStatus').textContent=saved?'Payment saved. Refresh to see updated bills.':e.message+' Refresh Bill Payments before retrying.';}}
+   finally{pending(false);}
+  };
+  actions.append(result,verification,confirm,note,message,more);update();
+ }
  function candidates(){if(!order)return;const query=$('statementSearch').value.trim().toLowerCase(),all=$('statementSearchAll').checked,model=MFBBankSummary;
   const amount=model.parseAmount($('statementAmount').value),tolerance=rangeCents(),valid=amount!==null&&amount>0&&tolerance!==null;
   const result=receipts.filter(r=>model.usable(r,order)&&(all||valid&&model.within(r.amount,amount,tolerance))&&(!query||[r.payer,r.reference,r.narration,r.account,r.date].join(' ').toLowerCase().includes(query))).sort((a,b)=>Math.abs(a.amount-(amount??order.payment.due))-Math.abs(b.amount-(amount??order.payment.due))||model.identity(b,order,summaryOrders)-model.identity(a,order,summaryOrders)||String(b.date).localeCompare(String(a.date)));
@@ -106,5 +163,5 @@
  $('reviewStatementCapture').onclick=()=>{if(busy||!order)return;review(receipts.filter(r=>picked.has(r.id)));};
  $('backStatementCapture').onclick=()=>{if(!busy){lastReview=null;$('statementMatchTitle').textContent='Match bank receipts';$('statementMatchOrder').textContent=order.name+' · '+order.id+' · Outstanding '+rupees(order.payment.due);$('statementChoose').hidden=false;$('statementReview').hidden=true;candidates();$('statementMatchStatus').textContent='';}};
  $('confirmStatementCapture').onclick=async()=>{if(busy||!lastReview||!order)return;if(!lastReview.quick&&!$('statementCaptureConfirmed').checked){$('statementMatchStatus').textContent='Confirm that you checked the receipts.';return;}if(lastReview.manual&&!$('statementManualConfirmed').checked){$('statementMatchStatus').textContent='Confirm the QR or unnamed receipts belong to this member and have not already been credited.';return;}const at=version,data={order:order.id,billVersion:order.billVersion,billTotal:order.billTotal,expectedCoins:order.currentCoins,receiptIds:lastReview.ids,confirmed:true,manualReceiptConfirmed:lastReview.manual&&$('statementManualConfirmed').checked};pending(true);let saved=false;try{const result=await MFB.mutate('captureStatementPayments',data);saved=true;if(at!==version)return;$('statementMatchDialog').close();await refreshDesk();$('bankStatus').textContent=result.captured+' receipts captured. Current Coins: '+money(result.coinsAfter)+'. Bill status refreshed.';receipts=[];}catch(e){if(at===version){$('statementMatchStatus').textContent=saved?'Capture saved. Refresh Bill Payments to see updated balances.':e.message+' Close and refresh before trying again.';$('bankStatus').textContent=$('statementMatchStatus').textContent;lastReview=null;$('confirmStatementCapture').dataset.locked='true';}}finally{pending(false);}};
- window.MFBBankStatements={configure(refresh,isBusy,lock){refreshDesk=refresh;deskBusy=isBusy;lockDesk=lock;},open,clear,refreshSummary,decorate(){applySuggestions(summarySuggestions,summaryQuick);}};
+ window.MFBBankStatements={configure(refresh,isBusy,lock){refreshDesk=refresh;deskBusy=isBusy;lockDesk=lock;},open,clear,refreshSummary,beginInline(){inlineRows=[];},mountInline,decorate(){applySuggestions(summarySuggestions,summaryQuick);}};
 })();

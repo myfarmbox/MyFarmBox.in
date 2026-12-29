@@ -6,14 +6,14 @@
  function controls(disabled){busy=disabled;document.querySelectorAll('#work input,#work select,#work button,#logout').forEach(n=>n.disabled=disabled||n.dataset.locked==='true');}
  function clear(){globalThis.MFBBankStatements?.clear();generation++;orders=[];$('bills').replaceChildren();$('work').hidden=true;}
  function render(){
-  $('bills').replaceChildren();const query=$('search').value.trim().toLowerCase(),filter=$('paymentFilter').value,date=$('delivery').value;
+  globalThis.MFBBankStatements?.beginInline();$('bills').replaceChildren();const query=$('search').value.trim().toLowerCase(),filter=$('paymentFilter').value,date=$('delivery').value;
   const visible=orders.filter(o=>(!query||(o.id+' '+o.name).toLowerCase().includes(query))&&(!date||o.deliveryDate===date)&&(filter==='all'||filter==='pending'&&o.canRecord||filter==='part'&&o.payment.status==='Part paid'||filter==='paid'&&o.payment.status.startsWith('Paid')));
   $('count').textContent=visible.length+' bills shown';$('empty').hidden=visible.length>0;
   for(const o of visible){
-   const tr=el('tr'),identity=el('td'),bill=el('td'),wallet=el('td'),entry=el('td');
+   const tr=el('tr'),identity=el('td'),bill=el('td'),matches=el('td'),entry=el('td');
    identity.append(el('strong',o.name),el('p',o.id),el('small','Delivery '+o.deliveryDate),el('small',o.payment.status));
    bill.dataset.label='Bill amount';bill.append(el('strong',rupees(o.billTotal)));if(o.payment.paid>0)bill.append(el('small','Applied '+rupees(o.payment.paid)),el('small','Remaining '+rupees(o.payment.due)));
-   wallet.dataset.label='Current Coins';wallet.append(el('strong',coins(o.currentCoins),o.currentCoins<0?'negative-coins':''));
+   matches.dataset.label='Matching bank payments';entry.dataset.label='Confirm payment';
    if(o.canRecord){
     const form=el('form'),amount=el('input'),preview=el('p',undefined,'coin-preview'),details=el('details'),summary=el('summary','Payment details'),fields=el('div',undefined,'receipt-fields'),method=el('select'),reference=el('input'),note=el('input'),verified=el('input'),save=el('button','Confirm payment received'),message=el('p',undefined,'payment-message');
     form.noValidate=true;amount.type='number';amount.min='0.01';amount.max='99999999.99';amount.step='0.01';amount.required=true;amount.className='amount-input';amount.value=(o.payment.due/100).toFixed(2);amount.setAttribute('aria-label','Amount received for '+o.id);
@@ -23,7 +23,7 @@
     for(const [name,input]of [['Payment method',method],['Transaction reference',reference],['Note (optional)',note]]){const label=el('label',name);label.append(input);fields.append(label);}
     const confirmation=el('label',undefined,'receipt-confirm');confirmation.append(verified,el('span','I verified this money was received and has not already been credited.'));fields.append(confirmation);
     method.onchange=()=>{reference.required=method.value!=='Cash';reference.parentElement.hidden=method.value==='Cash';};
-    details.append(summary,fields);form.append(amount,preview,details,save,message);entry.append(form);
+    details.append(summary,fields);form.append(amount,preview,details,save,message);const manual=el('details',undefined,'reconcile-manual');manual.append(el('summary','Manual payment'),form);entry.append(manual);
     save.onclick=()=>{details.open=true;};
     form.onsubmit=async event=>{
      event.preventDefault();if(busy)return;details.open=true;if(!form.reportValidity())return;
@@ -34,9 +34,9 @@
      finally{controls(false);}
     };
    }else entry.append(el('p',o.currentCoins===null?'Reconcile opening Coins before receiving a payment here.':o.payment.status.startsWith('Paid')?'Payment already recorded.':'No payment to collect.'));
-   if(o.payment.receipts?.length){const history=el('details'),summary=el('summary','Receipts');history.append(summary);for(const p of o.payment.receipts)history.append(el('p',rupees(p.amount)+' · '+p.method+' · '+p.reference+' · '+new Date(p.at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}),'receipt-history'));entry.append(history);}
-   if(o.canRecord){const match=el('button','Match bank receipts');match.type='button';match.dataset.bankOrder=o.id;match.className='match-bank-button';match.onclick=()=>globalThis.MFBBankStatements?.open(o,load,()=>busy,controls);entry.prepend(match);}
-   tr.append(identity,bill,wallet,entry);$('bills').append(tr);
+   const coinHistory=el('details',undefined,'reconcile-history');coinHistory.append(el('summary','Coins balance'),el('p',coins(o.currentCoins),o.currentCoins<0?'negative-coins':''));entry.append(coinHistory);if(o.payment.receipts?.length){const history=el('details'),summary=el('summary','Receipts');history.append(summary);for(const p of o.payment.receipts)history.append(el('p',rupees(p.amount)+' · '+p.method+' · '+p.reference+' · '+new Date(p.at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}),'receipt-history'));entry.append(history);}
+   if(o.canRecord){const action=el('div',undefined,'reconcile-action');entry.prepend(action);globalThis.MFBBankStatements?.mountInline(o,matches,action);}else matches.append(el('span','—','reconcile-muted'));
+   tr.append(identity,bill,matches,entry);$('bills').append(tr);
   }
   globalThis.MFBBankStatements?.decorate();
  }
