@@ -5,6 +5,7 @@ const {parseHTML}=require('linkedom');
 (async()=>{
  const {window,document}=parseHTML(fs.readFileSync('notifications/index.html','utf8'));
  const $=id=>document.getElementById(id),calls=[];
+ assert.ok($('stage'),'Shared Team Desk authentication requires its hidden stage element');
  for(const [id,value] of Object.entries({channel:'website',destination:'/products/',hours:'24'}))Object.defineProperty($(id),'value',{value,writable:true,configurable:true});
  $('composer').reportValidity=()=>true;$('confirmation').showModal=()=>{$('confirmation').open=true;};$('confirmation').close=()=>{$('confirmation').open=false;};
  window.MFBTeamAccess={current:{allowed:true,owner:true}};
