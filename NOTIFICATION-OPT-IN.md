@@ -1,18 +1,11 @@
-# Harvest reminder opt-in
+# Harvest updates and reminder opt-in
 
-The website cutoff banner is live separately. Phone push delivery is NOT enabled by this change.
+Phone sender: `integrations/notifications/worker.mjs`; owner dashboard: `/notifications/`.
 
-This module provides a first offer in the installed member app, followed by one further offer after at least seven days and three distinct days of use. It offers no more than twice per browser storage profile. Reloads on the same day do not count as more days. Clearing browser data resets this local preference. It avoids checkout, active fields and open dialogs. My Account retains a manual setting. Permission is requested only on an Enable tap; denied permission suppresses further offers and leads to settings guidance. If local storage is unavailable, automatic offers are suppressed.
+The adapter `assets/notifications.js` loads before `assets/reminder-optin.js`. It advertises readiness only after the live service provides its public signing key and the page has authenticated registration support. My Account retains manual enable/disable. Installed account/cart pages may offer opt-in at most twice, with the existing seven-day / three-use-day cooldown. Permission is requested only on a member tap. Only registered members can register; Team Desk owner test devices use a separate owner-only route and are excluded from broadcasts.
 
-## Sender integration required before activation
-Load a `window.MFBCutoffPush` adapter before reminder-optin.js, providing:
-- `isReady(): Promise<boolean>`: true only when production sender, subscriptions, Monday/Thursday 11:30 UTC schedule and member service worker push/click handlers have been deployed and tested.
-- `isSubscribed(): Promise<boolean>`: checks this device's subscription and active server registration; permission alone is insufficient.
-- `enable(): Promise<void>`: idempotently registers this device with the sender; reject until acknowledged. Called after permission is granted.
-- `disable(): Promise<void>`: stops this device's server registration and push subscription; reject if not confirmed.
+Installation alone is not a subscription. isSubscribed checks native permission, the browser subscription and the server's active registration. Disabling first deactivates the server record, then unsubscribes the browser. Website announcements require no phone permission.
 
-Never place signing keys or sender credentials in frontend code. Use authenticated/validated subscription endpoints, device-scoped preferences, no private order/balance data in cutoff notifications, and deduplicate each device/cycle. Expire cutoff pushes at 7 PM IST so delayed reminders are not delivered after cutoff. Do not modify the internal 8:30 PM order acceptance rule. Never identify a member or receive push on a different member's behalf merely from a client-supplied ID.
+The dashboard's cutoff template is for manual sending on Monday / Thursday before 7 PM IST, with expiry at 7 PM. Automatic recurring phone reminders are not enabled. The internal order acceptance rule is unchanged. Notifications are public harvest updates only, with no member-specific account data.
 
-Without this adapter the module makes no network calls, requests no native permission and shows no automatic prompt. My Account explains that phone reminders are coming soon. Do not add a fake adapter that returns true.
-
-Run `node tests/reminder-optin.cjs`. Real device installation and native permission behaviour require iPhone/Android checks once the sender is connected.
+Run `node tests/reminder-optin.cjs`, `node tests/member-pwa.cjs` and the notification integration tests. Verify permission and arrival on actual iPhone and Android devices after activation.

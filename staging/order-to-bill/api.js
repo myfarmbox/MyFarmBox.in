@@ -4,7 +4,7 @@ window.MFB = (() => {
   let token = "";
   let phoneToken = null;
   const memberAuth = window.MFBMemberAuth;
-  const memberPage = ["finance", "dashboard", "delivery", "bill-payments", "account", "cart", "team", "packing", "members", "phone-orders", "availability", "consolidation", "payments"].includes(document.body?.dataset.page);
+  const memberPage = ["finance", "dashboard", "delivery", "bill-payments", "notifications", "account", "cart", "team", "packing", "members", "phone-orders", "availability", "consolidation", "payments"].includes(document.body?.dataset.page);
   const persistentMemberPage = ['account','cart'].includes(document.body?.dataset.page);
   const persistentKey = 'mfb-member-session:v1:' + config.googleClientId;
   let memberSession='';
@@ -331,6 +331,20 @@ window.MFB = (() => {
     if (!result.ok) throw Error(result.error || "Request failed");
     return result.result;
   }
+  async function notificationRequest(path, data = {}) {
+    if (!/^\/(?:admin\/(?:status|publish|stop|subscribe|setup)|subscribe)$/.test(path)) throw Error('Unknown notification action');
+    const firebaseCredential = memberAuth ? await memberAuth.credential() : '';
+    const credential = memberSession || firebaseCredential || token;
+    if (!credential) throw Error('Sign in to MyFarmBox before enabling notifications.');
+    const signInMethod = memberSession ? 'member-session' : firebaseCredential ? 'firebase-member' : '';
+    const response = await fetch('https://myfarmbox-notifications.myfarmbox.workers.dev' + path, {
+      method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + credential},
+      body: JSON.stringify({...data, signInMethod}), cache: 'no-store',
+    });
+    const result = await response.json();
+    if (!response.ok || result.error) throw Error(result.error || 'Notification service unavailable');
+    return result;
+  }
   async function deliveryRequest(action, ...args) {
     if (document.body?.dataset.page !== "delivery" || !config.deliveryApiUrl) {
       throw Error("Delivery Console preview is awaiting its backend deployment.");
@@ -434,6 +448,7 @@ window.MFB = (() => {
   return {
     api,
     deliveryRequest,
+    notificationRequest,
     mutate,
     auth,
     money,

@@ -30,7 +30,7 @@
     enable.hidden=!ready||subscribed;disable.hidden=!ready||!subscribed;enable.disabled=busy||denied;disable.disabled=busy;
     if(!ready)return;
     panel.querySelector('.mfb-reminder-state').textContent=subscribed?'On':'Off';
-    note.textContent=denied?'Notifications are blocked on this device. Allow MyFarmBox notifications in your phone or browser settings.':subscribed?'Harvest reminders are enabled on this device.':'Get a reminder before harvest orders close. You can turn this off at any time.';
+    note.textContent=denied?'Notifications are blocked on this device. Allow MyFarmBox notifications in your phone or browser settings.':subscribed?'Harvest reminders are enabled on this device.':'Get harvest reminders and updates from MyFarmBox. You can turn this off at any time.';
   }
   async function start(output){
     if(busy||!ready)return;
@@ -46,7 +46,7 @@
       subscribed=await service.isSubscribed();
       if(!subscribed)throw Error('Subscription was not confirmed');
       ask?.remove();state.shown=2;save();settings();output.textContent='Harvest reminders are enabled on this device.';
-    }catch{output.textContent='Reminders could not be enabled. Please try again later. Your orders and Coins are unchanged.';}
+    }catch{output.textContent='Reminders could not be enabled. Sign in to My Account and try again.';}
     finally{busy=false;if(enable)enable.disabled=Notification.permission==='denied';if(disable)disable.disabled=false;}
   }
   if(enable)enable.onclick=()=>start(note);
@@ -64,7 +64,7 @@
     if(!eligible(state,{now:Date.now(),installed:installed(),ready,permission:Notification.permission,subscribed,storage}))return;
     state.shown++;state.lastShown=Date.now();if(!save())return;
     ask=make('aside',undefined,'mfb-reminder-offer');ask.setAttribute('aria-label','Enable harvest reminders');
-    const output=make('p','Get a reminder on Mondays and Thursdays at 5 PM IST.');output.setAttribute('role','status');
+    const output=make('p','Get harvest reminders and updates from MyFarmBox.');output.setAttribute('role','status');
     const yes=make('button','Enable reminders'),later=make('button','Not now');yes.type=later.type='button';
     yes.onclick=()=>start(output);later.onclick=()=>ask.remove();
     ask.append(make('strong','A reminder before harvest orders close?'),output,yes,later);document.querySelector('main')?.prepend(ask);

@@ -1,0 +1,1 @@
+{"name":"myfarmbox-notifications","private":true,"type":"module","scripts":{"build":"esbuild worker.mjs --bundle --format=esm --platform=browser --minify --outfile=dist/worker.js","test":"node --test notifications.test.mjs"},"dependencies":{"@block65/webcrypto-web-push":"2.0.0","esbuild":"0.28.2"}}

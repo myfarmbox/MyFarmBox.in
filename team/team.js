@@ -49,6 +49,7 @@
 
   MFB.auth(() => {
     const access = window.MFBTeamAccess?.current;
+    for (const item of document.querySelectorAll('[data-owner]')) item.hidden = access?.owner !== true;
     if (!access?.allowed) return;
     for (const item of items) {
       item.hidden = !access.menus.includes(item.dataset.permission);

@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const {parseHTML}=require('linkedom');
+(async()=>{
+ const {window,document}=parseHTML(fs.readFileSync('notifications/index.html','utf8'));
+ const $=id=>document.getElementById(id),calls=[];
+ for(const [id,value] of Object.entries({channel:'website',destination:'/products/',hours:'24'}))Object.defineProperty($(id),'value',{value,writable:true,configurable:true});
+ $('composer').reportValidity=()=>true;$('confirmation').showModal=()=>{$('confirmation').open=true;};$('confirmation').close=()=>{$('confirmation').open=false;};
+ window.MFBTeamAccess={current:{allowed:true,owner:true}};
+ let login;
+ const MFB={auth(cb){login=cb;},async notificationRequest(path,data){calls.push({path,data});if(path==='/admin/status')return {ready:true,members:0,history:[]};return {ok:true};},signout(){}};
+ const ctx={window,document,MFB,MFBNotifications:{},crypto,Intl,Date,location:{reload(){}}};
+ vm.runInNewContext(fs.readFileSync('notifications/notifications.js','utf8'),ctx);
+ await login();assert.equal($('work').hidden,false);assert.equal($('subscribers').textContent,'0');assert.equal($('review').disabled,false);
+ $('title').value='Fresh harvest';$('message').value='Choose your favourites for the next delivery.';$('cutoff').checked=false;
+ $('composer').onsubmit({preventDefault(){}});assert.equal($('confirmation').open,true);
+ await $('send').onclick();assert.equal($('confirmation').open,false);assert.ok(calls.some(c=>c.path==='/admin/publish'&&c.data.channel==='website'));assert.match($('sendStatus').textContent,/Published/);
+ $('channel').value='both';$('composer').onsubmit({preventDefault(){}});assert.match($('sendStatus').textContent,/No member devices/);assert.equal($('confirmation').open,false);
+ $('template').onclick();assert.match($('message').value,/today at 7 PM/);assert.equal($('cutoff').checked,true);
+ console.log('PASS owner dashboard loads, website review/send, zero-subscriber guard and cutoff template');
+})().catch(e=>{console.error(e);process.exitCode=1;});
