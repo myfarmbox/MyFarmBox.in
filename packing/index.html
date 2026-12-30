@@ -9,11 +9,11 @@
 <script src="../assets/team-print.js?v=1" defer></script><script src="../staging/order-to-bill/config.js" defer></script>
 <script src="../staging/order-to-bill/api.js?v=notifications1" defer></script><script src="../assets/team-access.js?v=notifications1" defer></script>
 <script src="../assets/vendor/qrcode.min.js?v=1" defer></script>
-<script src="receipt.js?v=compact1" defer></script>
+<script src="receipt.js?v=addons1" defer></script>
 <script src="bill-edit.js?v=compact2" defer></script>
 <script src="packing-cycle.js?v=1" defer></script>
 <script src="added-quantity.js?v=actual1" defer></script>
-<script defer src="bill-cancel.js?v=1"></script><script src="packing.js?v=actual-add1" defer></script><script src="manual-billing.js?v=inactive1" defer></script>
+<script defer src="bill-cancel.js?v=1"></script><script src="packing.js?v=addons1" defer></script><script src="manual-billing.js?v=inactive1" defer></script>
 <link rel="stylesheet" href="bill-edit.css?v=compact2">
   <link rel="stylesheet" href="../assets/interface.css?v=studio1">
 <link rel="stylesheet" href="packing.css?v=cycles1">
@@ -59,5 +59,6 @@
 <label>Confirm PIN<input id="confirmBillPin" type="password" inputmode="numeric" pattern="[0-9]{6,12}" minlength="6" maxlength="12" autocomplete="new-password" required></label>
 <p id="billPinStatus" role="status" aria-live="polite"></p><div class="bill-edit-actions"><button id="cancelBillPin" type="button">Cancel</button><button id="saveBillPin" type="submit">Save PIN</button></div></form></dialog>
 <dialog id="finalCancelDialog"><form id="finalCancelForm"><h2>Cancel finalised bill</h2><p id="finalCancelInfo"></p><label>Reason<select id="finalCancelReason" required><option value="">Choose reason</option><option>Duplicate billing</option><option>Incorrect billing</option><option>Member unavailable</option><option>Delivery unsuccessful</option><option>Member refused order</option><option>Other reason</option></select></label><p>Enter only quantities recovered. Duplicate billing restores all quantities automatically.</p><div id="finalCancelRecovery"></div><label>Remarks<textarea id="finalCancelRemarks" maxlength="500"></textarea></label><label>Super Admin PIN<input id="finalCancelPin" type="password" inputmode="numeric" pattern="[0-9]{6,12}" required autocomplete="off"></label><p id="finalCancelStatus" role="status"></p><button id="finalCancelBack" type="button">Back</button><button id="finalCancelSubmit" type="submit">Cancel bill &amp; reverse Coins</button></form></dialog></body></html>
+
 
 

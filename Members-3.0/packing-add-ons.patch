@@ -1,0 +1,16 @@
+--- OrderWorkflow.gs
++++ OrderWorkflow.gs
+@@
+-      if (e.action==='packOrder') { o.packed=e.data.lines; o.state='Packed'; o.packedAt=e.at; }
++      if (e.action==='packOrder') { o.packed=e.data.lines; o.lines=o.lines.map(l=>{const p=e.data.lines.find(p=>p.lineId===l.lineId);return {...l,addOn:p?.addOn??l.addOn??false};}); o.state='Packed'; o.packedAt=e.at; }
+@@
+-          return {lineId:line.lineId,actual,skipped:input.skipped};
++          if(input.addOn!==undefined&&typeof input.addOn!=='boolean')throw new Error('Invalid Add-on selection');
++          return {lineId:line.lineId,actual,skipped:input.skipped,addOn:input.addOn??line.addOn??false};
+@@
+-        const lines=order.lines.slice(),catalog=catalogProducts30_(true);
++        const lines=order.lines.map(l=>({...l,addOn:draft.find(p=>p.lineId===l.lineId).addOn})),catalog=catalogProducts30_(true);
+@@
+-          return {lineId:l.lineId,actual,skipped:input.skipped,...breakdown};
++          if(input.addOn!==undefined&&typeof input.addOn!=='boolean')throw new Error('Invalid Add-on selection');
++          return {lineId:l.lineId,actual,skipped:input.skipped,addOn:input.addOn??l.addOn??false,...breakdown};

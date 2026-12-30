@@ -34,7 +34,7 @@
   async function begin(order){if(working)return;if(order.state==='Confirmed'){busy(true);try{await MFB.mutate('openOrder',{order:order.id});await load();order=orders.find(o=>o.id===order.id);}catch(e){status(e.message);return;}finally{busy(false);}}open(order);}
   function editable(){return selected&&['Confirmed','Opened'].includes(selected.state);}
   function open(order){
-    selected=order;render();if($('selectionEmpty'))$('selectionEmpty').hidden=true;draft=order.lines.map(l=>{const p=(order.packed||order.draft)?.find(p=>p.lineId===l.lineId);return {lineId:l.lineId,actual:p?p.actual:null,skipped:p?p.skipped:false};});
+    selected=order;render();if($('selectionEmpty'))$('selectionEmpty').hidden=true;draft=order.lines.map(l=>{const p=(order.packed||order.draft)?.find(p=>p.lineId===l.lineId);return {lineId:l.lineId,actual:p?p.actual:null,skipped:p?p.skipped:false,addOn:p?.addOn??l.addOn??false};});
     $('orderTitle').textContent=(order.packingNumber?'Pack '+order.packingNumber+' · ':'')+order.name+' · '+order.state;$('orderInfo').textContent=order.id+' · Delivery '+order.deliveryDate+' · '+order.address+(order.orderChannel==='Phone'?' · Phone order':'')+(order.staffNote?' · Team note: '+order.staffNote:'');
     $('itemList').replaceChildren();status('',true);
     order.lines.forEach((l,i)=>{
@@ -42,7 +42,7 @@
       const label=el('label','Actual '+l.unit),input=el('input');input.type='number';input.dataset.line=i;input.min='0.001';input.max='1000000';input.step=['pcs','bunch'].includes(l.unit)?'1':'0.001';input.value=draft[i].actual??'';
       input.setAttribute('aria-label','Actual '+l.name+(details.length?' · '+details.join(' · '):'')+' in '+l.unit);input.disabled=!['Confirmed','Opened'].includes(order.state)||draft[i].skipped;
       label.append(input);row.append(label);
-      const skipLabel=el('label'),skip=el('input');skip.type='checkbox';skip.checked=draft[i].skipped;skip.disabled=!['Confirmed','Opened'].includes(order.state);skipLabel.append(skip,el('span','Skip / remove item'));row.append(skipLabel);
+      const skipLabel=el('label'),skip=el('input');skip.type='checkbox';skip.checked=draft[i].skipped;skip.disabled=!['Confirmed','Opened'].includes(order.state);skipLabel.append(skip,el('span','Skip / remove item'));const addOnLabel=el('label'),addOn=el('input');addOn.type='checkbox';addOn.checked=draft[i].addOn;addOn.disabled=!['Confirmed','Opened'].includes(order.state);addOnLabel.append(addOn,el('span','Add-on'));const options=el('div');options.style.cssText='display:flex;flex-wrap:wrap;gap:16px';options.append(skipLabel,addOnLabel);row.append(options);addOn.onchange=()=>{draft[i].addOn=addOn.checked;summary();};
       input.oninput=()=>{draft[i].actual=input.value===''?null:input.valueAsNumber;summary();};
       skip.onchange=()=>{draft[i].skipped=skip.checked;input.disabled=skip.checked;if(skip.checked){draft[i].actual=0;input.value='0';}else{draft[i].actual=null;input.value='';}summary();};
       $('itemList').append(row);
@@ -151,7 +151,7 @@
     const doc=frame.contentDocument;if(!doc.body)return;
     const bill=$('previewKind').value==='bill'&&Boolean(selected.bill);
     try {
-      const preview={...selected,packed:['Confirmed','Opened'].includes(selected.state)?draft.map((p,i)=>({...p,actual:p.skipped?0:p.actual,value:p.skipped?0:Number.isFinite(p.actual)?MFBPreparation.actual(selected.lines[i],p.actual).value:0})):selected.packed};
+      const preview={...selected,draft,packed:['Confirmed','Opened'].includes(selected.state)?draft.map((p,i)=>({...p,actual:p.skipped?0:p.actual,value:p.skipped?0:Number.isFinite(p.actual)?MFBPreparation.actual(selected.lines[i],p.actual).value:0})):selected.packed};
       // Do not imply an unmeasured item has been packed.
       if(['Confirmed','Opened'].includes(selected.state))preview.packed=preview.packed.filter(p=>p.skipped||Number.isFinite(p.actual));
       doc.head.replaceChildren();
@@ -166,7 +166,7 @@
     receiptPrintBusy=true;
     let root,style;
     try {
-      const paymentQr=makePaymentQr(bill),order=selected;
+      const paymentQr=makePaymentQr(bill),order=!bill&&editable()?{...selected,draft}:selected;
       const doc=document.implementation.createHTMLDocument('');
       MFBReceipt.render(doc,order,{bill,logoUrl:new URL('../assets/myfarmbox-logo.webp',location.href).href,paymentQr});
       root=document.createElement('section');root.id='mfbReceiptPrintRoot';root.hidden=true;
@@ -188,5 +188,6 @@
   document.addEventListener?.('mfb:manual-bill-saved',()=>load(true).catch(()=>{}));
   MFB.auth(()=>load().catch(()=>{}));
 })();
+
 
 

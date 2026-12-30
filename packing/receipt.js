@@ -32,6 +32,7 @@ th { font-size:9px; text-align:right; vertical-align:bottom; padding:3px 1px; bo
 th:first-child,td:first-child { text-align:left; }
 td { font-size:10px; padding:3px 1px; text-align:right; vertical-align:top; border-bottom:1px dashed #000; overflow-wrap:anywhere; }
 td:first-child { font-weight:700; font-size:11px; padding-right:4px; }
+.packing-section td { text-align:left; border-top:2px solid #000; border-bottom:1px solid #000; padding:5px 1px 3px; text-transform:uppercase; font-size:10px; }
 .skipped { display:block; font-size:9px; font-weight:400; }
 .totals { margin:5px 0; }
 .total-row { display:table; table-layout:fixed; width:100%; padding:2px 0; }
@@ -79,8 +80,14 @@ footer { border-top:1px dashed #000; padding-top:4px; margin-top:5px; font-size:
     for(const width of bill?['39%','20%','21%','20%']:['50%','25%','25%']){const col=make('col');col.style.width=width;colgroup.append(col);}table.append(colgroup);
     const thead=make('thead'),tr=make('tr');for(const label of bill?['Item','Order qty','Billed qty','Coins']:['Item','Order qty','Packed qty'])tr.append(make('th',label));thead.append(tr);table.append(thead);
     const tbody=make('tbody');
-    for(const line of order.lines){
-      const actual=(order.bill?.lines||order.packed||[]).find(p=>p.lineId===line.lineId),row=make('tr'),name=make('td',line.name);
+    const isAddOn=line=>Boolean((order.packed||[]).find(p=>p.lineId===line.lineId)?.addOn??(order.draft||[]).find(p=>p.lineId===line.lineId)?.addOn??line.addOn??false);
+    const addOns=bill?[]:order.lines.filter(isAddOn),basket=bill?order.lines:order.lines.filter(line=>!isAddOn(line));
+    const lines=addOns.length?[...addOns,...basket]:basket;
+    for(const [index,line] of lines.entries()){
+      if(addOns.length&&(index===0||index===addOns.length)){
+        const section=make('tr',undefined,'packing-section'),cell=make('td',index===0?'Add-on items':'Basket items');cell.colSpan=3;section.append(cell);tbody.append(section);
+      }
+      const actual=(order.bill?.lines||order.packed||order.draft||[]).find(p=>p.lineId===line.lineId),row=make('tr'),name=make('td',line.name);
       for(const detail of lineDetails(line))name.append(make('small',detail,'item-detail'));
       if(bill&&actual?.preparationValue)name.append(make('small','Produce '+number(actual.produceValue)+' + Prep '+number(actual.preparationValue),'skipped'));
       if(actual?.skipped)name.append(make('small','Skipped','skipped'));
@@ -112,4 +119,5 @@ footer { border-top:1px dashed #000; padding-top:4px; margin-top:5px; font-size:
   }
   return {render,css,number,signed,paymentLink,lineDetails};
 })();
+
 
