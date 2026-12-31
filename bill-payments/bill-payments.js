@@ -4,7 +4,7 @@
  let orders=[],busy=false,generation=0;
  const rupees=n=>'₹'+money(n),coins=n=>n===null?'Needs reconciliation':(n>0?'+':'')+money(n);
  function controls(disabled){busy=disabled;document.querySelectorAll('#work input,#work select,#work button,#logout').forEach(n=>n.disabled=disabled||n.dataset.locked==='true');}
- function clear(){globalThis.MFBBankStatements?.clear();generation++;orders=[];$('bills').replaceChildren();$('work').hidden=true;}
+ function clear(){globalThis.MFBCoinsMessage?.clear();globalThis.MFBBankStatements?.clear();generation++;orders=[];$('bills').replaceChildren();$('work').hidden=true;}
  function render(){
   globalThis.MFBBankStatements?.beginInline();$('bills').replaceChildren();const query=$('search').value.trim().toLowerCase(),filter=$('paymentFilter').value,date=$('delivery').value;
   const visible=orders.filter(o=>(!query||(o.id+' '+o.name).toLowerCase().includes(query))&&(!date||o.deliveryDate===date)&&(filter==='all'||filter==='pending'&&o.canRecord||filter==='part'&&o.payment.status==='Part paid'||filter==='paid'&&o.payment.status.startsWith('Paid')));
@@ -29,7 +29,7 @@
      event.preventDefault();if(busy)return;details.open=true;if(!form.reportValidity())return;
      const version=generation,data={order:o.id,billVersion:o.billVersion,billTotal:o.billTotal,expectedCoins:o.currentCoins,amount:amount.value,method:method.value,reference:reference.value,note:note.value,verified:verified.checked};
      controls(true);message.textContent='Recording payment…';let saved=false;
-     try{const result=await MFB.mutate('recordBillPayment',data);saved=true;if(version!==generation)return;await load();$('status').textContent='Payment recorded for '+o.id+'. Current Coins: '+coins(result.data.coinsAfter)+'.';}
+     try{const result=await MFB.mutate('recordBillPayment',data);saved=true;if(version!==generation)return;globalThis.MFBCoinsMessage?.show({name:o.name,amount:Math.round(Number(data.amount)*100),coinsAfter:result.data?.coinsAfter,reference:o.id});await load();$('status').textContent='Payment recorded for '+o.id+'. Current Coins: '+coins(result.data.coinsAfter)+'.';}
      catch(error){if(saved||version===generation)$('status').textContent=saved?'Payment saved. Refresh to load the updated balances.':error.message+' Refresh the list before retrying.';}
      finally{controls(false);}
     };

@@ -14,6 +14,7 @@
   for(const r of receipts){const card=el('article',undefined,'panel payment-card'),left=el('div'),right=el('div');left.append(el('h3',r.name+' · '+r.member),el('p',r.id),el('p',r.day+' · '+(r.method==='Cash'?'Cash received':'Physical QR — see Coins request for bank matching')),el('p',r.posted?'Coins added':'Save interrupted — finish this receipt before recording another payment'));
    if(r.reference)left.append(el('p','Reference: '+r.reference));right.append(el('strong','₹'+fmt(r.amount*100),'amount'));
    if(!r.posted){const b=el('button','Finish saved receipt','button');b.type='button';b.onclick=async()=>{if(busy)return;busy=true;b.disabled=true;try{await MFB.api('finishManualCoins',{receipt:r.id});if(sessionStorage.getItem(draftStorage)===r.requestKey){sessionStorage.removeItem(draftStorage);$('manualDialog').close();}await refresh();$('status').textContent='Saved receipt completed.';}catch(e){$('status').textContent=e.message;}finally{busy=false;b.disabled=false;}};right.append(b);}
+   if(r.posted)globalThis.MFBCoinsMessage?.mount(left,{name:r.name,amount:Math.round(r.amount*100),reference:r.id});
    card.append(left,right);$('manualRecords').append(card);
   }
  }
@@ -26,7 +27,7 @@
  $('manualForm').onsubmit=async e=>{e.preventDefault();if(busy)return;const m=members.find(m=>m.id===$('manualMember').value);if(!m||m.coins===null){$('manualStatus').textContent='Select a member with an established opening balance.';return;}if(!$('manualConfirmed').checked){$('manualStatus').textContent='Confirm receipt and check that it was not already credited.';return;}
   const data={memberId:m.id,amount:$('manualAmount').value.trim(),method:$('manualMethod').value,receivedOn:$('manualDate').value,reference:$('manualMethod').value==='UPI'?$('manualReference').value.trim():'',note:$('manualNote').value.trim(),received:true,expectedCoins:m.coins};
   busy=true;controls(true);$('manualStatus').textContent='Recording payment…';
-  try{const result=await MFB.api('recordManualCoins',{...data,requestId:draftKey()});sessionStorage.removeItem(draftStorage);$('manualDialog').close();await $('reload').onclick();$('status').textContent='₹'+fmt(result.amount)+' added. Current Coins: '+fmt(result.coinsAfter)+'. '+result.reconciliation+'.';}
+  try{const result=await MFB.api('recordManualCoins',{...data,requestId:draftKey()});sessionStorage.removeItem(draftStorage);globalThis.MFBCoinsMessage?.show({name:m.name,amount:result.amount,coinsAfter:result.coinsAfter,reference:result.id});$('manualDialog').close();await $('reload').onclick();$('status').textContent='₹'+fmt(result.amount)+' added. Current Coins: '+fmt(result.coinsAfter)+'. '+result.reconciliation+'.';}
   catch(error){const completed=await refresh();if(!completed)$('manualStatus').textContent=error.message+' Retry with the same details if the save was interrupted.';}
   finally{busy=false;controls(false);preview();}
  };

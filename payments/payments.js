@@ -26,6 +26,7 @@
    card.append(details);
    if(cancellable(r)){const b=el('button','Cancel Request','payment-cancel-button');b.type='button';b.onclick=()=>cancelRequest(r);actions.append(b);}
    if(pending.includes(r.status)){const b=el('button',r.status==='Approval processing'?'Finish approval':'Approve & add Coins','button');b.type='button';b.onclick=()=>open(r);actions.append(b);}
+   if(['Approved','Verified'].includes(r.status))globalThis.MFBCoinsMessage?.mount(details,{name:r.name,amount:Math.round(r.amount*100),reference:r.id});
    if(actions.childElementCount)card.append(actions);list.append(card);
   }
   if(!visible.length)list.append(el('p',mode==='pending'?'No payments awaiting approval.':'No payments in this view.','history-note'));
@@ -48,12 +49,12 @@
   event.preventDefault();if(working||!selected)return;if(!$('received').checked){$('approvalStatus').textContent='Confirm receipt before approving.';return;}
   working=true;for(const id of ['approve','cancel','logout','reload'])$(id).disabled=true;$('approvalStatus').textContent='Adding Coins…';
   let saved=false;
-  try{await MFB.mutate('approveProfileTopup',{topupId:selected.id,received:true,paymentReference:$('merchantReference').value.trim(),note:$('approvalNote').value.trim()});saved=true;$('approvalDialog').close();await load();$('status').textContent='Coins added. Bank reconciliation remains pending.';}
+  try{const result=await MFB.mutate('approveProfileTopup',{topupId:selected.id,received:true,paymentReference:$('merchantReference').value.trim(),note:$('approvalNote').value.trim()});saved=true;globalThis.MFBCoinsMessage?.show({name:selected.name,amount:Math.round(selected.amount*100),coinsAfter:result?.coinsAfter,reference:selected.id});$('approvalDialog').close();await load();$('status').textContent='Coins added. Bank reconciliation remains pending.';}
   catch(e){if(saved)$('status').textContent='Coins approved. Refresh to reload the list.';else $('approvalStatus').textContent=e.message+' You can retry safely.';}
   finally{working=false;for(const id of ['approve','cancel','logout','reload'])$(id).disabled=false;}
  };
  $('approvalDialog').oncancel=event=>{if(working)event.preventDefault();};
  $('cancel').onclick=()=>$('approvalDialog').close();$('filter').onchange=render;$('reload').onclick=()=>load().catch(()=>{});
- $('logout').onclick=()=>{version++;MFB.signout();globalThis.MFBManualCoins?.clear();requests=[];selected=null;$('approvalDialog').close();$('work').hidden=true;$('googleLogin').hidden=false;$('logout').hidden=true;$('requests').replaceChildren();$('status').textContent='Signed out.';};
+ $('logout').onclick=()=>{version++;globalThis.MFBCoinsMessage?.clear();MFB.signout();globalThis.MFBManualCoins?.clear();requests=[];selected=null;$('approvalDialog').close();$('work').hidden=true;$('googleLogin').hidden=false;$('logout').hidden=true;$('requests').replaceChildren();$('status').textContent='Signed out.';};
  MFB.auth(()=>load().catch(()=>{}));
 })();
