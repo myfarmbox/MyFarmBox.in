@@ -4,7 +4,7 @@
  let orders=[],busy=false,generation=0;
  const rupees=n=>'₹'+money(n),coins=n=>n===null?'Needs reconciliation':(n>0?'+':'')+money(n);
  function controls(disabled){busy=disabled;document.querySelectorAll('#work input,#work select,#work button,#logout').forEach(n=>n.disabled=disabled||n.dataset.locked==='true');}
- function clear(){globalThis.MFBCoinsMessage?.clear();globalThis.MFBBankStatements?.clear();generation++;orders=[];$('bills').replaceChildren();$('work').hidden=true;}
+ function clear(){globalThis.MFBBillSharing?.clear();globalThis.MFBCoinsMessage?.clear();globalThis.MFBBankStatements?.clear();generation++;orders=[];$('bills').replaceChildren();$('work').hidden=true;}
  function render(){
   globalThis.MFBBankStatements?.beginInline();$('bills').replaceChildren();const query=$('search').value.trim().toLowerCase(),filter=$('paymentFilter').value,date=$('delivery').value;
   const visible=orders.filter(o=>(!query||(o.id+' '+o.name).toLowerCase().includes(query))&&(!date||o.deliveryDate===date)&&(filter==='all'||filter==='pending'&&o.canRecord||filter==='part'&&o.payment.status==='Part paid'||filter==='paid'&&o.payment.status.startsWith('Paid')));
@@ -12,6 +12,7 @@
   for(const o of visible){
    const tr=el('tr'),identity=el('td'),bill=el('td'),matches=el('td'),entry=el('td');
    identity.append(el('strong',o.name),el('p',o.id),el('small','Delivery '+o.deliveryDate),el('small',o.payment.status));
+   const share=el('button','Share Bill Details','bill-share-button');share.type='button';share.onclick=()=>{if(!busy)globalThis.MFBBillSharing?.open(o);};identity.append(share);
    bill.dataset.label='Bill amount';bill.append(el('strong',rupees(o.billTotal)));if(o.payment.paid>0)bill.append(el('small','Applied '+rupees(o.payment.paid)),el('small','Remaining '+rupees(o.payment.due)));
    matches.dataset.label='Matching bank payments';entry.dataset.label='Confirm payment';
    if(o.canRecord){
