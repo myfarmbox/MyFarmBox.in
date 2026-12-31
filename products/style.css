@@ -82,3 +82,5 @@ button,input{font-family:'DM Sans',sans-serif}h1,h2,h3{font-family:Manrope,sans-
 
 /* Align both prices; keep the cart badge and product details unchanged. */
 .card .price{width:100%;text-align:right}.card .price .rupee-value{text-align:right}
+
+.shop-toolbar #harvestTabs{max-width:100%;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:5px}.shop-toolbar #harvestTabs button{flex:0 0 auto;white-space:nowrap}

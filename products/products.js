@@ -11,7 +11,7 @@
   const trimmedPhotos=new Map();
   for(const photo of presentation.products||[]){const key=String(photo.handleId).trim();trimmedPhotos.set(key,trimmedPhotos.has(key)?null:photo);}
   return {ok:true,products:catalog.map(p=>{const photo=photos.get(String(p.id))||trimmedPhotos.get(String(p.id).trim());return {
-   handleId:String(p.id),name:p.name,tanglish:p.tamil||'',collection:p.category||'',harvestType:p.harvestType||'',description:p.description||'',prepImages:p.prepImages||{},imageVersion:p.imageVersion||'',imageUrl:p.image||photo?.imageUrl||'',
+   handleId:String(p.id),name:p.name,tanglish:p.tamil||'',collection:p.category||'',groceryGroup:p.groceryGroup||'',harvestType:p.harvestType||'',description:p.description||'',prepImages:p.prepImages||{},imageVersion:p.imageVersion||'',imageUrl:p.image||photo?.imageUrl||'',
    variants:p.variants.map(v=>{const old=photo?.variants?.find(x=>x.variantId===v.id);return {variantId:v.id,option1Value:v.label,netQty:v.net,uom:v.unit,price:v.price/100,minQuantity:v.min,maxQuantity:v.max,available:true,imageVersion:v.image?v.imageVersion||'':p.imageVersion||'',imageUrl:v.image||p.image||old?.imageUrl||photo?.imageUrl||''};})
   };})};
  }
@@ -47,6 +47,10 @@
   return [...preferred.filter(name=>available.includes(name)),...available.filter(name=>!preferred.includes(name)).sort((a,b)=>a.localeCompare(b)),'All'];
  }
  function harvestType(p){const t=String(p.harvestType||p.Harvest_Type||p.harvestGroup||p.Harvest_Group||'').trim().toLowerCase();return /^(essentials?|everyday essentials)$/.test(t)?'Essential':/^(seasonal|seasonal picks)$/.test(t)?'Seasonal':'';}
+ const GROCERY_GROUPS=['Cooking Essentials','Sweeteners','Dals, Pulses & Sprouts','Rice & Millets','Nuts & Dry Fruits','Flours, Rava & Flakes'];
+ function productGroup(p){return /^grocery$/i.test(p.collection||'')?String(p.groceryGroup||'').trim():harvestType(p);}
+ function subcategories(category){return /^grocery$/i.test(category)?['All',...GROCERY_GROUPS]:/^vegetables$/i.test(category)?['All','Essential','Seasonal']:[];}
+ function filterCatalog(products,{category='All',type='All',search=''}={}){return products.filter(p=>(category==='All'||p.collection===category)&&(type==='All'||productGroup(p)===type)&&[p.name,p.tanglish,p.collection,p.groceryGroup].join(' ').toLowerCase().includes(search.toLowerCase()));}
  function bounds(v){const min=Math.max(1,Math.ceil(Number(v.minQty??v.minQuantity)||1)),max=Math.min(99,Math.floor(Number(v.maxQty??v.maxQuantity)||99));return {min,max};}
  function addition(existing,requested,v){const {min,max}=bounds(v);if(!Number.isInteger(requested)||requested<1||existing+requested>max||existing+requested<min)throw Error(`Choose whole packs. Total in cart must be ${min}–${max}.`);return existing+requested;}
  function variantLabel(v){return [v.option1Value||(v.netQty?`${v.netQty} ${v.uom||''}`:v.variantId),v.option2Value].filter(Boolean).join(' · ');}
@@ -94,7 +98,7 @@
   if(other+quantity>max||other+quantity<min)throw Error('This size allows '+min+'–'+max+' packs. Adjust it in your cart.');
   return {basket:[...remaining,{variant:target.variantId,quantity,preparation:MFBPreparation.choice(preparation)}],variant:target,quantity};
  }
- if(typeof module!=='undefined')module.exports={catalogToStorefront,harvestType,bounds,addition,variantLabel,cartQuantityLabel,resolveImage,categoryNames,measure,sizeLadder,quantityText,stepBasket,createPhotoWarmer,catalogueShape,photoSignature};
+ if(typeof module!=='undefined')module.exports={GROCERY_GROUPS,productGroup,subcategories,filterCatalog,catalogToStorefront,harvestType,bounds,addition,variantLabel,cartQuantityLabel,resolveImage,categoryNames,measure,sizeLadder,quantityText,stepBasket,createPhotoWarmer,catalogueShape,photoSignature};
  if(typeof document==='undefined')return;
  const prepPicker=window.createCompactProductPreparationPicker(document,MFBPreparation);
  const $=id=>document.getElementById(id),grid=$('grid'),template=$('card-template');let products=[],selectedCategory=null,type='All',search='',updates=[],timer,catalogueReady=false,loading=false;
@@ -111,7 +115,7 @@
   if(selectedCategory)return selectedCategory;
   return !search&&products.some(p=>p.collection==='Greens')?'Greens':'All';
  }
- function filtered(){const category=currentCategory();return products.filter(p=>(category==='All'||p.collection===category)&&(type==='All'||harvestType(p)===type)&&[p.name,p.tanglish,p.collection].join(' ').toLowerCase().includes(search));}
+ function filtered(){return filterCatalog(products,{category:currentCategory(),type,search});}
  function quantities(){const q=new Map();for(const l of MFBBasket.read())q.set(l.variant,(q.get(l.variant)||0)+l.quantity);return q;}
  function refresh(){const q=quantities();$('floatingCart').hidden=MFBBasket.read().reduce((sum,line)=>sum+line.quantity,0)===0;updates.forEach(f=>f(q));MFBBasket.refresh();}
  function pulseCart(){
@@ -121,8 +125,8 @@
  function button(text,active,handler){const b=document.createElement('button');b.type='button';b.textContent=text;b.className=active?'active':'';b.setAttribute('aria-pressed',String(active));b.onclick=handler;return b;}
  function controls(){
   const category=currentCategory();
-  $('filters').replaceChildren();for(const name of categoryNames(products))$('filters').append(button(name,category===name,()=>{selectedCategory=name;if(!/^vegetables$/i.test(name))type='All';controls();render();}));
-  $('harvestTabs').hidden=!/^vegetables$/i.test(category);$('harvestTabs').replaceChildren();for(const name of ['All','Essential','Seasonal']){const b=button(name,type===name,()=>{if(!/^vegetables$/i.test(category))return;type=name;controls();render();});b.disabled=name!=='All'&&!products.some(p=>/^vegetables$/i.test(p.collection)&&harvestType(p)===name);b.title=b.disabled?'Awaiting product classification in the master sheet':'';$('harvestTabs').append(b);}
+  $('filters').replaceChildren();for(const name of categoryNames(products))$('filters').append(button(name,category===name,()=>{if(name!==category)type='All';selectedCategory=name;controls();render();}));
+  const groups=subcategories(category);$('harvestTabs').hidden=!groups.length;$('harvestTabs').setAttribute('aria-label',/^grocery$/i.test(category)?'Grocery groups':'Vegetable harvest type');$('harvestTabs').replaceChildren();for(const name of groups){const b=button(name,type===name,()=>{type=name;controls();render();});b.disabled=name!=='All'&&!products.some(p=>p.collection===category&&productGroup(p)===name);b.title=b.disabled?'No products currently available in this group':'';$('harvestTabs').append(b);}
  }
  let detailsDialog;
  function showDetails(p){
@@ -243,9 +247,9 @@
    return true;
   }
   lastShape=shape;preparationCatalog=configs;catalogueReady=true;$('status').removeAttribute('data-mfb-pending');grid.setAttribute('aria-busy','false');
-  products=next;if(selectedCategory&&selectedCategory!=='All'&&!products.some(p=>p.collection===selectedCategory))selectedCategory='All';if(type!=='All'&&!products.some(p=>harvestType(p)===type))type='All';controls();render();return true;
+  products=next;if(selectedCategory&&selectedCategory!=='All'&&!products.some(p=>p.collection===selectedCategory))selectedCategory='All';if(type!=='All'&&!products.some(p=>p.collection===currentCategory()&&productGroup(p)===type))type='All';controls();render();return true;
  }
- $('search').oninput=()=>{const previousCategory=currentCategory();search=$('search').value.trim().toLowerCase();if(currentCategory()!==previousCategory)controls();render();};window.addEventListener('pageshow',refresh);window.addEventListener('storage',refresh);
+ $('search').oninput=()=>{const previousCategory=currentCategory();search=$('search').value.trim().toLowerCase();const resetGrocery=/^grocery$/i.test(currentCategory())&&type!=='All';if(resetGrocery)type='All';if(resetGrocery||currentCategory()!==previousCategory)controls();render();};window.addEventListener('pageshow',refresh);window.addEventListener('storage',refresh);
  const memberLoaderSource=document.currentScript?.src||'';
  function productProcessStart(){
   try{
