@@ -11,7 +11,7 @@
   const trimmedPhotos=new Map();
   for(const photo of presentation.products||[]){const key=String(photo.handleId).trim();trimmedPhotos.set(key,trimmedPhotos.has(key)?null:photo);}
   return {ok:true,products:catalog.map(p=>{const photo=photos.get(String(p.id))||trimmedPhotos.get(String(p.id).trim());return {
-   handleId:String(p.id),name:p.name,tanglish:p.tamil||'',collection:p.category||'',groceryGroup:p.groceryGroup||'',harvestType:p.harvestType||'',description:p.description||'',prepImages:p.prepImages||{},imageVersion:p.imageVersion||'',imageUrl:p.image||photo?.imageUrl||'',
+   handleId:String(p.id),name:p.name,tanglish:p.tamil||'',collection:p.category||'',groceryGroup:p.groceryGroup||'',harvestType:p.harvestType||'',imageTag:String(p.imageTag||'').trim().slice(0,48),description:p.description||'',prepImages:p.prepImages||{},imageVersion:p.imageVersion||'',imageUrl:p.image||photo?.imageUrl||'',
    variants:p.variants.map(v=>{const old=photo?.variants?.find(x=>x.variantId===v.id);return {variantId:v.id,option1Value:v.label,netQty:v.net,uom:v.unit,price:v.price/100,minQuantity:v.min,maxQuantity:v.max,available:true,imageVersion:v.image?v.imageVersion||'':p.imageVersion||'',imageUrl:v.image||p.image||old?.imageUrl||photo?.imageUrl||''};})
   };})};
  }
@@ -46,11 +46,19 @@
   const available=[...new Set(products.map(p=>p.collection).filter(Boolean))],preferred=['Greens','Fruits','Vegetables','Grocery','Snacks'];
   return [...preferred.filter(name=>available.includes(name)),...available.filter(name=>!preferred.includes(name)).sort((a,b)=>a.localeCompare(b)),'All'];
  }
- function harvestType(p){const t=String(p.harvestType||p.Harvest_Type||p.harvestGroup||p.Harvest_Group||'').trim().toLowerCase();return /^(essentials?|everyday essentials)$/.test(t)?'Essential':/^(seasonal|seasonal picks)$/.test(t)?'Seasonal':'';}
+ function harvestType(p){const raw=String(p.harvestType||p.Harvest_Type||p.harvestGroup||p.Harvest_Group||'').trim();return /^(essentials?|everyday essentials)$/i.test(raw)?'Essential':/^(seasonal|seasonal picks)$/i.test(raw)?'Seasonal':raw;}
  const GROCERY_GROUPS=['Cooking Essentials','Sweeteners','Dals, Pulses & Sprouts','Rice & Millets','Nuts & Dry Fruits','Flours, Rava & Flakes'];
  function productGroup(p){return /^grocery$/i.test(p.collection||'')?String(p.groceryGroup||'').trim():harvestType(p);}
- function subcategories(category){return /^grocery$/i.test(category)?['All',...GROCERY_GROUPS]:/^vegetables$/i.test(category)?['All','Essential','Seasonal']:[];}
- function filterCatalog(products,{category='All',type='All',search=''}={}){return products.filter(p=>(category==='All'||p.collection===category)&&(type==='All'||productGroup(p)===type)&&[p.name,p.tanglish,p.collection,p.groceryGroup].join(' ').toLowerCase().includes(search.toLowerCase()));}
+ const groupKey=value=>String(value||'').trim().replace(/\s+/g,' ').toLowerCase();
+ function subcategories(category,products=[]){
+  if(!/^(grocery|vegetables)$/i.test(category))return [];
+  const groups=new Map();
+  for(const p of products){if(groupKey(p.collection)!==groupKey(category))continue;const label=productGroup(p).replace(/\s+/g,' '),key=groupKey(label);if(key&&key!=='all'&&!groups.has(key))groups.set(key,label);}
+  const preferred=/^grocery$/i.test(category)?GROCERY_GROUPS:['Essential','Seasonal'],ordered=[];
+  for(const label of preferred)if(groups.delete(groupKey(label)))ordered.push(label);
+  return ['All',...ordered,...groups.values()];
+ }
+ function filterCatalog(products,{category='All',type='All',search=''}={}){return products.filter(p=>(category==='All'||p.collection===category)&&(type==='All'||groupKey(productGroup(p))===groupKey(type))&&[p.name,p.tanglish,p.collection,p.groceryGroup,p.harvestType,p.imageTag].join(' ').toLowerCase().includes(search.toLowerCase()));}
  function bounds(v){const min=Math.max(1,Math.ceil(Number(v.minQty??v.minQuantity)||1)),max=Math.min(99,Math.floor(Number(v.maxQty??v.maxQuantity)||99));return {min,max};}
  function addition(existing,requested,v){const {min,max}=bounds(v);if(!Number.isInteger(requested)||requested<1||existing+requested>max||existing+requested<min)throw Error(`Choose whole packs. Total in cart must be ${min}–${max}.`);return existing+requested;}
  function variantLabel(v){return [v.option1Value||(v.netQty?`${v.netQty} ${v.uom||''}`:v.variantId),v.option2Value].filter(Boolean).join(' · ');}
@@ -126,7 +134,7 @@
  function controls(){
   const category=currentCategory();
   $('filters').replaceChildren();for(const name of categoryNames(products))$('filters').append(button(name,category===name,()=>{if(name!==category)type='All';selectedCategory=name;controls();render();}));
-  const groups=subcategories(category);$('harvestTabs').hidden=!groups.length;$('harvestTabs').setAttribute('aria-label',/^grocery$/i.test(category)?'Grocery groups':'Vegetable harvest type');$('harvestTabs').replaceChildren();for(const name of groups){const b=button(name,type===name,()=>{type=name;controls();render();});b.disabled=name!=='All'&&!products.some(p=>p.collection===category&&productGroup(p)===name);b.title=b.disabled?'No products currently available in this group':'';$('harvestTabs').append(b);}
+  const groups=subcategories(category,products);$('harvestTabs').hidden=groups.length<2;$('harvestTabs').setAttribute('aria-label',/^grocery$/i.test(category)?'Grocery groups':'Vegetable groups');$('harvestTabs').replaceChildren();for(const name of groups)$('harvestTabs').append(button(name,type===name,()=>{type=name;controls();render();}));
  }
  let detailsDialog;
  function showDetails(p){
@@ -144,6 +152,7 @@
    // Start the first row immediately; leave the rest to the browser's lazy loader.
    image.loading=updates.length<3?'eager':'lazy';
    image.fetchPriority=updates.length<3?'high':'auto';
+   if(p.imageTag){const tag=document.createElement('span');tag.className='product-tag';tag.textContent=p.imageTag;imageBox.append(tag);}
    node.querySelector('h3').textContent=p.name;node.querySelector('.collection').textContent=p.collection||'Fresh harvest';node.querySelector('.tanglish').textContent=p.tanglish||'';image.alt=p.name;
    const config=preparationCatalog[p.handleId];
    const pageUrl=document.baseURI||location.href;
@@ -250,7 +259,7 @@
    return true;
   }
   lastShape=shape;preparationCatalog=configs;catalogueReady=true;$('status').removeAttribute('data-mfb-pending');grid.setAttribute('aria-busy','false');
-  products=next;if(selectedCategory&&selectedCategory!=='All'&&!products.some(p=>p.collection===selectedCategory))selectedCategory='All';if(type!=='All'&&!products.some(p=>p.collection===currentCategory()&&productGroup(p)===type))type='All';controls();render();return true;
+  products=next;if(selectedCategory&&selectedCategory!=='All'&&!products.some(p=>p.collection===selectedCategory))selectedCategory='All';if(type!=='All'&&!products.some(p=>p.collection===currentCategory()&&groupKey(productGroup(p))===groupKey(type)))type='All';controls();render();return true;
  }
  $('search').oninput=()=>{const previousCategory=currentCategory();search=$('search').value.trim().toLowerCase();const resetGrocery=/^grocery$/i.test(currentCategory())&&type!=='All';if(resetGrocery)type='All';if(resetGrocery||currentCategory()!==previousCategory)controls();render();};window.addEventListener('pageshow',refresh);window.addEventListener('storage',refresh);
  const memberLoaderSource=document.currentScript?.src||'';

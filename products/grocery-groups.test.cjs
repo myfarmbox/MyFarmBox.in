@@ -1,7 +1,16 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {GROCERY_GROUPS,catalogToStorefront,filterCatalog,subcategories,productGroup}=require('./products.js');
-assert.equal(GROCERY_GROUPS.length,6);assert.equal(subcategories('Grocery').length,7);assert.deepEqual(subcategories('Vegetables'),['All','Essential','Seasonal']);assert.deepEqual(subcategories('Greens'),[]);
+assert.equal(GROCERY_GROUPS.length,6);assert.deepEqual(subcategories('Greens'),[]);
 const products=[{name:'Cane Sugar',collection:'Grocery',groceryGroup:'Sweeteners'},{name:'Toor Dal',collection:'Grocery',groceryGroup:'Dals, Pulses & Sprouts'},{name:'Carrot',collection:'Vegetables',harvestType:'Essential'}];
+assert.deepEqual(subcategories('Grocery',products),['All','Sweeteners','Dals, Pulses & Sprouts']);
+assert.deepEqual(subcategories('Vegetables',products),['All','Essential']);
+const expanded=[...products,{name:'Tea',collection:'Grocery',groceryGroup:'Teas & Infusions'},{name:'Herbal Tea',collection:'Grocery',groceryGroup:' teas & infusions '},{name:'Native Brinjal',collection:'Vegetables',harvestType:'Native Varieties',imageTag:'Native Variety'},{name:'Pumpkin',collection:'Vegetables',harvestType:'Seasonal Picks'}];
+assert.deepEqual(subcategories('Grocery',expanded),['All','Sweeteners','Dals, Pulses & Sprouts','Teas & Infusions']);
+assert.deepEqual(filterCatalog(expanded,{category:'Grocery',type:'Teas & Infusions'}).map(p=>p.name),['Tea','Herbal Tea']);
+assert.deepEqual(subcategories('Vegetables',expanded),['All','Essential','Seasonal','Native Varieties']);
+assert.deepEqual(filterCatalog(expanded,{category:'Vegetables',type:'Native Varieties'}).map(p=>p.name),['Native Brinjal']);
+assert.deepEqual(filterCatalog(expanded,{category:'Vegetables',search:'Native Variety'}).map(p=>p.name),['Native Brinjal']);
+assert.deepEqual(subcategories('Grocery',expanded.filter(p=>p.groceryGroup!=='Teas & Infusions'&&p.name!=='Herbal Tea')),subcategories('Grocery',products));
 assert.deepEqual(filterCatalog(products,{category:'Grocery',type:'All'}).map(p=>p.name),['Cane Sugar','Toor Dal']);assert.deepEqual(filterCatalog(products,{category:'Grocery',type:'Sweeteners'}).map(p=>p.name),['Cane Sugar']);assert.deepEqual(filterCatalog(products,{category:'Grocery',search:'toor'}).map(p=>p.name),['Toor Dal']);assert.deepEqual(filterCatalog(products,{category:'Vegetables',type:'Essential'}).map(p=>p.name),['Carrot']);assert.equal(productGroup(products[1]),'Dals, Pulses & Sprouts');
-const mapped=catalogToStorefront([{id:'toor-dal',name:'Toor Dal',category:'Grocery',groceryGroup:'Dals, Pulses & Sprouts',variants:[{id:'toor-dal-500g',net:500,unit:'g',price:12600}]}]).products[0];assert.equal(mapped.groceryGroup,'Dals, Pulses & Sprouts');assert.equal(mapped.variants[0].price,126);assert.equal(mapped.variants[0].variantId,'toor-dal-500g');console.log('Grocery groups: mapping, six groups, all/default filtering, search, prices, IDs and vegetable filters passed');
+const mapped=catalogToStorefront([{id:'toor-dal',name:'Toor Dal',category:'Grocery',groceryGroup:'Dals, Pulses & Sprouts',imageTag:' New ',variants:[{id:'toor-dal-500g',net:500,unit:'g',price:12600}]}]).products[0];assert.equal(mapped.groceryGroup,'Dals, Pulses & Sprouts');assert.equal(mapped.imageTag,'New');assert.equal(mapped.variants[0].price,126);assert.equal(mapped.variants[0].variantId,'toor-dal-500g');console.log('PASS sheet-driven grocery/vegetable groups, custom group discovery/removal, deduplication, filtering, image tags, prices and IDs');
