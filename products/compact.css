@@ -78,6 +78,10 @@ main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 #grid .preparation-choices button[aria-pressed="true"]{background:#edf3e6;color:#315b3e;border-color:#a8bc99}
 #grid .preparation-choices button:focus-visible{outline:2px solid #315b3e;outline-offset:1px}
 #grid .card .image.preparation-swipe{touch-action:pan-y pinch-zoom}
+#grid .card .image.gallery-swipe{touch-action:pan-y pinch-zoom}
+#grid .product-gallery{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:1px;padding:1px 4px;background:#fffef4ed;border:1px solid #ffffffc0;border-radius:20px;z-index:2;box-shadow:0 2px 8px #203c2b12}
+#grid .gallery-dot{border:0;border-radius:50%;width:21px;height:24px;min-width:0;padding:0;background:transparent;color:#9aa68f;font-size:21px;line-height:1;cursor:pointer}
+#grid .gallery-dot.active{color:var(--green)}
 
 @media(max-width:360px){
   #grid:has(.preparation-choices){--price-height:58px}

@@ -32,9 +32,19 @@ function catalogProducts30_(includeInactive=false){
  const counts=new Map();
  for(const row of variants)counts.set(row.handleId,(counts.get(row.handleId)||0)+1);
  return parents.map(row=>({
- id:row.handleId,name:row.name,tamil:row.Tanglish||'',category:row.collection||'',groceryGroup:String(row.Grocery_Group||'').trim(),harvestType:String(row.Harvest_Group||'').trim(),imageTag:String(row.Image_Tag||'').trim().slice(0,48),image:String(row.Image_URL||'').trim(),imageVersion:String(row.Updated_At||''),description:row.Description||'',...catalogPrepImages_(row),preparation:prepConfigForMarket_(row,'IN'),preparationSG:prepConfigForMarket_(row,'SG'),
+ id:row.handleId,name:row.name,tamil:row.Tanglish||'',category:row.collection||'',groceryGroup:String(row.Grocery_Group||'').trim(),harvestType:String(row.Harvest_Group||'').trim(),imageTag:String(row.Image_Tag||'').trim().slice(0,48),image:String(row.Image_URL||'').trim(),additionalImages:catalogAdditionalImages_(row),imageVersion:String(row.Updated_At||''),description:row.Description||'',...catalogPrepImages_(row),preparation:prepConfigForMarket_(row,'IN'),preparationSG:prepConfigForMarket_(row,'SG'),
  variants:variants.filter(v=>v.Parent_Handle===row.handleId&&counts.get(v.handleId)===1&&Number(v['Price INR'])>=0.01&&Number(v['Price INR'])<=10000000&&Number(v.Net_Qty)>=0.001&&Number(v.Net_Qty)<=1000000&&['g','kg','ml','mL','L','pcs','bunch'].includes(v.UOM)).map(v=>({
  id:v.handleId,image:String(v.Image_URL||row.Image_URL||'').trim(),imageVersion:String((v.Image_URL?v.Updated_At:row.Updated_At)||''),label:[v.Option_1_Value,v.Option_2_Value].filter(Boolean).join(' / '),price:money_(v['Price INR']),net:number_(v.Net_Qty,0.001,1000000),unit:String(v.UOM).toLowerCase()==='ml'?'mL':v.UOM,min:Number(v.Min_Qty||1),max:Number(v.Max_Qty||99),
  ...(includeInactive===true?{status:!yes_(row.Active)||!yes_(v.Active)?'Inactive':!productMarketOn_(row,'IN')||!productMarketOn_(v,'IN')?'Unavailable':'Active'}:{})
  }))})).filter(product=>product.variants.length);
+}
+function catalogAdditionalImages_(row){
+ const images=[];
+ for(const value of String(row.Additional_Image_URLs||'').split(/\r?\n/)){
+  const url=value.trim();
+  if(url===String(row.Image_URL||'').trim()||images.includes(url)||url.length>2048)continue;
+  if(/^https:\/\/[^\s/?#@]+(?:[/?#][^\s]*)?$/i.test(url)||/^(?:\.\.\/|\.\/|\/)?product-photos\/[^\s]+$/i.test(url))images.push(url);
+  if(images.length===4)break;
+ }
+ return images;
 }

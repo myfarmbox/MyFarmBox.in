@@ -1,0 +1,32 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const {galleryPhotos,resolveImage,catalogueShape,photoSignature}=require('../products.js');
+const page='https://myfarmbox.in/products/',main=resolveImage('product-photos/rice.webp',page,'v2');
+assert.deepEqual(galleryPhotos(main,['product-photos/rice.webp','javascript:alert(1)','data:image/png,abc','https://photos.test/rice.webp?sig=a,b','product-photos/close.webp','product-photos/close.webp'],page,'v2'),[main,'https://photos.test/rice.webp?sig=a,b','https://myfarmbox.in/product-photos/close.webp?mfbv=v2']);
+assert.equal(galleryPhotos(main,Array.from({length:8},(_,i)=>'product-photos/photo'+i+'.webp'),page).length,5);
+class Node{constructor(){this.children=[];this.dataset={};this.classList={toggle(){},add(){}};this.value='1';}append(...n){this.children.push(...n);}replaceChildren(...n){this.children=n;}setAttribute(k,v){this[k]=v;}removeAttribute(k){delete this[k];}querySelector(s){return this.nodes[s];}}
+const nodes=Object.fromEntries(['floatingCart','grid','status','filters','harvestTabs','productCount','categoryTitle','visibleCount','search','toast'].map(id=>[id,new Node()]));
+nodes['card-template']={content:{cloneNode(){const n=new Node();n.nodes=Object.fromEntries(['img','.image','.preparation-slot','.pack-stepper','.pack-minus','.pack-plus','.pack-count','.options','.add','.in-cart','.price','h3','.collection','.tanglish'].map(s=>[s,new Node()]));return n;}}};
+let now=10000,poll,basket=[];
+const catalog=[{id:'tomato',name:'Tomato',category:'Vegetables',harvestType:'Essential',image:'product-photos/tomato.webp',additionalImages:['product-photos/close.webp','product-photos/pack.webp'],prepImages:{shredded:'product-photos/shredded.webp'},preparation:{version:1,chopped:true,chopRate:2000,cutStyles:['shredded']},variants:[{id:'tomato-250g',label:'250 g',net:250,unit:'g',price:2500,min:1,max:99}]}];
+const ctx=vm.createContext({URL,location:{href:page},document:{getElementById:id=>nodes[id],createElement:()=>new Node(),body:new Node()},window:{MFB_CONFIG:{apiUrl:'https://proxy.test'},addEventListener(){},setInterval(fn){poll=fn;}},Date:{now:()=>now},Intl,localStorage:{getItem:()=>null,setItem(){}},fetch:async()=>({ok:true,json:async()=>({ok:true,result:catalog})}),MFBBasket:{read:()=>basket,write:v=>basket=v,refresh(){}},setTimeout:()=>1,clearTimeout(){}});
+for(const file of ['assets/preparation.js','assets/product-compact-preparation.js','products/products.js'])vm.runInContext(fs.readFileSync(__dirname+'/../../'+file,'utf8'),ctx);
+(async()=>{
+ await new Promise(setImmediate);
+ const card=nodes.grid.children[0],img=card.nodes.img,box=card.nodes['.image'],nav=box.children.find(n=>n.className==='product-gallery'),picker=card.nodes['.preparation-slot'].children[0];
+ assert.equal(img.src,'https://myfarmbox.in/product-photos/tomato.webp');
+ assert.equal(nav.children.length,3);assert.equal(nav.children[0]['aria-pressed'],'true');
+ assert.equal(nav.children[1]['aria-label'],'Photo 2 of 3 · Tomato');
+ nav.children[1].onclick();assert.equal(img.src,'https://myfarmbox.in/product-photos/close.webp');assert.equal(img.loading,'eager');
+ assert.equal(card.nodes['.price'].textContent,'25 Coins');assert.equal(basket.length,0);assert.equal(picker.children[0]['aria-pressed'],'true');
+ box.onpointerdown({isPrimary:true,pointerType:'touch',pointerId:1,clientX:150,clientY:30});box.onpointerup({pointerId:1,clientX:80,clientY:34});
+ assert.equal(img.src,'https://myfarmbox.in/product-photos/pack.webp');assert.equal(picker.children[0]['aria-pressed'],'true','gallery swipes must not change preparation');
+ picker.children[1].onclick();assert.equal(img.src,'https://myfarmbox.in/product-photos/shredded.webp');assert.equal(nav.children[0]['aria-pressed'],'true');assert.equal(card.nodes['.price'].textContent,'30 Coins');
+ nav.children[1].onclick();img.onerror();assert.equal(img.src,'https://myfarmbox.in/product-photos/shredded.webp','broken extra returns to selected preparation');
+ nav.children[1].onclick();catalog[0].additionalImages[0]='product-photos/close-new.webp';now+=5000;poll();await new Promise(setImmediate);
+ assert.equal(nodes.grid.children[0],card,'photo refresh must preserve card and selection');assert.equal(img.src,'https://myfarmbox.in/product-photos/close-new.webp');assert.equal(picker.children[1]['aria-pressed'],'true');
+ catalog[0].imageVersion='v3';now+=5000;poll();await new Promise(setImmediate);assert.equal(img.src,'https://myfarmbox.in/product-photos/close-new.webp?mfbv=v3');
+ catalog[0].additionalImages=[];now+=5000;poll();await new Promise(setImmediate);assert.equal(nav.hidden,true);assert.equal(img.src,'https://myfarmbox.in/product-photos/shredded.webp?mfbv=v3');assert.equal(basket.length,0);
+ const before={imageUrl:'main',variants:[],additionalImages:['a']},after={...before,additionalImages:['b']};assert.equal(catalogueShape([before],{}),catalogueShape([after],{}));assert.notEqual(photoSignature(before),photoSignature(after));
+ console.log('PASS gallery validation, five-photo cap, dots/swipe, unchanged basket/preparation, error fallback, live replacement/removal and image versions');
+})().catch(e=>{console.error(e);process.exitCode=1;});

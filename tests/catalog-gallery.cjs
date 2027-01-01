@@ -1,0 +1,7 @@
+'use strict';
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const parent={Row_Type:'PRODUCT',handleId:'rice',name:'Rice',India:'Yes',Active:'Yes',Available_IN:'Yes',Image_URL:'product-photos/rice.webp',Additional_Image_URLs:'product-photos/rice.webp\n\nhttps://photos.test/close.webp?sig=a,b\r\n product-photos/pack.webp \nproduct-photos/pack.webp\njavascript:alert(1)\ndata:image/png,abc\nhttps://user:pass@photos.test/no.webp\nproduct-photos/cooked.webp\nproduct-photos/grains.webp\nproduct-photos/ignored.webp'};
+const rows=[parent,{Row_Type:'VARIANT',handleId:'rice-1kg',Parent_Handle:'rice',Active:'Yes',Available_IN:'Yes','Price INR':100,Net_Qty:1,UOM:'kg'}];
+const ctx=vm.createContext({rows_:()=>rows,productId_:()=>'',yes_:v=>v==='Yes',money_:n=>Math.round(n*100),number_:Number,prepConfigForMarket_:()=>({})});vm.runInContext(fs.readFileSync('integrations/order-to-bill/backend/WebsiteProductSource.gs','utf8'),ctx);
+const product=ctx.catalogProducts30_()[0];assert.deepEqual(Array.from(product.additionalImages),['https://photos.test/close.webp?sig=a,b','product-photos/pack.webp','product-photos/cooked.webp','product-photos/grains.webp']);assert.equal(product.variants[0].price,10000);assert.equal(product.variants[0].id,'rice-1kg');
+parent.Additional_Image_URLs='';assert.deepEqual(Array.from(ctx.catalogProducts30_()[0].additionalImages),[]);console.log('PASS sheet gallery parsing, multiline URLs, deduplication, unsafe URL rejection, cap and unchanged prices/IDs');
