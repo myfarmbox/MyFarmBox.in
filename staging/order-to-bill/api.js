@@ -4,7 +4,7 @@ window.MFB = (() => {
   let token = "";
   let phoneToken = null;
   const memberAuth = window.MFBMemberAuth;
-  const memberPage = ["finance", "dashboard", "delivery", "bill-payments", "notifications", "account", "cart", "team", "packing", "members", "phone-orders", "availability", "consolidation", "payments"].includes(document.body?.dataset.page);
+  const memberPage = ["finance", "dashboard", "delivery", "bill-payments", "notifications", "emailer", "account", "cart", "team", "packing", "members", "phone-orders", "availability", "consolidation", "payments"].includes(document.body?.dataset.page);
   const persistentMemberPage = ['account','cart'].includes(document.body?.dataset.page);
   const persistentKey = 'mfb-member-session:v1:' + config.googleClientId;
   let memberSession='';
@@ -463,4 +463,5 @@ window.MFB = (() => {
     },
   };
 })();
+
 
